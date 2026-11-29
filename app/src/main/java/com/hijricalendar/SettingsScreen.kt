@@ -25,6 +25,13 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +46,22 @@ private fun Section(title: String) {
     Text(
         title,
         style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 8.dp, top = 22.dp, bottom = 8.dp),
     )
+}
+
+/** Rounded container that groups the rows of one section. */
+@Composable
+private fun Group(content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { content() }
+    }
 }
 
 @Composable
@@ -102,6 +122,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
         }
 
         Section(s.t("Calendar", "التقويم"))
+        Group {
         Choice(
             s.t("Calendar mode", "نمط التقويم"),
             listOf(s.t("Hijri primary", "هجري أساسي"), s.t("Hijri only", "هجري فقط"), s.t("Gregorian primary", "ميلادي أساسي")),
@@ -145,8 +166,9 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             listOf(s.t("Dots", "نقاط"), s.t("Heat map", "خريطة حرارية"), s.t("None", "بدون")),
             s.markers,
         ) { vm.put(K.markers, it) }
-
+        }
         Section(s.t("Appearance", "المظهر"))
+        Group {
         Choice(
             s.t("Language", "اللغة"),
             listOf("العربية", "English"),
@@ -185,8 +207,32 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             listOf(s.t("Auto", "تلقائي"), "1 2 3", "١ ٢ ٣"),
             s.digits,
         ) { vm.put(K.digits, it) }
+        }
+        Section(s.t("Reminders", "التذكيرات"))
+        Group {
+            var pick by remember { mutableStateOf(false) }
+            val defaults = s.defaultReminders.split(',').mapNotNull { it.toIntOrNull() }.sorted()
+            Text(s.t("Default reminders", "التذكيرات الافتراضية"))
+            Text(
+                s.t("Added to every new event. Choose as many as you like.", "تُضاف إلى كل حدث جديد. اختر ما تشاء."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                defaults.forEach { m -> FilterChip(selected = true, onClick = { pick = true }, label = { Text(s.reminderLabel(m, false)) }) }
+                AssistChip(onClick = { pick = true }, label = { Text(if (defaults.isEmpty()) s.t("None — tap to add", "بدون — اضغط للإضافة") else s.t("Edit", "تعديل")) })
+            }
+            if (pick) {
+                ReminderPicker(
+                    s, false, defaults,
+                    onDone = { vm.put(K.defaultReminders, it.toReminderString()); pick = false },
+                    onCancel = { pick = false },
+                )
+            }
+        }
 
         Section(s.t("Backup and restore", "النسخ الاحتياطي والاستعادة"))
+        Group {
         Text(
             s.t(
                 "Saves all your events to a file you choose (for example in Google Drive or on the phone). Restoring replaces the events on this device.",
@@ -200,6 +246,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/*", "*/*")) }) {
                 Text(s.t("Restore", "استعادة"))
             }
+        }
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Text(

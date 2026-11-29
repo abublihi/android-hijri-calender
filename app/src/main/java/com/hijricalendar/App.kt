@@ -274,7 +274,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val today = LocalDate.now()
 
-    fun newEvent(day: LocalDate) = EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay())
+    fun newEvent(day: LocalDate) = EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay(), reminders = s.defaultReminders)
     fun openDay(d: LocalDate) {
         anchorDay = d.toEpochDay()
         if (view != AppView.DAY) dayReturn = view

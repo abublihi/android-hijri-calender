@@ -190,6 +190,7 @@ object K {
     val landing = intPreferencesKey("landing")
     val markers = intPreferencesKey("markers")
     val titleSub = booleanPreferencesKey("titleSub")
+    val defaultReminders = stringPreferencesKey("defaultReminders")
 }
 
 private inline fun <reified E : Enum<E>> Preferences.enumOr(key: Preferences.Key<String>, def: E): E =
@@ -216,6 +217,7 @@ private fun Preferences.toSettings(): Settings {
         whiteDays = this[K.whiteDays] ?: false,
         landing = this[K.landing] ?: 1,
         titleSub = this[K.titleSub] ?: true,
+        defaultReminders = this[K.defaultReminders] ?: "10",
         markers = this[K.markers] ?: 0,
     )
 }

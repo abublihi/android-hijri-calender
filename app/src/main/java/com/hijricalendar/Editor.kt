@@ -330,7 +330,7 @@ private fun PickTimeDialog(s: Settings, minutes: Int, onPick: (Int) -> Unit, onD
 
 /** Lets the user tick any number of reminders, or add a custom one. */
 @Composable
-private fun ReminderPicker(
+internal fun ReminderPicker(
     s: Settings,
     allDay: Boolean,
     current: List<Int>,

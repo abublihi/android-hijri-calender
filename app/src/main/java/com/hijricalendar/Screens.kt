@@ -325,7 +325,7 @@ private fun RowScope.MonthCell(
             )
         }
         if (cell.secondary != null) {
-            Text(s.num(cell.secondary), fontSize = 8.sp, color = cs.onSurfaceVariant, maxLines = 1)
+            Text(s.num(cell.secondary), fontSize = 10.sp, color = cs.onSurfaceVariant, maxLines = 1)
         }
         if (occ != null) {
             Text(occ.label(s), fontSize = 8.sp, color = cs.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)

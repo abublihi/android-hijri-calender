@@ -44,6 +44,8 @@ data class Settings(
     val landing: Int = 1,
     /** small second-calendar month/year line under the title */
     val titleSub: Boolean = true,
+    /** Reminders added to every new event (minutes before, comma-separated). */
+    val defaultReminders: String = "10",
     /** 0 = dots, 1 = heat map, 2 = none */
     val markers: Int = 0,
 )
@@ -295,6 +297,6 @@ fun Settings.monthSubtitle(m: MonthModel): String? {
 // ---------------------------------------------------------------- colors
 
 val EVENT_COLORS = longArrayOf(
-    0xFFE53935, 0xFFD81B60, 0xFF8E24AA, 0xFF5E35B1, 0xFF3949AB, 0xFF1E88E5,
-    0xFF00ACC1, 0xFF00897B, 0xFF43A047, 0xFFF9A825, 0xFFFB8C00, 0xFF6D4C41,
+    0xFFC62828, 0xFFAD1457, 0xFF8E24AA, 0xFF5E35B1, 0xFF3949AB, 0xFF1565C0,
+    0xFF00838F, 0xFF00796B, 0xFF2E7D32, 0xFF8A5A00, 0xFFBF4A00, 0xFF6D4C41,
 )
