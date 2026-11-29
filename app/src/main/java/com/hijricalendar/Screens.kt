@@ -4,6 +4,12 @@ package com.hijricalendar
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.width
@@ -513,52 +519,143 @@ fun CompactMonth(
 @Composable
 fun AgendaScreen(
     s: Settings,
-    anchor: LocalDate,
     today: LocalDate,
     events: List<EventEntity>,
-    onSelect: (LocalDate) -> Unit,
+    jumpTick: Int,
+    onVisibleDay: (LocalDate) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onEvent: (EventEntity) -> Unit,
 ) {
-    val m = remember(s, anchor) { s.monthOf(anchor) }
-    val byDay = remember(events, m) { expand(events, m.first, m.first.plusDays(m.len - 1L)) }
-    val dayEvents = remember(events, anchor, s) { expand(events, anchor, anchor)[anchor].orEmpty() }
-    val occ = remember(s, anchor) { s.occasionOf(HijriEngine.toHijri(anchor)) }
+    val cs = MaterialTheme.colorScheme
+    // One continuous list, like Google Calendar's schedule view: a year back, and it keeps growing forward.
+    var forwardDays by remember { mutableStateOf(400) }
+    val from = today.minusDays(365)
+    val to = today.plusDays(forwardDays.toLong())
 
-    Column(Modifier.fillMaxSize()) {
-        CompactMonth(s, m, today, anchor, byDay, onSelect)
-        HorizontalDivider(Modifier.padding(top = 4.dp))
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(16.dp)) {
-            item {
-                Text(s.fullDate(anchor), style = MaterialTheme.typography.titleMedium)
-                s.secondaryText(anchor)?.let {
-                    Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                occ?.let {
-                    Text(it.label(s), color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp))
-                }
-                s.specialsOn(anchor, HijriEngine.toHijri(anchor)).forEach {
-                    Text(it.label(s), color = if (it.kind == SpecialKind.SCHOOL) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp))
+    class DayItem(val date: LocalDate, val events: List<EventEntity>, val specials: List<Special>, val occ: Occasion?)
+    val rows: List<Any> = remember(events, s, forwardDays, today) {
+        val byDay = expand(events, from, to)
+        val out = ArrayList<Any>()
+        var lastMonth = Int.MIN_VALUE
+        var d = from
+        while (!d.isAfter(to)) {
+            val h = HijriEngine.toHijri(d)
+            val evs = byDay[d].orEmpty()
+            val sp = s.specialsOn(d, h)
+            val oc = s.occasionOf(h)
+            if (evs.isNotEmpty() || sp.isNotEmpty() || oc != null || d == today) {
+                val mi = s.monthIndex(d)
+                if (mi != lastMonth) { out.add(mi); lastMonth = mi }
+                out.add(DayItem(d, evs.sortedWith(compareBy({ !it.allDay }, { it.startMin })), sp, oc))
+            }
+            d = d.plusDays(1)
+        }
+        out
+    }
+
+    fun indexOfDay(day: LocalDate): Int {
+        val i = rows.indexOfFirst { it is DayItem && !it.date.isBefore(day) }
+        return if (i < 0) rows.lastIndex else if (i > 0 && rows[i - 1] is Int) i - 1 else i
+    }
+
+    val state = rememberLazyListState()
+    // Start on today, and jump back to it when the Today button is pressed.
+    LaunchedEffect(jumpTick) { state.scrollToItem(maxOf(indexOfDay(today), 0)) }
+
+    // Tell the title which month is at the top, and load further ahead near the end.
+    val onVisible by rememberUpdatedState(onVisibleDay)
+    LaunchedEffect(state, rows) {
+        snapshotFlow { state.firstVisibleItemIndex }.collect { i ->
+            val r = rows.getOrNull(i)
+            val day = when (r) {
+                is DayItem -> r.date
+                is Int -> (rows.getOrNull(i + 1) as? DayItem)?.date
+                else -> null
+            }
+            if (day != null) onVisible(day)
+            if (i >= rows.size - 12) forwardDays += 365
+        }
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 96.dp)) {
+        items(rows.size) { idx ->
+            val r = rows[idx]
+            if (r is Int) {
+                val first = s.monthStartOf(r)
+                val title = s.monthOf(first).title
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = cs.primary,
+                    modifier = Modifier.fillMaxWidth().background(cs.surfaceContainer).padding(horizontal = 20.dp, vertical = 8.dp),
+                )
+            } else if (r is DayItem) {
+                val isToday = r.date == today
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        Modifier.width(52.dp).clip(RoundedCornerShape(12.dp)).clickable { onOpenDay(r.date) }.padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            s.dowName(r.date.dayOfWeek, narrow = false),
+                            fontSize = 11.sp,
+                            color = if (isToday) cs.primary else if (s.isWeekend(r.date.dayOfWeek)) cs.error else cs.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        Box(
+                            Modifier.size(36.dp).then(if (isToday) Modifier.background(cs.primary, CircleShape) else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                s.num(if (s.hijriPrimary) HijriEngine.toHijri(r.date).day else r.date.dayOfMonth),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isToday) cs.onPrimary else cs.onSurface,
+                            )
+                        }
+                        if (s.showSecondary) {
+                            val sec = if (s.hijriPrimary) r.date.dayOfMonth else HijriEngine.toHijri(r.date).day
+                            Text(s.num(sec), fontSize = 10.sp, color = cs.onSurfaceVariant)
+                        }
+                    }
+                    Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        r.occ?.let { AgendaChip(it.label(s), cs.tertiary, null) }
+                        r.specials.forEach { sp ->
+                            AgendaChip(sp.label(s), if (sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary, null)
+                        }
+                        r.events.forEach { e ->
+                            val time = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin)
+                            AgendaChip(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, eventColor(e.color), time) { onEvent(e) }
+                        }
+                        if (r.events.isEmpty() && r.specials.isEmpty() && r.occ == null) {
+                            Text(s.t("No events", "لا توجد أحداث"), color = cs.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+                        }
+                    }
                 }
             }
-            if (dayEvents.isEmpty()) {
-                item {
-                    Text(
-                        s.t("No events", "لا توجد أحداث"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 16.dp),
-                    )
-                }
-            }
-            items(dayEvents.size) { i ->
-                val e = dayEvents[i]
-                EventRow(s, e) { onEvent(e) }
-            }
-            item {
-                OutlinedButton(onClick = { onOpenDay(anchor) }, modifier = Modifier.padding(top = 12.dp)) {
-                    Text(s.t("Open day timeline", "عرض اليوم بالساعات"))
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun AgendaChip(title: String, color: Color, time: String?, onClick: (() -> Unit)? = null) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(10.dp))
+            .background(color.copy(alpha = 0.16f))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+    ) {
+        Box(Modifier.width(4.dp).fillMaxHeight().background(color))
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = cs.onSurface)
+            if (time != null) Text(time, fontSize = 12.sp, color = cs.onSurfaceVariant)
         }
     }
 }

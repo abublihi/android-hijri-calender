@@ -279,6 +279,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     var anchorDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     // The selected-day highlight only shows after the user picked a day (or pressed Today), not after swiping.
     var showSel by remember { mutableStateOf(true) }
+    var jumpTick by remember { mutableStateOf(0) }
     val anchor = LocalDate.ofEpochDay(anchorDay)
     var viewing by remember { mutableStateOf<EventEntity?>(null) }
     var editing by remember { mutableStateOf<EventEntity?>(null) }
@@ -347,6 +348,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         OutlinedButton(
                             onClick = {
                                 showSel = true
+                                jumpTick++
                                 anchorDay = today.toEpochDay()
                                 // From the year overview, Today opens the month of today.
                                 if (view == AppView.YEAR) view = AppView.MONTH
@@ -400,28 +402,14 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             Modifier
                 .padding(pad)
                 .fillMaxSize()
-                .pointerInput(anchorDay, view, rtl, s) {
-                    if (view != AppView.AGENDA) return@pointerInput
-                    var total = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { total = 0f },
-                        onDragEnd = {
-                            if (abs(total) > 120f) {
-                                var dir = if (total > 0) -1 else 1
-                                if (rtl) dir = -dir
-                                anchorDay = s.shift(anchor, view, dir).toEpochDay()
-                            }
-                        },
-                    ) { _, delta -> total += delta }
-                },
         ) {
             AnimatedContent(
                 targetState = screen,
-                contentKey = { if (it.view == AppView.AGENDA) it.view to it.period else it.view to 0L },
+                contentKey = { it.view to 0L },
                 transitionSpec = {
                     val from = initialState
                     val to = targetState
-                    if (from.view == to.view && from.view != AppView.AGENDA) {
+                    if (from.view == to.view) {
                         fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                     } else if (from.view == to.view) {
                         // Same screen, another month / year / day: slide sideways.
@@ -471,8 +459,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         }
                     }
                     AppView.AGENDA -> AgendaScreen(
-                        s, a, today, events,
-                        onSelect = { anchorDay = it.toEpochDay() },
+                        s, today, events, jumpTick,
+                        onVisibleDay = { d -> if (s.monthIndex(d) != s.monthIndex(anchorH.value)) anchorDay = d.toEpochDay() },
                         onOpenDay = { openDay(it) },
                         onEvent = { viewing = it },
                     )
