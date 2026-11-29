@@ -324,7 +324,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             }
         },
         floatingActionButton = {
-            if (view != AppView.SETTINGS) {
+            if (view != AppView.SETTINGS && view != AppView.YEAR) {
                 FloatingActionButton(onClick = { editing = newEvent(anchor) }) {
                     Icon(Icons.Default.Add, contentDescription = s.t("New event", "حدث جديد"))
                 }
