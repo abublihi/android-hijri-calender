@@ -54,7 +54,7 @@ object Ics {
     }
 
     private fun unescape(s: String) = s.replace("\\n", "\n").replace("\\N", "\n")
-        .replace("\\,", ",").replace("\;", ";").replace("\\\\", "\\")
+        .replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
 
     private class When(val day: Long, val min: Int, val allDay: Boolean)
 
