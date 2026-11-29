@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -146,7 +147,7 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                                 onClick = { creator.launch("ahilla-backup.json") },
                             ) {}
                         } else {
-                            Row56(Icons.Default.Star, file!!.first, s.t("Linked. It updates itself.", "تم الربط. يتحدث تلقائيًا."), onClick = null) {}
+                            Row56(Icons.Default.Star, file?.first ?: "", s.t("Linked. It updates itself.", "تم الربط. يتحدث تلقائيًا."), onClick = null) {}
                         }
                     }
                     Hint(s.t("Nothing leaves your phone unless you pick a file.", "لا يغادر شيء هاتفك إلا إذا اخترت ملفًا."))
