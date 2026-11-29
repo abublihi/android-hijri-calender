@@ -3,6 +3,7 @@
 package com.hijricalendar
 
 import android.widget.Toast
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
