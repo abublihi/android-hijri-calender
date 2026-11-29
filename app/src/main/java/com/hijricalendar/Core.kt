@@ -221,6 +221,11 @@ fun Settings.monthsOfYear(anchor: LocalDate): List<MonthModel> =
         (1..12).map { gregMonth(anchor.year, it) }
     }
 
+/** First day of the year (in the primary calendar) that contains [anchor]. */
+fun Settings.yearStart(anchor: LocalDate): LocalDate =
+    if (hijriPrimary) HijriEngine.toGregorian(HijriEngine.toHijri(anchor).year, 1, 1)
+    else LocalDate.of(anchor.year, 1, 1)
+
 fun Settings.yearTitle(anchor: LocalDate): String =
     if (hijriPrimary) num(HijriEngine.toHijri(anchor).year) + " " + t("AH", "هـ")
     else num(anchor.year)

@@ -2,7 +2,6 @@
 
 package com.hijricalendar
 
-import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
@@ -10,49 +9,67 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.Button
-import androidx.compose.material3.DrawerValue
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Settings as SettingsIcon
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -61,7 +78,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -97,6 +113,44 @@ private fun Context.findActivity(): ComponentActivity? {
     return null
 }
 
+/** A calm green-tinted palette built around the accent color. */
+private fun buildScheme(dark: Boolean, accent: Color, amoled: Boolean): ColorScheme =
+    if (!dark) lightColorScheme(
+        primary = accent,
+        onPrimary = Color.White,
+        primaryContainer = lerp(accent, Color.White, 0.82f),
+        onPrimaryContainer = lerp(accent, Color.Black, 0.55f),
+        secondary = lerp(accent, Color(0xFF6B7570), 0.5f),
+        tertiary = Color(0xFFB7791F),
+        onTertiary = Color.White,
+        background = Color(0xFFFAFAF7),
+        onBackground = Color(0xFF1B1F1D),
+        surface = Color(0xFFFAFAF7),
+        onSurface = Color(0xFF1B1F1D),
+        surfaceVariant = Color(0xFFE8EDEA),
+        onSurfaceVariant = Color(0xFF4A524E),
+        outlineVariant = Color(0xFFD9DFDB),
+        error = Color(0xFFC0392B),
+        surfaceContainer = Color(0xFFF1F4F2),
+    ) else darkColorScheme(
+        primary = lerp(accent, Color.White, 0.35f),
+        onPrimary = Color(0xFF06231C),
+        primaryContainer = lerp(accent, Color.Black, 0.55f),
+        onPrimaryContainer = lerp(accent, Color.White, 0.8f),
+        secondary = lerp(accent, Color(0xFFB4BDB8), 0.5f),
+        tertiary = Color(0xFFE0A84F),
+        onTertiary = Color(0xFF3A2600),
+        background = if (amoled) Color.Black else Color(0xFF111413),
+        onBackground = Color(0xFFE3E7E4),
+        surface = if (amoled) Color.Black else Color(0xFF111413),
+        onSurface = Color(0xFFE3E7E4),
+        surfaceVariant = Color(0xFF2A302D),
+        onSurfaceVariant = Color(0xFFB4BDB8),
+        outlineVariant = Color(0xFF3B4440),
+        error = Color(0xFFFF8A80),
+        surfaceContainer = if (amoled) Color(0xFF0A0C0B) else Color(0xFF1A1E1C),
+    )
+
 @Composable
 fun AppTheme(s: Settings, content: @Composable () -> Unit) {
     val dark = when (s.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
@@ -106,10 +160,9 @@ fun AppTheme(s: Settings, content: @Composable () -> Unit) {
     var scheme = when {
         dynamic && dark -> dynamicDarkColorScheme(ctx)
         dynamic -> dynamicLightColorScheme(ctx)
-        dark -> darkColorScheme(primary = accent)
-        else -> lightColorScheme(primary = accent)
+        else -> buildScheme(dark, accent, s.amoled)
     }
-    if (dark && s.amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black)
+    if (dynamic && dark && s.amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black)
 
     // Keep the status bar and navigation bar icons readable against the app's own theme
     // (not the phone's), so a light app theme on a dark phone never gets white icons on white.
@@ -145,6 +198,16 @@ fun CalendarApp(vm: AppViewModel) {
     }
 }
 
+/** What is on screen. [period] changes when the user moves to another month/year/day. */
+private data class Screen(val view: AppView, val period: Long, val anchorDay: Long)
+
+private fun depth(v: AppView) = when (v) {
+    AppView.YEAR -> 0
+    AppView.MONTH, AppView.AGENDA -> 1
+    AppView.DAY -> 2
+    AppView.SETTINGS -> 0
+}
+
 @Composable
 private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     var view by rememberSaveable {
@@ -157,9 +220,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val anchor = LocalDate.ofEpochDay(anchorDay)
     var viewing by remember { mutableStateOf<EventEntity?>(null) }
     var editing by remember { mutableStateOf<EventEntity?>(null) }
+    var settingsReturn by rememberSaveable { mutableStateOf(AppView.MONTH) }
 
-    val drawer = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val today = LocalDate.now()
 
@@ -169,115 +231,153 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         if (view != AppView.DAY) dayReturn = view
         view = AppView.DAY
     }
-
-    BackHandler(enabled = view == AppView.DAY || view == AppView.SETTINGS) {
-        view = if (view == AppView.DAY) dayReturn else AppView.MONTH
+    fun periodOf(v: AppView, a: LocalDate): Long = when (v) {
+        AppView.YEAR -> s.yearStart(a).toEpochDay()
+        AppView.MONTH, AppView.AGENDA -> s.monthOf(a).first.toEpochDay()
+        AppView.DAY -> a.toEpochDay()
+        AppView.SETTINGS -> 0L
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        drawerContent = {
-            ModalDrawerSheet {
-                Text(s.t("Hijri Calendar", "التقويم الهجري"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(24.dp))
-                listOf(
-                    AppView.MONTH to s.t("Month", "الشهر"),
-                    AppView.YEAR to s.t("Year", "السنة"),
-                    AppView.AGENDA to s.t("Agenda", "جدول الأعمال"),
-                    AppView.SETTINGS to s.t("Settings", "الإعدادات"),
-                ).forEach { (v, label) ->
-                    NavigationDrawerItem(
-                        label = { Text(label) },
-                        selected = view == v,
-                        onClick = { view = v; scope.launch { drawer.close() } },
-                        modifier = Modifier.padding(horizontal = 12.dp),
+    BackHandler(enabled = view == AppView.DAY || view == AppView.SETTINGS) {
+        view = if (view == AppView.DAY) dayReturn else settingsReturn
+    }
+
+    val screen = Screen(view, periodOf(view, anchor), anchorDay)
+    val titleBlock: Pair<String, String?> = when (view) {
+        AppView.YEAR -> s.yearTitle(anchor) to s.yearSubtitle(anchor)
+        AppView.MONTH, AppView.AGENDA -> s.monthOf(anchor).let { it.title to s.monthSubtitle(it) }
+        AppView.DAY -> s.primaryText(anchor) to (s.dowName(anchor.dayOfWeek) + (s.secondaryText(anchor)?.let { " · $it" } ?: ""))
+        AppView.SETTINGS -> s.t("Settings", "الإعدادات") to null
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = {
+                    Crossfade(targetState = titleBlock, animationSpec = tween(220), label = "title") { t ->
+                        TitleBlock(t.first, t.second)
+                    }
+                },
+                navigationIcon = {
+                    if (view == AppView.DAY || view == AppView.SETTINGS) {
+                        IconButton(onClick = { view = if (view == AppView.DAY) dayReturn else settingsReturn }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.t("Back", "رجوع"))
+                        }
+                    }
+                },
+                actions = {
+                    if (view == AppView.DAY) {
+                        IconButton(onClick = { anchorDay = s.shift(anchor, view, -1).toEpochDay() }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = s.t("Previous day", "اليوم السابق"))
+                        }
+                        IconButton(onClick = { anchorDay = s.shift(anchor, view, 1).toEpochDay() }) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = s.t("Next day", "اليوم التالي"))
+                        }
+                    }
+                    if (view != AppView.SETTINGS) {
+                        TextButton(onClick = { anchorDay = today.toEpochDay() }) { Text(s.t("Today", "اليوم")) }
+                    }
+                    if (view != AppView.SETTINGS && view != AppView.DAY) {
+                        IconButton(onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
+                            Icon(Icons.Default.SettingsIcon, contentDescription = s.t("Settings", "الإعدادات"))
+                        }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            if (view != AppView.DAY && view != AppView.SETTINGS) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = view == AppView.MONTH,
+                        onClick = { view = AppView.MONTH },
+                        icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+                        label = { Text(s.t("Month", "الشهر")) },
+                    )
+                    NavigationBarItem(
+                        selected = view == AppView.YEAR,
+                        onClick = { view = AppView.YEAR },
+                        icon = { YearIcon() },
+                        label = { Text(s.t("Year", "السنة")) },
+                    )
+                    NavigationBarItem(
+                        selected = view == AppView.AGENDA,
+                        onClick = { view = AppView.AGENDA },
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                        label = { Text(s.t("Agenda", "الأجندة")) },
                     )
                 }
             }
         },
-    ) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        when (view) {
-                            AppView.YEAR -> TitleBlock(s.yearTitle(anchor), s.yearSubtitle(anchor))
-                            AppView.MONTH, AppView.AGENDA -> s.monthOf(anchor).let { TitleBlock(it.title, s.monthSubtitle(it)) }
-                            AppView.DAY -> TitleBlock(s.primaryText(anchor), s.dowName(anchor.dayOfWeek) + (s.secondaryText(anchor)?.let { " · $it" } ?: ""))
-                            AppView.SETTINGS -> TitleBlock(s.t("Settings", "الإعدادات"), null)
-                        }
-                    },
-                    navigationIcon = {
-                        if (view == AppView.DAY) {
-                            IconButton(onClick = { view = dayReturn }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.t("Back", "رجوع"))
-                            }
-                        } else {
-                            IconButton(onClick = { scope.launch { drawer.open() } }) {
-                                Icon(Icons.Default.Menu, contentDescription = s.t("Menu", "القائمة"))
-                            }
-                        }
-                    },
-                    actions = {
-                        if (view == AppView.DAY) {
-                            IconButton(onClick = { anchorDay = s.shift(anchor, view, -1).toEpochDay() }) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = s.t("Previous day", "اليوم السابق"))
-                            }
-                            IconButton(onClick = { anchorDay = s.shift(anchor, view, 1).toEpochDay() }) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = s.t("Next day", "اليوم التالي"))
-                            }
-                        }
-                        if (view != AppView.SETTINGS) {
-                            TextButton(onClick = { anchorDay = today.toEpochDay() }) {
-                                Text(s.t("Today", "اليوم"))
-                            }
-                        }
-                        if (view == AppView.MONTH) {
-                            TextButton(onClick = { view = AppView.YEAR }) { Text(s.t("Year", "السنة")) }
-                        }
-                    },
-                )
-            },
-            floatingActionButton = {
-                if (view != AppView.SETTINGS) {
-                    FloatingActionButton(onClick = { editing = newEvent(anchor) }) {
-                        Icon(Icons.Default.Add, contentDescription = s.t("New event", "حدث جديد"))
-                    }
+        floatingActionButton = {
+            if (view != AppView.SETTINGS) {
+                FloatingActionButton(onClick = { editing = newEvent(anchor) }) {
+                    Icon(Icons.Default.Add, contentDescription = s.t("New event", "حدث جديد"))
                 }
-            },
-        ) { pad ->
-            Box(
-                Modifier
-                    .padding(pad)
-                    .fillMaxSize()
-                    .pointerInput(anchorDay, view, rtl, s) {
-                        if (view == AppView.SETTINGS) return@pointerInput
-                        var total = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { total = 0f },
-                            onDragEnd = {
-                                if (abs(total) > 120f) {
-                                    var dir = if (total > 0) -1 else 1
-                                    if (rtl) dir = -dir
-                                    anchorDay = s.shift(anchor, view, dir).toEpochDay()
-                                }
-                            },
-                        ) { _, delta -> total += delta }
-                    },
-            ) {
-                when (view) {
+            }
+        },
+    ) { pad ->
+        Box(
+            Modifier
+                .padding(pad)
+                .fillMaxSize()
+                .pointerInput(anchorDay, view, rtl, s) {
+                    if (view == AppView.SETTINGS) return@pointerInput
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = {
+                            if (abs(total) > 120f) {
+                                var dir = if (total > 0) -1 else 1
+                                if (rtl) dir = -dir
+                                anchorDay = s.shift(anchor, view, dir).toEpochDay()
+                            }
+                        },
+                    ) { _, delta -> total += delta }
+                },
+        ) {
+            AnimatedContent(
+                targetState = screen,
+                contentKey = { it.view to it.period },
+                transitionSpec = {
+                    val from = initialState
+                    val to = targetState
+                    if (from.view == to.view) {
+                        // Same screen, another month / year / day: slide sideways.
+                        var dir = if (to.period >= from.period) 1 else -1
+                        if (rtl) dir = -dir
+                        ContentTransform(
+                            targetContentEnter = slideInHorizontally(tween(300)) { it * dir } + fadeIn(tween(300)),
+                            initialContentExit = slideOutHorizontally(tween(300)) { -it * dir } + fadeOut(tween(200)),
+                        )
+                    } else if (depth(to.view) > depth(from.view)) {
+                        // Going deeper (year > month > day): zoom in.
+                        (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith
+                            (fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 1.06f))
+                    } else {
+                        // Coming back: zoom out.
+                        (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 1.06f)) togetherWith
+                            (fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 0.92f))
+                    }
+                },
+                label = "screen",
+            ) { sc ->
+                val a = LocalDate.ofEpochDay(sc.anchorDay)
+                when (sc.view) {
                     AppView.YEAR -> YearScreen(
-                        s, anchor, today, events,
+                        s, a, today, events,
                         onDay = { openDay(it) },
                         onMonth = { anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
-                    AppView.MONTH -> MonthScreen(s, anchor, today, events, onDay = { openDay(it) })
+                    AppView.MONTH -> MonthScreen(s, a, today, events, onDay = { openDay(it) })
                     AppView.AGENDA -> AgendaScreen(
-                        s, anchor, today, events,
+                        s, a, today, events,
                         onSelect = { anchorDay = it.toEpochDay() },
                         onOpenDay = { openDay(it) },
                         onEvent = { viewing = it },
                     )
-                    AppView.DAY -> DayScreen(s, anchor, today, events, onEvent = { viewing = it })
+                    AppView.DAY -> DayScreen(s, a, today, events, onEvent = { viewing = it })
                     AppView.SETTINGS -> SettingsScreen(vm, s)
                 }
             }
@@ -304,10 +404,29 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
 
 @Composable
 private fun TitleBlock(title: String, subtitle: String?) {
-    androidx.compose.foundation.layout.Column {
+    Column {
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+/** A 3 x 4 grid of small squares: twelve months. */
+@Composable
+private fun YearIcon() {
+    val c = LocalContentColor.current
+    Canvas(Modifier.size(24.dp)) {
+        val cell = size.width / 4.4f
+        val gap = (size.width - cell * 3) / 2f
+        val rowGap = (size.height - cell * 4) / 3f
+        for (r in 0 until 4) for (col in 0 until 3) {
+            drawRoundRect(
+                color = c,
+                topLeft = Offset(col * (cell + gap), r * (cell + rowGap)),
+                size = Size(cell, cell),
+                cornerRadius = CornerRadius(cell * 0.25f),
+            )
         }
     }
 }

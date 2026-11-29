@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +50,11 @@ fun eventColor(i: Int) = Color(EVENT_COLORS[i.coerceIn(0, EVENT_COLORS.lastIndex
 
 // ================================================================ YEAR OVERVIEW
 
+/**
+ * All twelve months on one screen: three columns by four rows (four by three in landscape).
+ * The boxes share the available height, so nothing scrolls at normal text sizes. Only when the
+ * text is enlarged (system or app setting) does it switch to a scrolling two-column grid.
+ */
 @Composable
 fun YearScreen(
     s: Settings,
@@ -64,25 +70,41 @@ fun YearScreen(
         val last = months.last()
         expand(events, months.first().first, last.first.plusDays(last.len - 1L))
     }
-    val cfg = LocalConfiguration.current
-    val landscape = cfg.screenWidthDp > cfg.screenHeightDp
-    // Every month box is the same size; with large text the grid goes to 2 columns and scrolls.
-    val columns = when {
-        s.fontScale > 1.3f -> 2
-        landscape -> 4
-        else -> 3
-    }
     val currentMonth = remember(s, today) { s.monthOf(today).first }
+    val fontScale = LocalDensity.current.fontScale
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        contentPadding = PaddingValues(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(months) { m ->
-            MiniMonth(s, m, today, m.first == currentMonth, byDay, onDay, onMonth)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (fontScale <= 1.15f) {
+            val cols = if (maxWidth > maxHeight) 4 else 3
+            val rows = 12 / cols
+            Column(
+                Modifier.fillMaxSize().padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (r in 0 until rows) {
+                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (c in 0 until cols) {
+                            val m = months[r * cols + c]
+                            MiniMonth(
+                                s, m, today, m.first == currentMonth, byDay, true, onDay, onMonth,
+                                Modifier.weight(1f).fillMaxHeight(),
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(months) { m ->
+                    MiniMonth(s, m, today, m.first == currentMonth, byDay, false, onDay, onMonth, Modifier)
+                }
+            }
         }
     }
 }
@@ -94,24 +116,28 @@ private fun MiniMonth(
     today: LocalDate,
     isCurrent: Boolean,
     byDay: Map<LocalDate, List<EventEntity>>,
+    fill: Boolean,
     onDay: (LocalDate) -> Unit,
     onMonth: (LocalDate) -> Unit,
+    modifier: Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
     val cells = remember(s, m) { s.cells(m) }
     val off = s.offset(m.first)
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(if (fill) 8.dp else 10.dp)
+    val titleSize = if (fill) 11.sp else 13.sp
 
     Column(
-        Modifier
+        modifier
             .clip(shape)
-            .background(cs.surfaceVariant.copy(alpha = 0.35f))
-            .border(if (isCurrent) 2.dp else 1.dp, if (isCurrent) cs.primary else cs.outlineVariant, shape)
-            .padding(6.dp)
+            .background(if (isCurrent) cs.primaryContainer.copy(alpha = 0.45f) else cs.surfaceVariant.copy(alpha = 0.35f))
+            .border(if (isCurrent) 1.5.dp else 0.5.dp, if (isCurrent) cs.primary else cs.outlineVariant, shape)
+            .padding(horizontal = 3.dp, vertical = if (fill) 3.dp else 6.dp)
     ) {
         Text(
             m.name,
-            fontSize = 13.sp,
+            fontSize = titleSize,
+            lineHeight = titleSize,
             fontWeight = FontWeight.Bold,
             color = cs.primary,
             maxLines = 1,
@@ -119,13 +145,14 @@ private fun MiniMonth(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onMonth(m.first) }
-                .padding(bottom = 4.dp),
+                .padding(start = 3.dp, end = 3.dp, top = 1.dp, bottom = 2.dp),
         )
         Row(Modifier.fillMaxWidth()) {
             s.weekdayOrder().forEach { d ->
                 Text(
                     s.dowName(d, narrow = true),
-                    fontSize = 9.sp,
+                    fontSize = 8.sp,
+                    lineHeight = 9.sp,
                     textAlign = TextAlign.Center,
                     color = if (s.isWeekend(d)) cs.error else cs.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -133,13 +160,12 @@ private fun MiniMonth(
                 )
             }
         }
-        // Always six rows so every month box has the same height.
+        // Always six rows so every month box has the same layout.
         for (r in 0 until 6) {
-            Row(Modifier.fillMaxWidth()) {
+            Row(if (fill) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth()) {
                 for (c in 0..6) {
-                    val idx = r * 7 + c - off
-                    val cell = cells.getOrNull(idx)
-                    MiniDay(s, cell, today, cell?.let { byDay[it.date] }.orEmpty()) { cell?.let { onDay(it.date) } }
+                    val cell = cells.getOrNull(r * 7 + c - off)
+                    MiniDay(s, cell, today, cell?.let { byDay[it.date] }.orEmpty(), fill) { cell?.let { onDay(it.date) } }
                 }
             }
         }
@@ -152,6 +178,7 @@ private fun RowScope.MiniDay(
     cell: Cell?,
     today: LocalDate,
     list: List<EventEntity>,
+    fill: Boolean,
     onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
@@ -176,21 +203,19 @@ private fun RowScope.MiniDay(
     var m = Modifier.weight(1f).padding(0.5.dp).clip(shape).background(bg)
     if (occ?.major == false && cell?.date != today) m = m.border(BorderStroke(1.dp, cs.tertiary), shape)
     if (cell != null) m = m.clickable(onClick = onClick)
-    Box(m.padding(vertical = 1.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // blank cells still reserve the same height as filled ones
-            Text(
-                if (cell != null) s.num(cell.primary) else "0",
-                fontSize = 10.sp,
-                color = if (cell != null) fg else Color.Transparent,
-                maxLines = 1,
-            )
-            Box(Modifier.height(3.dp)) {
-                if (s.markers == 0 && list.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                        list.take(3).forEach { e -> Box(Modifier.size(3.dp).background(eventColor(e.color), CircleShape)) }
-                    }
-                }
+    m = if (fill) m.fillMaxHeight() else m.padding(vertical = 3.dp)
+    Box(m, contentAlignment = Alignment.Center) {
+        Text(
+            if (cell != null) s.num(cell.primary) else "0",
+            fontSize = 10.sp,
+            lineHeight = 10.sp,
+            color = if (cell != null) fg else Color.Transparent,
+            maxLines = 1,
+            softWrap = false,
+        )
+        if (s.markers == 0 && list.isNotEmpty()) {
+            Row(Modifier.align(Alignment.BottomCenter), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                list.take(3).forEach { e -> Box(Modifier.size(2.5.dp).background(eventColor(e.color), CircleShape)) }
             }
         }
     }
@@ -206,6 +231,7 @@ fun MonthScreen(
     events: List<EventEntity>,
     onDay: (LocalDate) -> Unit,
 ) {
+    val cs = MaterialTheme.colorScheme
     val m = remember(s, anchor) { s.monthOf(anchor) }
     val cells = remember(s, m) { s.cells(m) }
     val byDay = remember(events, m) { expand(events, m.first, m.first.plusDays(m.len - 1L)) }
@@ -217,20 +243,21 @@ fun MonthScreen(
         else -> 3
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             s.weekdayOrder().forEach { d ->
                 Text(
                     s.dowName(d).take(if (s.arabic) 6 else 3),
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    color = if (s.isWeekend(d)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (s.isWeekend(d)) cs.error else cs.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
             }
         }
         for (r in 0 until rows) {
+            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 for (c in 0..6) {
                     val idx = r * 7 + c - off
@@ -266,9 +293,15 @@ private fun RowScope.MonthCell(
         Modifier
             .weight(1f)
             .fillMaxHeight()
-            .background(if (inRamadan) cs.primary.copy(alpha = 0.07f) else Color.Transparent)
-            .border(0.5.dp, cs.outlineVariant)
-            .then(if (selected) Modifier.border(1.5.dp, cs.primary) else Modifier)
+            .padding(1.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                when {
+                    selected -> cs.primaryContainer.copy(alpha = 0.75f)
+                    inRamadan -> cs.primary.copy(alpha = 0.07f)
+                    else -> Color.Transparent
+                }
+            )
             .clickable(onClick = onClick)
             .clipToBounds()
             .padding(2.dp),
@@ -277,7 +310,7 @@ private fun RowScope.MonthCell(
         Box(
             Modifier
                 .then(if (isToday) Modifier.background(cs.primary, CircleShape) else Modifier)
-                .padding(horizontal = 5.dp, vertical = 1.dp),
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         ) {
             Text(
                 s.num(cell.primary),
@@ -305,10 +338,10 @@ private fun RowScope.MonthCell(
                 maxLines = 1,
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
-                    .padding(top = 1.dp)
+                    .padding(top = 2.dp)
                     .fillMaxWidth()
-                    .background(eventColor(e.color), RoundedCornerShape(2.dp))
-                    .padding(horizontal = 2.dp),
+                    .background(eventColor(e.color), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 3.dp),
             )
         }
         if (events.size > maxBars) {
