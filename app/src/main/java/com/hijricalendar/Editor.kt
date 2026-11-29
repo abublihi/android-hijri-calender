@@ -64,6 +64,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 /** Full-screen event editor with date and time pickers for start and end. */
 @Composable
@@ -375,7 +381,7 @@ private fun PickTimeDialog(s: Settings, minutes: Int, onPick: (Int) -> Unit, onD
 }
 
 
-/** Lets the user tick any number of reminders, or add a custom one. */
+/** A short list of reminders to tick (bottom sheet); anything else goes through "Custom…". */
 @Composable
 internal fun ReminderPicker(
     s: Settings,
@@ -385,57 +391,121 @@ internal fun ReminderPicker(
     onCancel: () -> Unit,
 ) {
     var chosen by remember { mutableStateOf(current.toSet()) }
-    var custom by remember { mutableStateOf("") }
-    var unit by remember { mutableStateOf(60) } // minutes per unit
-    val presets = (if (allDay) ALLDAY_REMINDERS else TIMED_REMINDERS)
+    var showCustom by remember { mutableStateOf(false) }
+    val presets = if (allDay) listOf(0, 1440, 2880, 10080) else listOf(0, 10, 30, 60, 1440, 10080)
     val all = (presets + chosen).distinct().sorted()
-    val customMinutes = custom.toIntOrNull()?.takeIf { it in 1..525_600 / unit }?.times(unit)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onCancel,
-        title = { Text(s.t("Reminders", "التذكيرات")) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    s.t("Tick as many as you want.", "اختر ما تشاء من التذكيرات."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+            Text(
+                s.t("Reminders", "التذكيرات"),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                s.t("Tick as many as you want.", "اختر ما تشاء من التذكيرات."),
+                modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 all.forEach { m ->
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clickable { chosen = if (m in chosen) chosen - m else chosen + m }
-                            .padding(vertical = 2.dp),
+                            .padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Checkbox(checked = m in chosen, onCheckedChange = { chosen = if (it) chosen + m else chosen - m })
-                        Text(s.reminderLabel(m, allDay))
+                        Checkbox(checked = m in chosen, onCheckedChange = null)
+                        Text(s.reminderLabel(m, allDay), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                Spacer(Modifier.size(8.dp))
-                Text(s.t("Custom", "مخصص"), fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = custom,
-                        onValueChange = { v -> custom = v.filter { it.isDigit() }.take(4) },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable { showCustom = true }
+                        .padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        s.t("Custom…", "مخصص…"), Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                    TextButton(
-                        onClick = { customMinutes?.let { chosen = chosen + it; custom = "" } },
-                        enabled = customMinutes != null,
-                    ) { Text(s.t("Add", "إضافة")) }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(1 to s.t("minutes", "دقائق"), 60 to s.t("hours", "ساعات"), 1440 to s.t("days", "أيام"), 10080 to s.t("weeks", "أسابيع")).forEach { (u, l) ->
-                        FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(l) })
-                    }
                 }
             }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                TextButton(onClick = onCancel) { Text(s.t("Cancel", "إلغاء")) }
+                Button(onClick = { onDone(chosen.toList().sorted()) }) { Text(s.t("Done", "تم")) }
+            }
+        }
+    }
+
+    if (showCustom) CustomReminderDialog(s, onDismiss = { showCustom = false }) { minutes ->
+        chosen = chosen + minutes
+        showCustom = false
+    }
+}
+
+@Composable
+private fun CustomReminderDialog(s: Settings, onDismiss: () -> Unit, onAdd: (Int) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var unit by remember { mutableStateOf(60) }
+    val units = listOf(1 to s.t("min", "دقيقة"), 60 to s.t("hours", "ساعات"), 1440 to s.t("days", "أيام"), 10080 to s.t("weeks", "أسابيع"))
+    val minutes = text.toIntOrNull()?.takeIf { it in 1..(525_600 / unit) }?.times(unit)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(s.t("Custom reminder", "تذكير مخصص")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                TextField(
+                    value = text,
+                    onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text(s.t("Number", "العدد")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    units.forEachIndexed { i, (u, l) ->
+                        SegmentedButton(
+                            selected = unit == u,
+                            onClick = { unit = u },
+                            shape = SegmentedButtonDefaults.itemShape(i, units.size),
+                            label = { Text(l, maxLines = 1) },
+                        )
+                    }
+                }
+                Text(
+                    minutes?.let { s.reminderLabel(it, false) } ?: "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         },
-        confirmButton = { TextButton(onClick = { onDone(chosen.toList().sorted()) }) { Text(s.t("Done", "تم")) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(s.t("Cancel", "إلغاء")) } },
+        confirmButton = { TextButton(onClick = { minutes?.let(onAdd) }, enabled = minutes != null) { Text(s.t("Add", "إضافة")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(s.t("Cancel", "إلغاء")) } },
     )
 }
