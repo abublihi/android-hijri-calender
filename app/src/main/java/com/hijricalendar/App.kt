@@ -285,7 +285,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         val todayLabel = s.t("Today", "اليوم")
                         val todayNum = if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth
                         OutlinedButton(
-                            onClick = { anchorDay = today.toEpochDay() },
+                            onClick = {
+                                anchorDay = today.toEpochDay()
+                                // From the year overview, Today opens the month of today.
+                                if (view == AppView.YEAR) view = AppView.MONTH
+                            },
                             modifier = Modifier.semantics { contentDescription = todayLabel },
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
