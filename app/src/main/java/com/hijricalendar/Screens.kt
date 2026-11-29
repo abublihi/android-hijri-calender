@@ -201,7 +201,10 @@ private fun RowScope.MiniDay(
     var occ: Occasion? = null
     if (cell != null) {
         occ = s.occasionOf(cell.hijri)
-        val major = occ?.major == true
+        val sp = s.specialsOn(cell.date, cell.hijri)
+        val holiday = sp.any { it.kind == SpecialKind.HOLIDAY }
+        val school = sp.any { it.kind == SpecialKind.SCHOOL }
+        val major = occ?.major == true || holiday
         val isToday = cell.date == today
         val inRamadan = s.occasions && cell.hijri.month == 9
         val white = s.whiteDays && cell.hijri.day in 13..15
@@ -209,6 +212,7 @@ private fun RowScope.MiniDay(
         if (inRamadan) bg = cs.primary.copy(alpha = 0.14f)
         if (white) bg = cs.secondary.copy(alpha = 0.18f)
         if (s.markers == 1 && list.isNotEmpty()) bg = cs.primary.copy(alpha = (0.15f * list.size + 0.1f).coerceAtMost(0.75f))
+        if (school && !major) bg = cs.secondary.copy(alpha = 0.28f)
         if (major) { bg = cs.tertiary; fg = cs.onTertiary }
         if (isToday) { bg = cs.primary; fg = cs.onPrimary; shape = RoundedCornerShape(50) }
     }
