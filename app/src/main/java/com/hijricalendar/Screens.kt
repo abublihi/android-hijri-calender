@@ -13,24 +13,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -66,14 +64,21 @@ fun YearScreen(
         val last = months.last()
         expand(events, months.first().first, last.first.plusDays(last.len - 1L))
     }
-    val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
+    val cfg = LocalConfiguration.current
+    val landscape = cfg.screenWidthDp > cfg.screenHeightDp
+    // Every month box is the same size; with large text the grid goes to 2 columns and scrolls.
+    val columns = when {
+        s.fontScale > 1.3f -> 2
+        landscape -> 4
+        else -> 3
+    }
     val currentMonth = remember(s, today) { s.monthOf(today).first }
 
     LazyVerticalGrid(
-        columns = GridCells.Fixed(if (landscape) 4 else 3),
-        contentPadding = PaddingValues(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        columns = GridCells.Fixed(columns),
+        contentPadding = PaddingValues(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         items(months) { m ->
@@ -92,52 +97,49 @@ private fun MiniMonth(
     onDay: (LocalDate) -> Unit,
     onMonth: (LocalDate) -> Unit,
 ) {
+    val cs = MaterialTheme.colorScheme
     val cells = remember(s, m) { s.cells(m) }
     val off = s.offset(m.first)
-    val rows = (off + cells.size + 6) / 7
-    val outline = if (isCurrent) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier
+    val shape = RoundedCornerShape(10.dp)
 
     Column(
         Modifier
-            .then(outline)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            .padding(4.dp)
+            .clip(shape)
+            .background(cs.surfaceVariant.copy(alpha = 0.35f))
+            .border(if (isCurrent) 2.dp else 1.dp, if (isCurrent) cs.primary else cs.outlineVariant, shape)
+            .padding(6.dp)
     ) {
         Text(
             m.name,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            color = cs.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onMonth(m.first) }
-                .padding(2.dp),
+                .padding(bottom = 4.dp),
         )
         Row(Modifier.fillMaxWidth()) {
             s.weekdayOrder().forEach { d ->
                 Text(
                     s.dowName(d, narrow = true),
-                    fontSize = 8.sp,
+                    fontSize = 9.sp,
                     textAlign = TextAlign.Center,
-                    color = if (s.isWeekend(d)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (s.isWeekend(d)) cs.error else cs.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                 )
             }
         }
-        for (r in 0 until rows) {
+        // Always six rows so every month box has the same height.
+        for (r in 0 until 6) {
             Row(Modifier.fillMaxWidth()) {
                 for (c in 0..6) {
                     val idx = r * 7 + c - off
-                    if (idx in cells.indices) {
-                        val cell = cells[idx]
-                        MiniDay(s, cell, today, byDay[cell.date]?.size ?: 0, byDay[cell.date].orEmpty()) { onDay(cell.date) }
-                    } else {
-                        Spacer(Modifier.weight(1f).aspectRatio(1f))
-                    }
+                    val cell = cells.getOrNull(idx)
+                    MiniDay(s, cell, today, cell?.let { byDay[it.date] }.orEmpty()) { cell?.let { onDay(it.date) } }
                 }
             }
         }
@@ -147,43 +149,46 @@ private fun MiniMonth(
 @Composable
 private fun RowScope.MiniDay(
     s: Settings,
-    cell: Cell,
+    cell: Cell?,
     today: LocalDate,
-    count: Int,
     list: List<EventEntity>,
     onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val occ = s.occasionOf(cell.hijri)
-    val major = occ?.major == true
-    val isToday = cell.date == today
-    val inRamadan = s.occasions && cell.hijri.month == 9
-    val white = s.whiteDays && cell.hijri.day in 13..15
-    val weekend = s.isWeekend(cell.date.dayOfWeek)
-
     var bg = Color.Transparent
-    var fg = if (weekend) cs.error else cs.onSurface
-    var shape = RoundedCornerShape(3.dp)
-    if (inRamadan) bg = cs.primary.copy(alpha = 0.14f)
-    if (white) bg = cs.secondary.copy(alpha = 0.18f)
-    if (s.markers == 1 && count > 0) bg = cs.primary.copy(alpha = (0.15f * count + 0.1f).coerceAtMost(0.75f))
-    if (major) { bg = cs.tertiary; fg = cs.onTertiary }
-    if (isToday) { bg = cs.primary; fg = cs.onPrimary; shape = RoundedCornerShape(50) }
+    var fg = cs.onSurface
+    var shape = RoundedCornerShape(4.dp)
+    var occ: Occasion? = null
+    if (cell != null) {
+        occ = s.occasionOf(cell.hijri)
+        val major = occ?.major == true
+        val isToday = cell.date == today
+        val inRamadan = s.occasions && cell.hijri.month == 9
+        val white = s.whiteDays && cell.hijri.day in 13..15
+        if (s.isWeekend(cell.date.dayOfWeek)) fg = cs.error
+        if (inRamadan) bg = cs.primary.copy(alpha = 0.14f)
+        if (white) bg = cs.secondary.copy(alpha = 0.18f)
+        if (s.markers == 1 && list.isNotEmpty()) bg = cs.primary.copy(alpha = (0.15f * list.size + 0.1f).coerceAtMost(0.75f))
+        if (major) { bg = cs.tertiary; fg = cs.onTertiary }
+        if (isToday) { bg = cs.primary; fg = cs.onPrimary; shape = RoundedCornerShape(50) }
+    }
 
-    var m = Modifier
-        .weight(1f)
-        .aspectRatio(1f)
-        .padding(0.5.dp)
-        .clip(shape)
-        .background(bg)
-    if (occ != null && !major && !isToday) m = m.border(BorderStroke(1.dp, cs.tertiary), shape)
-    Box(m.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    var m = Modifier.weight(1f).padding(0.5.dp).clip(shape).background(bg)
+    if (occ?.major == false && cell?.date != today) m = m.border(BorderStroke(1.dp, cs.tertiary), shape)
+    if (cell != null) m = m.clickable(onClick = onClick)
+    Box(m.padding(vertical = 1.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(s.num(cell.primary), fontSize = 9.sp, color = fg, maxLines = 1)
-            if (s.markers == 0 && count > 0) {
-                Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                    list.take(3).forEach { e ->
-                        Box(Modifier.size(3.dp).background(eventColor(e.color), CircleShape))
+            // blank cells still reserve the same height as filled ones
+            Text(
+                if (cell != null) s.num(cell.primary) else "0",
+                fontSize = 10.sp,
+                color = if (cell != null) fg else Color.Transparent,
+                maxLines = 1,
+            )
+            Box(Modifier.height(3.dp)) {
+                if (s.markers == 0 && list.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                        list.take(3).forEach { e -> Box(Modifier.size(3.dp).background(eventColor(e.color), CircleShape)) }
                     }
                 }
             }
@@ -312,47 +317,130 @@ private fun RowScope.MonthCell(
     }
 }
 
-// ================================================================ AGENDA
+// ================================================================ COMPACT MONTH (agenda + date picker)
 
-private data class AgendaDay(val date: LocalDate, val occasion: Occasion?, val events: List<EventEntity>)
+/** Month grid with only the primary day numbers and event dots. Always six rows. */
+@Composable
+fun CompactMonth(
+    s: Settings,
+    m: MonthModel,
+    today: LocalDate,
+    selected: LocalDate?,
+    byDay: Map<LocalDate, List<EventEntity>>,
+    onPick: (LocalDate) -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val cells = remember(s, m) { s.cells(m) }
+    val off = s.offset(m.first)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            s.weekdayOrder().forEach { d ->
+                Text(
+                    s.dowName(d, narrow = true),
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    color = if (s.isWeekend(d)) cs.error else cs.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+            }
+        }
+        for (r in 0 until 6) {
+            Row(Modifier.fillMaxWidth()) {
+                for (c in 0..6) {
+                    val cell = cells.getOrNull(r * 7 + c - off)
+                    val isSel = cell != null && cell.date == selected
+                    val isToday = cell != null && cell.date == today
+                    val list = cell?.let { byDay[it.date] }.orEmpty()
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .padding(1.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (isSel) cs.primaryContainer else Color.Transparent)
+                            .then(if (cell != null) Modifier.clickable { onPick(cell.date) } else Modifier)
+                            .padding(vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.then(if (isToday) Modifier.background(cs.primary, CircleShape) else Modifier)
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    if (cell != null) s.num(cell.primary) else "0",
+                                    fontSize = 14.sp,
+                                    color = when {
+                                        cell == null -> Color.Transparent
+                                        isToday -> cs.onPrimary
+                                        s.isWeekend(cell.date.dayOfWeek) -> cs.error
+                                        else -> cs.onSurface
+                                    },
+                                )
+                            }
+                            Box(Modifier.height(5.dp)) {
+                                if (list.isNotEmpty()) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        list.take(3).forEach { e -> Box(Modifier.size(4.dp).background(eventColor(e.color), CircleShape)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ================================================================ AGENDA: month on top, the day's agenda below
 
 @Composable
 fun AgendaScreen(
     s: Settings,
     anchor: LocalDate,
+    today: LocalDate,
     events: List<EventEntity>,
-    onDay: (LocalDate) -> Unit,
-    onEdit: (EventEntity) -> Unit,
+    onSelect: (LocalDate) -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    onEvent: (EventEntity) -> Unit,
 ) {
-    val days = remember(s, events, anchor) {
-        val to = anchor.plusDays(180)
-        val byDay = expand(events, anchor, to)
-        generateSequence(anchor) { it.plusDays(1) }
-            .takeWhile { !it.isAfter(to) }
-            .mapNotNull { d ->
-                val ev = byDay[d].orEmpty()
-                val occ = s.occasionOf(HijriEngine.toHijri(d))
-                if (ev.isEmpty() && occ == null) null else AgendaDay(d, occ, ev)
-            }
-            .toList()
-    }
-    if (days.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(s.t("No upcoming events", "لا توجد أحداث قادمة"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        return
-    }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
-        items(days) { d ->
-            Column(Modifier.fillMaxWidth().clickable { onDay(d.date) }.padding(vertical = 8.dp)) {
-                Text(s.fullDate(d.date), fontWeight = FontWeight.Bold)
-                s.secondaryText(d.date)?.let {
-                    Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val m = remember(s, anchor) { s.monthOf(anchor) }
+    val byDay = remember(events, m) { expand(events, m.first, m.first.plusDays(m.len - 1L)) }
+    val dayEvents = remember(events, anchor, s) { expand(events, anchor, anchor)[anchor].orEmpty() }
+    val occ = remember(s, anchor) { s.occasionOf(HijriEngine.toHijri(anchor)) }
+
+    Column(Modifier.fillMaxSize()) {
+        CompactMonth(s, m, today, anchor, byDay, onSelect)
+        HorizontalDivider(Modifier.padding(top = 4.dp))
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(16.dp)) {
+            item {
+                Text(s.fullDate(anchor), style = MaterialTheme.typography.titleMedium)
+                s.secondaryText(anchor)?.let {
+                    Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                d.occasion?.let { Text(it.label(s), color = MaterialTheme.colorScheme.tertiary) }
-                d.events.forEach { e -> EventRow(s, e) { onEdit(e) } }
+                occ?.let {
+                    Text(it.label(s), color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp))
+                }
             }
-            HorizontalDivider()
+            if (dayEvents.isEmpty()) {
+                item {
+                    Text(
+                        s.t("No events", "لا توجد أحداث"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+            }
+            items(dayEvents.size) { i ->
+                val e = dayEvents[i]
+                EventRow(s, e) { onEvent(e) }
+            }
+            item {
+                OutlinedButton(onClick = { onOpenDay(anchor) }, modifier = Modifier.padding(top = 12.dp)) {
+                    Text(s.t("Open day timeline", "عرض اليوم بالساعات"))
+                }
+            }
         }
     }
 }
@@ -360,46 +448,14 @@ fun AgendaScreen(
 @Composable
 fun EventRow(s: Settings, e: EventEntity, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(10.dp).background(eventColor(e.color), CircleShape))
-        Column(Modifier.padding(horizontal = 10.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp)) {
             Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") })
             val time = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin)
             Text(time, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-// ================================================================ DAY SHEET
-
-@Composable
-fun DaySheet(
-    s: Settings,
-    day: LocalDate,
-    events: List<EventEntity>,
-    onAdd: () -> Unit,
-    onEdit: (EventEntity) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val list = remember(events, day, s) { expand(events, day, day)[day].orEmpty() }
-    val occ = remember(s, day) { s.occasionOf(HijriEngine.toHijri(day)) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-            Text(s.fullDate(day), style = MaterialTheme.typography.titleMedium)
-            s.secondaryText(day)?.let {
-                Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            occ?.let { Text(it.label(s), color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp)) }
-            Spacer(Modifier.size(8.dp))
-            if (list.isEmpty()) {
-                Text(s.t("No events", "لا توجد أحداث"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            list.forEach { e -> EventRow(s, e) { onEdit(e) } }
-            Spacer(Modifier.size(12.dp))
-            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Text(s.t("Add event", "إضافة حدث")) }
-            Spacer(Modifier.size(24.dp))
         }
     }
 }

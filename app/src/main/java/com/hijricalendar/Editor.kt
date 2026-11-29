@@ -18,10 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +35,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,13 +50,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
 
-/** Full-screen event editor. */
+/** Full-screen event editor with date and time pickers for start and end. */
 @Composable
 fun EventEditor(
     s: Settings,
     event: EventEntity,
     onSave: (EventEntity) -> Unit,
-    onDelete: (EventEntity) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var title by remember(event) { mutableStateOf(event.title) }
@@ -61,6 +68,15 @@ fun EventEditor(
     var endMin by remember(event) { mutableStateOf(event.endMin) }
     var color by remember(event) { mutableStateOf(event.color) }
     var repeat by remember(event) { mutableStateOf(event.repeat) }
+    var reminder by remember(event) { mutableStateOf(event.reminder) }
+
+    fun duration() = (endDay - startDay) * 1440L + endMin - startMin
+    fun setEnd(totalMinutes: Long) {
+        endDay = startDay + Math.floorDiv(totalMinutes, 1440L)
+        endMin = Math.floorMod(totalMinutes, 1440L).toInt()
+    }
+
+    val reminderOptions = if (allDay) ALLDAY_REMINDERS else TIMED_REMINDERS
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -69,7 +85,7 @@ fun EventEditor(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onDismiss) { Text(s.t("Cancel", "إلغاء")) }
@@ -84,6 +100,7 @@ fun EventEditor(
                                     title = title.trim(), notes = notes, location = location, allDay = allDay,
                                     startDay = startDay, endDay = maxOf(endDay, startDay),
                                     startMin = startMin, endMin = endMin, color = color, repeat = repeat,
+                                    reminder = reminder,
                                 )
                             )
                         },
@@ -99,20 +116,37 @@ fun EventEditor(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(s.t("All day", "طوال اليوم"), Modifier.weight(1f))
-                    Switch(checked = allDay, onCheckedChange = { allDay = it })
+                    Switch(checked = allDay, onCheckedChange = {
+                        allDay = it
+                        val opts = if (it) ALLDAY_REMINDERS else TIMED_REMINDERS
+                        if (reminder !in opts) reminder = if (it) 0 else 10
+                    })
                 }
 
-                DateField(s, s.t("Starts", "يبدأ"), startDay) {
-                    startDay = it
-                    if (endDay < it) endDay = it
-                }
-                if (!allDay) TimeField(s, startMin) {
-                    startMin = it
-                    if (startDay == endDay && endMin <= it) endMin = minOf(it + 60, 23 * 60 + 59)
-                }
-
-                DateField(s, s.t("Ends", "ينتهي"), endDay) { endDay = maxOf(it, startDay) }
-                if (!allDay) TimeField(s, endMin) { endMin = if (startDay == endDay) maxOf(it, startMin) else it }
+                DateTimeField(
+                    s, s.t("Starts", "يبدأ"), startDay, startMin, allDay,
+                    onDay = { new ->
+                        val d = new - startDay
+                        startDay = new
+                        endDay += d
+                    },
+                    onMin = { new ->
+                        val dur = duration()
+                        startMin = new
+                        setEnd(startMin + dur)
+                    },
+                )
+                DateTimeField(
+                    s, s.t("Ends", "ينتهي"), endDay, endMin, allDay,
+                    onDay = { new ->
+                        endDay = new
+                        if (duration() < 0) setEnd(startMin.toLong())
+                    },
+                    onMin = { new ->
+                        endMin = new
+                        if (duration() < 0) setEnd(startMin.toLong())
+                    },
+                )
 
                 Text(s.t("Repeat", "التكرار"), fontWeight = FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -131,12 +165,19 @@ fun EventEditor(
                     )
                 }
 
+                Text(s.t("Reminder", "التذكير"), fontWeight = FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    reminderOptions.forEach { r ->
+                        FilterChip(selected = reminder == r, onClick = { reminder = r }, label = { Text(s.reminderLabel(r, allDay)) })
+                    }
+                }
+
                 Text(s.t("Color", "اللون"), fontWeight = FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EVENT_COLORS.indices.forEach { i ->
                         Box(
                             Modifier
-                                .size(34.dp)
+                                .size(36.dp)
                                 .background(eventColor(i), CircleShape)
                                 .then(if (i == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                                 .clickable { color = i }
@@ -152,108 +193,107 @@ fun EventEditor(
                     value = notes, onValueChange = { notes = it },
                     label = { Text(s.t("Notes", "ملاحظات")) }, modifier = Modifier.fillMaxWidth(), minLines = 3,
                 )
-
-                if (event.id != 0L) {
-                    OutlinedButton(onClick = { onDelete(event) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(s.t("Delete event", "حذف الحدث"), color = MaterialTheme.colorScheme.error)
-                    }
-                }
                 Spacer(Modifier.size(32.dp))
             }
         }
     }
 }
 
+/** A row with a date button and (unless all-day) a time button; each opens its own picker. */
 @Composable
-private fun TimeField(s: Settings, minutes: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(s.t("Time", "الوقت"), Modifier.weight(1f))
-        Stepper("−1h") { onChange((minutes - 60).coerceAtLeast(0)) }
-        Stepper("−15") { onChange((minutes - 15).coerceAtLeast(0)) }
-        Text(s.timeText(minutes), fontWeight = FontWeight.Bold)
-        Stepper("+15") { onChange((minutes + 15).coerceAtMost(23 * 60 + 59)) }
-        Stepper("+1h") { onChange((minutes + 60).coerceAtMost(23 * 60 + 59)) }
-    }
-}
-
-@Composable
-private fun Stepper(label: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-/**
- * Date field with year / month / day steppers. A switch picks whether the steppers move the date
- * in the Hijri or Gregorian calendar (it starts on the app's primary calendar).
- */
-@Composable
-private fun DateField(s: Settings, label: String, epochDay: Long, onChange: (Long) -> Unit) {
+private fun DateTimeField(
+    s: Settings,
+    label: String,
+    epochDay: Long,
+    minutes: Int,
+    allDay: Boolean,
+    onDay: (Long) -> Unit,
+    onMin: (Int) -> Unit,
+) {
+    var pickDate by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf(false) }
     val date = LocalDate.ofEpochDay(epochDay)
-    var hijriInput by remember { mutableStateOf(s.hijriPrimary) }
-    val canToggle = s.mode != CalMode.HIJRI_ONLY
 
-    fun move(unit: Char, dir: Int) {
-        val next: LocalDate = if (hijriInput || !canToggle) {
-            val h = HijriEngine.toHijri(date)
-            when (unit) {
-                'd' -> date.plusDays(dir.toLong())
-                else -> {
-                    var y = h.year
-                    var m = h.month
-                    if (unit == 'y') y += dir else {
-                        m += dir
-                        if (m > 12) { m = 1; y++ }
-                        if (m < 1) { m = 12; y-- }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.weight(1f)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(s.dowName(date.dayOfWeek) + "، " + s.primaryText(date), maxLines = 1)
+                    s.secondaryText(date)?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                    HijriEngine.toGregorian(y, m, minOf(h.day, HijriEngine.monthLength(y, m)))
                 }
             }
-        } else {
-            when (unit) {
-                'd' -> date.plusDays(dir.toLong())
-                'm' -> date.plusMonths(dir.toLong())
-                else -> date.plusYears(dir.toLong())
+            if (!allDay) {
+                OutlinedButton(onClick = { pickTime = true }) {
+                    Text(s.timeText(minutes), fontWeight = FontWeight.Bold)
+                }
             }
         }
-        onChange(next.toEpochDay())
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            if (canToggle) {
-                FilterChip(
-                    selected = hijriInput, onClick = { hijriInput = true },
-                    label = { Text(s.t("Hijri", "هجري")) },
-                )
-                Spacer(Modifier.size(6.dp))
-                FilterChip(
-                    selected = !hijriInput, onClick = { hijriInput = false },
-                    label = { Text(s.t("Gregorian", "ميلادي")) },
-                )
+    if (pickDate) {
+        CalendarPickerDialog(s, date, onPick = { onDay(it.toEpochDay()); pickDate = false }, onDismiss = { pickDate = false })
+    }
+    if (pickTime) {
+        PickTimeDialog(s, minutes, onPick = { onMin(it); pickTime = false }, onDismiss = { pickTime = false })
+    }
+}
+
+/** Month grid picker. A switch chooses Hijri or Gregorian; both start on the app's primary calendar. */
+@Composable
+fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val canToggle = s.mode != CalMode.HIJRI_ONLY
+    var hijri by remember { mutableStateOf(s.hijriPrimary) }
+    var shown by remember { mutableStateOf(initial) }
+    val ps = remember(s, hijri) {
+        s.copy(mode = if (hijri) CalMode.HIJRI_PRIMARY else CalMode.GREGORIAN_PRIMARY, showSecondary = false)
+    }
+    val m = remember(ps, shown) { ps.monthOf(shown) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 6.dp) {
+            Column(Modifier.padding(vertical = 12.dp)) {
+                if (canToggle) {
+                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = hijri, onClick = { hijri = true }, label = { Text(s.t("Hijri", "هجري")) })
+                        FilterChip(selected = !hijri, onClick = { hijri = false }, label = { Text(s.t("Gregorian", "ميلادي")) })
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { shown = ps.shift(shown, AppView.YEAR, -1) }) { Text("«") }
+                    IconButton(onClick = { shown = ps.shift(shown, AppView.MONTH, -1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = s.t("Previous month", "الشهر السابق"))
+                    }
+                    Text(m.title, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    IconButton(onClick = { shown = ps.shift(shown, AppView.MONTH, 1) }) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = s.t("Next month", "الشهر التالي"))
+                    }
+                    TextButton(onClick = { shown = ps.shift(shown, AppView.YEAR, 1) }) { Text("»") }
+                }
+                CompactMonth(ps, m, LocalDate.now(), initial, emptyMap(), onPick)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text(s.t("Cancel", "إلغاء")) }
+                }
             }
         }
-        val useHijri = hijriInput || !canToggle
-        Text(
-            if (useHijri) s.dowName(date.dayOfWeek) + "، " + s.hijriText(HijriEngine.toHijri(date))
-            else s.dowName(date.dayOfWeek) + "، " + s.gregText(date),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (s.mode != CalMode.HIJRI_ONLY) {
-            Text(
-                if (useHijri) s.gregText(date) else s.hijriText(HijriEngine.toHijri(date)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Stepper(s.t("−Y", "−سنة")) { move('y', -1) }
-            Stepper(s.t("+Y", "+سنة")) { move('y', 1) }
-            Stepper(s.t("−M", "−شهر")) { move('m', -1) }
-            Stepper(s.t("+M", "+شهر")) { move('m', 1) }
-            Stepper(s.t("−D", "−يوم")) { move('d', -1) }
-            Stepper(s.t("+D", "+يوم")) { move('d', 1) }
+    }
+}
+
+@Composable
+private fun PickTimeDialog(s: Settings, minutes: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60, is24Hour = true)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 6.dp, modifier = Modifier.padding(16.dp)) {
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                TimePicker(state = state)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text(s.t("Cancel", "إلغاء")) }
+                    TextButton(onClick = { onPick(state.hour * 60 + state.minute) }) { Text(s.t("OK", "موافق")) }
+                }
+            }
         }
     }
 }

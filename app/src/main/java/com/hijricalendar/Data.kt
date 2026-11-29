@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -55,6 +56,8 @@ data class EventEntity(
     val color: Int = 5,
     /** NONE, DAILY, WEEKLY, GREG_MONTHLY, GREG_YEARLY, HIJRI_MONTHLY, HIJRI_YEARLY */
     val repeat: String = "NONE",
+    /** minutes before the start; -1 = no reminder. All-day events are measured from 09:00 of the day. */
+    val reminder: Int = 0,
 )
 
 val REPEATS = listOf("NONE", "DAILY", "WEEKLY", "GREG_MONTHLY", "GREG_YEARLY", "HIJRI_MONTHLY", "HIJRI_YEARLY")
@@ -67,6 +70,12 @@ fun Settings.repeatLabel(r: String) = when (r) {
     "HIJRI_MONTHLY" -> t("Monthly (Hijri)", "شهريًا (هجري)")
     "HIJRI_YEARLY" -> t("Yearly (Hijri)", "سنويًا (هجري)")
     else -> t("Does not repeat", "لا يتكرر")
+}
+
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE events ADD COLUMN reminder INTEGER NOT NULL DEFAULT 0")
+    }
 }
 
 @Dao
@@ -90,7 +99,7 @@ interface EventDao {
     suspend fun clear()
 }
 
-@Database(entities = [EventEntity::class], version = 1, exportSchema = false)
+@Database(entities = [EventEntity::class], version = 2, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): EventDao
 
@@ -98,6 +107,7 @@ abstract class AppDb : RoomDatabase() {
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "calendar.db")
+                .addMigrations(MIGRATION_1_2)
                 .build().also { inst = it }
         }
     }
@@ -164,6 +174,7 @@ object K {
     val whiteDays = booleanPreferencesKey("whiteDays")
     val landing = intPreferencesKey("landing")
     val markers = intPreferencesKey("markers")
+    val titleSub = booleanPreferencesKey("titleSub")
 }
 
 private inline fun <reified E : Enum<E>> Preferences.enumOr(key: Preferences.Key<String>, def: E): E =
@@ -188,10 +199,13 @@ private fun Preferences.toSettings(): Settings {
         occasions = this[K.occasions] ?: true,
         mawlid = this[K.mawlid] ?: false,
         whiteDays = this[K.whiteDays] ?: false,
-        landing = this[K.landing] ?: 0,
+        landing = this[K.landing] ?: 1,
+        titleSub = this[K.titleSub] ?: true,
         markers = this[K.markers] ?: 0,
     )
 }
+
+suspend fun loadSettings(ctx: Context): Settings = ctx.ds.data.first().toSettings()
 
 // ---------------------------------------------------------------- view model
 
@@ -206,15 +220,24 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun <T> put(key: Preferences.Key<T>, value: T) {
-        viewModelScope.launch { app.ds.edit { it[key] = value } }
+        viewModelScope.launch {
+            app.ds.edit { it[key] = value }
+            Reminders.scheduleNext(app)
+        }
     }
 
     fun save(e: EventEntity) {
-        viewModelScope.launch { dao.upsert(e) }
+        viewModelScope.launch {
+            dao.upsert(e)
+            Reminders.scheduleNext(app)
+        }
     }
 
     fun delete(e: EventEntity) {
-        viewModelScope.launch { dao.delete(e) }
+        viewModelScope.launch {
+            dao.delete(e)
+            Reminders.scheduleNext(app)
+        }
     }
 
     /** Writes all events to a JSON file chosen by the user. Returns the event count, or -1 on failure. */
@@ -228,6 +251,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     put("startDay", e.startDay); put("endDay", e.endDay)
                     put("startMin", e.startMin); put("endMin", e.endMin)
                     put("allDay", e.allDay); put("color", e.color); put("repeat", e.repeat)
+                    put("reminder", e.reminder)
                 })
             }
             val root = JSONObject().put("app", "HijriCalendar").put("schema", 1).put("events", arr)
@@ -249,10 +273,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     startMin = o.optInt("startMin", 540), endMin = o.optInt("endMin", 600),
                     allDay = o.optBoolean("allDay", true), color = o.optInt("color", 5),
                     repeat = o.optString("repeat", "NONE"),
+                    reminder = o.optInt("reminder", 0),
                 )
             }
             dao.clear()
             dao.upsertAll(list)
+            Reminders.scheduleNext(app)
             list.size
         }.getOrDefault(-1)
     }

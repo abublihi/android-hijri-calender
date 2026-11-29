@@ -133,9 +133,13 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
         Toggle(s.t("White days (13–15)", "الأيام البيض (١٣–١٥)"), s.whiteDays) { vm.put(K.whiteDays, it) }
         Choice(
             s.t("Opens on", "شاشة البداية"),
-            listOf(s.t("Year overview", "نظرة على السنة"), s.t("Month", "الشهر")),
+            listOf(s.t("Year overview", "نظرة على السنة"), s.t("Month", "الشهر"), s.t("Agenda", "جدول الأعمال")),
             s.landing,
         ) { vm.put(K.landing, it) }
+        Toggle(
+            s.t("Show other calendar under the title", "إظهار التقويم الآخر تحت العنوان"),
+            s.titleSub,
+        ) { vm.put(K.titleSub, it) }
         Choice(
             s.t("Year overview markers", "علامات نظرة السنة"),
             listOf(s.t("Dots", "نقاط"), s.t("Heat map", "خريطة حرارية"), s.t("None", "بدون")),

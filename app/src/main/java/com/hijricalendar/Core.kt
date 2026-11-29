@@ -16,7 +16,7 @@ data class HijriDate(val year: Int, val month: Int, val day: Int)
 
 enum class HijriMethod { UMM_AL_QURA, CIVIL, ASTRONOMICAL }
 enum class CalMode { HIJRI_PRIMARY, HIJRI_ONLY, GREGORIAN_PRIMARY }
-enum class AppView { YEAR, MONTH, AGENDA, SETTINGS }
+enum class AppView { YEAR, MONTH, AGENDA, DAY, SETTINGS }
 
 data class Settings(
     val mode: CalMode = CalMode.HIJRI_PRIMARY,
@@ -40,8 +40,10 @@ data class Settings(
     val occasions: Boolean = true,
     val mawlid: Boolean = false,
     val whiteDays: Boolean = false,
-    /** 0 = year overview, 1 = month */
-    val landing: Int = 0,
+    /** 0 = year overview, 1 = month, 2 = agenda */
+    val landing: Int = 1,
+    /** small second-calendar month/year line under the title */
+    val titleSub: Boolean = true,
     /** 0 = dots, 1 = heat map, 2 = none */
     val markers: Int = 0,
 )
@@ -224,7 +226,7 @@ fun Settings.yearTitle(anchor: LocalDate): String =
     else num(anchor.year)
 
 fun Settings.yearSubtitle(anchor: LocalDate): String? {
-    if (mode != CalMode.HIJRI_PRIMARY || !showSecondary) return null
+    if (mode != CalMode.HIJRI_PRIMARY || !titleSub) return null
     val ms = monthsOfYear(anchor)
     val a = ms.first().first
     val b = ms.last().first.plusDays(ms.last().len - 1L)
@@ -248,6 +250,7 @@ fun Settings.weekdayOrder(): List<DayOfWeek> = (0..6).map { DayOfWeek.of((weekSt
 
 /** Moves the anchor one period (year or month) forward or back in the primary calendar. */
 fun Settings.shift(anchor: LocalDate, view: AppView, dir: Int): LocalDate {
+    if (view == AppView.DAY) return anchor.plusDays(dir.toLong())
     if (!hijriPrimary) {
         return if (view == AppView.YEAR) anchor.plusYears(dir.toLong()) else anchor.plusMonths(dir.toLong())
     }
@@ -262,6 +265,28 @@ fun Settings.shift(anchor: LocalDate, view: AppView, dir: Int): LocalDate {
         if (m < 1) { m = 12; y-- }
     }
     return HijriEngine.toGregorian(y, m, minOf(h.day, 29))
+}
+
+/** Small line under the month title: the other calendar's month(s) and year. */
+fun Settings.monthSubtitle(m: MonthModel): String? {
+    if (!titleSub || mode == CalMode.HIJRI_ONLY) return null
+    val last = m.first.plusDays(m.len - 1L)
+    return if (hijriPrimary) {
+        val a = m.first
+        when {
+            a.year == last.year && a.month == last.month -> "${gregMonthName(a.monthValue)} ${num(a.year)}"
+            a.year == last.year -> "${gregMonthName(a.monthValue)} – ${gregMonthName(last.monthValue)} ${num(a.year)}"
+            else -> "${gregMonthName(a.monthValue)} ${num(a.year)} – ${gregMonthName(last.monthValue)} ${num(last.year)}"
+        }
+    } else {
+        val a = HijriEngine.toHijri(m.first)
+        val b = HijriEngine.toHijri(last)
+        when {
+            a.year == b.year && a.month == b.month -> "${hijriMonthName(a.month)} ${num(a.year)}"
+            a.year == b.year -> "${hijriMonthName(a.month)} – ${hijriMonthName(b.month)} ${num(a.year)}"
+            else -> "${hijriMonthName(a.month)} ${num(a.year)} – ${hijriMonthName(b.month)} ${num(b.year)}"
+        }
+    }
 }
 
 // ---------------------------------------------------------------- colors

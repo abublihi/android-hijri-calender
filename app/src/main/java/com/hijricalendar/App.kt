@@ -2,7 +2,19 @@
 
 package com.hijricalendar
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -33,7 +45,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,6 +88,15 @@ private fun Typography.withFont(f: FontFamily) = copy(
     labelSmall = labelSmall.copy(fontFamily = f),
 )
 
+private fun Context.findActivity(): ComponentActivity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is ComponentActivity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
 @Composable
 fun AppTheme(s: Settings, content: @Composable () -> Unit) {
     val dark = when (s.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
@@ -90,6 +110,17 @@ fun AppTheme(s: Settings, content: @Composable () -> Unit) {
         else -> lightColorScheme(primary = accent)
     }
     if (dark && s.amoled) scheme = scheme.copy(background = Color.Black, surface = Color.Black)
+
+    // Keep the status bar and navigation bar icons readable against the app's own theme
+    // (not the phone's), so a light app theme on a dark phone never gets white icons on white.
+    SideEffect {
+        val transparent = android.graphics.Color.TRANSPARENT
+        ctx.findActivity()?.enableEdgeToEdge(
+            statusBarStyle = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent),
+            navigationBarStyle = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent),
+        )
+    }
+
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * s.fontScale)) {
         MaterialTheme(
@@ -116,10 +147,15 @@ fun CalendarApp(vm: AppViewModel) {
 
 @Composable
 private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
-    var view by rememberSaveable { mutableStateOf(if (s.landing == 0) AppView.YEAR else AppView.MONTH) }
+    var view by rememberSaveable {
+        mutableStateOf(
+            when (s.landing) { 0 -> AppView.YEAR; 2 -> AppView.AGENDA; else -> AppView.MONTH }
+        )
+    }
+    var dayReturn by rememberSaveable { mutableStateOf(AppView.MONTH) }
     var anchorDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     val anchor = LocalDate.ofEpochDay(anchorDay)
-    var sheetDay by remember { mutableStateOf<LocalDate?>(null) }
+    var viewing by remember { mutableStateOf<EventEntity?>(null) }
     var editing by remember { mutableStateOf<EventEntity?>(null) }
 
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -128,6 +164,15 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val today = LocalDate.now()
 
     fun newEvent(day: LocalDate) = EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay())
+    fun openDay(d: LocalDate) {
+        anchorDay = d.toEpochDay()
+        if (view != AppView.DAY) dayReturn = view
+        view = AppView.DAY
+    }
+
+    BackHandler(enabled = view == AppView.DAY || view == AppView.SETTINGS) {
+        view = if (view == AppView.DAY) dayReturn else AppView.MONTH
+    }
 
     ModalNavigationDrawer(
         drawerState = drawer,
@@ -135,8 +180,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             ModalDrawerSheet {
                 Text(s.t("Hijri Calendar", "التقويم الهجري"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(24.dp))
                 listOf(
-                    AppView.YEAR to s.t("Year", "السنة"),
                     AppView.MONTH to s.t("Month", "الشهر"),
+                    AppView.YEAR to s.t("Year", "السنة"),
                     AppView.AGENDA to s.t("Agenda", "جدول الأعمال"),
                     AppView.SETTINGS to s.t("Settings", "الإعدادات"),
                 ).forEach { (v, label) ->
@@ -154,26 +199,40 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             topBar = {
                 TopAppBar(
                     title = {
-                        val t = when (view) {
-                            AppView.YEAR -> s.yearTitle(anchor)
-                            AppView.MONTH, AppView.AGENDA -> s.monthOf(anchor).title
-                            AppView.SETTINGS -> s.t("Settings", "الإعدادات")
+                        when (view) {
+                            AppView.YEAR -> TitleBlock(s.yearTitle(anchor), s.yearSubtitle(anchor))
+                            AppView.MONTH, AppView.AGENDA -> s.monthOf(anchor).let { TitleBlock(it.title, s.monthSubtitle(it)) }
+                            AppView.DAY -> TitleBlock(s.primaryText(anchor), s.dowName(anchor.dayOfWeek) + (s.secondaryText(anchor)?.let { " · $it" } ?: ""))
+                            AppView.SETTINGS -> TitleBlock(s.t("Settings", "الإعدادات"), null)
                         }
-                        Column2(t, if (view == AppView.YEAR) s.yearSubtitle(anchor) else null)
                     },
                     navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawer.open() } }) {
-                            Icon(Icons.Default.Menu, contentDescription = s.t("Menu", "القائمة"))
+                        if (view == AppView.DAY) {
+                            IconButton(onClick = { view = dayReturn }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.t("Back", "رجوع"))
+                            }
+                        } else {
+                            IconButton(onClick = { scope.launch { drawer.open() } }) {
+                                Icon(Icons.Default.Menu, contentDescription = s.t("Menu", "القائمة"))
+                            }
                         }
                     },
                     actions = {
+                        if (view == AppView.DAY) {
+                            IconButton(onClick = { anchorDay = s.shift(anchor, view, -1).toEpochDay() }) {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = s.t("Previous day", "اليوم السابق"))
+                            }
+                            IconButton(onClick = { anchorDay = s.shift(anchor, view, 1).toEpochDay() }) {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = s.t("Next day", "اليوم التالي"))
+                            }
+                        }
                         if (view != AppView.SETTINGS) {
                             TextButton(onClick = { anchorDay = today.toEpochDay() }) {
                                 Text(s.t("Today", "اليوم"))
                             }
-                            if (view == AppView.MONTH) {
-                                TextButton(onClick = { view = AppView.YEAR }) { Text(s.t("Year", "السنة")) }
-                            }
+                        }
+                        if (view == AppView.MONTH) {
+                            TextButton(onClick = { view = AppView.YEAR }) { Text(s.t("Year", "السنة")) }
                         }
                     },
                 )
@@ -208,30 +267,29 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 when (view) {
                     AppView.YEAR -> YearScreen(
                         s, anchor, today, events,
-                        onDay = { anchorDay = it.toEpochDay(); sheetDay = it },
+                        onDay = { openDay(it) },
                         onMonth = { anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
-                    AppView.MONTH -> MonthScreen(
-                        s, anchor, today, events,
-                        onDay = { anchorDay = it.toEpochDay(); sheetDay = it },
-                    )
+                    AppView.MONTH -> MonthScreen(s, anchor, today, events, onDay = { openDay(it) })
                     AppView.AGENDA -> AgendaScreen(
-                        s, anchor, events,
-                        onDay = { anchorDay = it.toEpochDay(); sheetDay = it },
-                        onEdit = { editing = it },
+                        s, anchor, today, events,
+                        onSelect = { anchorDay = it.toEpochDay() },
+                        onOpenDay = { openDay(it) },
+                        onEvent = { viewing = it },
                     )
+                    AppView.DAY -> DayScreen(s, anchor, today, events, onEvent = { viewing = it })
                     AppView.SETTINGS -> SettingsScreen(vm, s)
                 }
             }
         }
     }
 
-    sheetDay?.let { day ->
-        DaySheet(
-            s, day, events,
-            onAdd = { sheetDay = null; editing = newEvent(day) },
-            onEdit = { sheetDay = null; editing = it },
-            onDismiss = { sheetDay = null },
+    viewing?.let { e ->
+        EventDetails(
+            s, e,
+            onEdit = { viewing = null; editing = e },
+            onDelete = { vm.delete(e); viewing = null },
+            onDismiss = { viewing = null },
         )
     }
 
@@ -239,16 +297,17 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         EventEditor(
             s, e,
             onSave = { vm.save(it); editing = null },
-            onDelete = { vm.delete(it); editing = null },
             onDismiss = { editing = null },
         )
     }
 }
 
 @Composable
-private fun Column2(title: String, subtitle: String?) {
+private fun TitleBlock(title: String, subtitle: String?) {
     androidx.compose.foundation.layout.Column {
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall)
+        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+        if (subtitle != null) {
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
     }
 }
