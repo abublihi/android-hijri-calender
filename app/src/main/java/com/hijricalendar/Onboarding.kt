@@ -64,7 +64,8 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
         ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    Column(Modifier.fillMaxSize().background(cs.surfaceContainer).statusBarsPadding().navigationBarsPadding()) {
+    androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = cs.surfaceContainer, contentColor = cs.onSurface) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(STEPS) { i ->
@@ -162,6 +163,7 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
             }
         }
     }
+}
 }
 
 @Composable
