@@ -27,6 +27,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.datastore.preferences.core.longPreferencesKey
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.content.Intent
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -191,6 +199,9 @@ object K {
     val markers = intPreferencesKey("markers")
     val titleSub = booleanPreferencesKey("titleSub")
     val defaultReminders = stringPreferencesKey("defaultReminders")
+    val syncUri = stringPreferencesKey("syncUri")
+    val syncName = stringPreferencesKey("syncName")
+    val lastSync = longPreferencesKey("lastSync")
 }
 
 private inline fun <reified E : Enum<E>> Preferences.enumOr(key: Preferences.Key<String>, def: E): E =
@@ -272,7 +283,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 })
             }
             val root = JSONObject().put("app", "HijriCalendar").put("schema", 1).put("events", arr)
-            app.contentResolver.openOutputStream(uri)!!.use { it.write(root.toString(2).toByteArray()) }
+            app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(root.toString(2).toByteArray()) }
             list.size
         }.getOrDefault(-1)
     }
@@ -301,4 +312,120 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             list.size
         }.getOrDefault(-1)
     }
+
+    // ------------------------------------------------------------ backup file (Drive or any folder)
+
+    /** The backup file the user linked, or null. */
+    val syncFile: StateFlow<Pair<String, Long>?> = app.ds.data
+        .map { p -> p[K.syncUri]?.takeIf { it.isNotBlank() }?.let { (p[K.syncName] ?: "") to (p[K.lastSync] ?: 0L) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** True when the linked file was changed elsewhere (another phone) after our last write. */
+    val remoteNewer = MutableStateFlow(false)
+
+    private fun lastModified(uri: Uri): Long = runCatching {
+        app.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L
+        } ?: 0L
+    }.getOrDefault(0L)
+
+    private fun displayName(uri: Uri): String = runCatching {
+        app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull() ?: "backup.json"
+
+    private suspend fun linkedUri(): Uri? = app.ds.data.first()[K.syncUri]?.takeIf { it.isNotBlank() }?.let(Uri::parse)
+
+    /** Links a file chosen with the file picker and writes the current events to it. */
+    fun linkFile(uri: Uri, writeNow: Boolean) {
+        viewModelScope.launch {
+            runCatching {
+                app.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            app.ds.edit { it[K.syncUri] = uri.toString(); it[K.syncName] = displayName(uri) }
+            if (writeNow) writeLinked() else remoteNewer.value = withContext(Dispatchers.IO) { lastModified(uri) } > 0
+        }
+    }
+
+    fun unlinkFile() {
+        viewModelScope.launch {
+            linkedUri()?.let { u -> runCatching {
+                app.contentResolver.releasePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            } }
+            app.ds.edit { it.remove(K.syncUri); it.remove(K.syncName); it.remove(K.lastSync) }
+            remoteNewer.value = false
+        }
+    }
+
+    /** Writes the events to the linked file. Returns true on success. */
+    suspend fun writeLinked(): Boolean {
+        val uri = linkedUri() ?: return false
+        val n = exportTo(uri)
+        if (n < 0) return false
+        val t = withContext(Dispatchers.IO) { lastModified(uri) }.takeIf { it > 0 } ?: System.currentTimeMillis()
+        app.ds.edit { it[K.lastSync] = t }
+        remoteNewer.value = false
+        return true
+    }
+
+    /** Replaces this device's events with the linked file. Returns the event count, or -1. */
+    suspend fun loadLinked(): Int {
+        val uri = linkedUri() ?: return -1
+        val n = importFrom(uri)
+        if (n >= 0) {
+            val t = withContext(Dispatchers.IO) { lastModified(uri) }.takeIf { it > 0 } ?: System.currentTimeMillis()
+            app.ds.edit { it[K.lastSync] = t }
+        }
+        remoteNewer.value = false
+        return n
+    }
+
+    /** Called when the app opens: is the linked file newer than what we last wrote or read? */
+    fun checkLinkedFile() {
+        viewModelScope.launch {
+            val p = app.ds.data.first()
+            val uri = p[K.syncUri]?.takeIf { it.isNotBlank() }?.let(Uri::parse) ?: return@launch
+            val t = withContext(Dispatchers.IO) { lastModified(uri) }
+            remoteNewer.value = t > (p[K.lastSync] ?: 0L) + 2000
+        }
+    }
+
+    @OptIn(FlowPreview::class)
+    private val autoWrite = viewModelScope.launch {
+        dao.all().drop(1).debounce(3000).collect {
+            if (!remoteNewer.value && linkedUri() != null) writeLinked()
+        }
+    }
+
+    // ------------------------------------------------------------ importing shared .ics events
+
+    /** Events found in a shared calendar file, waiting for the user to confirm. */
+    val pendingImport = MutableStateFlow<List<EventEntity>?>(null)
+
+    fun readIcs(uri: Uri) {
+        viewModelScope.launch {
+            val found = withContext(Dispatchers.IO) {
+                runCatching {
+                    val text = app.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) }
+                    Ics.parse(text, loadSettings(app).defaultReminders)
+                }.getOrDefault(emptyList())
+            }
+            val have = dao.snapshot().map { Triple(it.title, it.startDay, it.startMin) }.toSet()
+            pendingImport.value = found.filter { Triple(it.title, it.startDay, it.startMin) !in have }
+        }
+    }
+
+    fun confirmImport() {
+        val list = pendingImport.value ?: return
+        pendingImport.value = null
+        viewModelScope.launch {
+            dao.upsertAll(list)
+            Reminders.scheduleNext(app)
+        }
+    }
+
+    fun cancelImport() { pendingImport.value = null }
 }

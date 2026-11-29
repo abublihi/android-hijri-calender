@@ -3,6 +3,10 @@
 package com.hijricalendar
 
 import android.widget.Toast
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Add
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -190,6 +194,16 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
         }
     }
 
+    val creator = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.linkFile(uri, writeNow = true)
+    }
+    val linker = rememberLauncherForActivityResult(PersistableOpenDocument()) { uri ->
+        if (uri != null) vm.linkFile(uri, writeNow = false)
+    }
+    val icsPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.readIcs(uri)
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -348,12 +362,50 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             }
         }
 
+        Section(s.t("Backup & sync", "النسخ الاحتياطي والمزامنة"))
+        val file by vm.syncFile.collectAsState()
+        var guide by remember { mutableStateOf(false) }
+        Group {
+            if (file == null) {
+                Row56(Icons.Default.Add, s.t("Create a backup file", "إنشاء ملف نسخ احتياطي"), s.t("Choose Google Drive or any folder; it updates itself", "اختر Google Drive أو أي مجلد، ويتحدث تلقائيًا"), onClick = { creator.launch("ahilla-backup.json") }) {
+                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                }
+                Row56(Icons.Default.Refresh, s.t("Use an existing file", "استخدام ملف موجود"), s.t("Pick the file another phone already uses", "اختر الملف الذي يستخدمه هاتف آخر"), onClick = { linker.launch(arrayOf("application/json", "text/*", "*/*")) }) {
+                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                }
+            } else {
+                val last = file!!.second
+                val lastText = if (last > 0) java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(last)) else "—"
+                Row56(Icons.Default.Share, file!!.first, s.t("Updates by itself · last saved $lastText", "يتحدث تلقائيًا · آخر حفظ $lastText"), onClick = null) {}
+                Row56(Icons.Default.Refresh, s.t("Back up now", "نسخ احتياطي الآن"), null, onClick = {
+                    scope.launch {
+                        val ok = vm.writeLinked()
+                        Toast.makeText(ctx, if (ok) s.t("Saved", "تم الحفظ") else s.t("Could not save to the file", "تعذّر الحفظ في الملف"), Toast.LENGTH_LONG).show()
+                    }
+                }) {}
+                Row56(Icons.Default.Close, s.t("Load from the file", "تحميل من الملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = {
+                    scope.launch {
+                        val n = vm.loadLinked()
+                        Toast.makeText(ctx, if (n >= 0) s.t("Loaded $n events", "تم تحميل ${s.num(n)} حدث") else s.t("Could not read the file", "تعذّرت قراءة الملف"), Toast.LENGTH_LONG).show()
+                    }
+                }) {}
+                Row56(Icons.Default.Close, s.t("Stop using this file", "إيقاف استخدام هذا الملف"), null, onClick = { vm.unlinkFile() }) {}
+            }
+            Row56(Icons.Default.Info, s.t("How backup and sync work", "كيف يعمل النسخ والمزامنة"), null, onClick = { guide = true }) {
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+            }
+        }
+        if (guide) SyncGuide(s) { guide = false }
+
         Section(s.t("Data", "البيانات"))
         Group {
-            Row56(Icons.Default.Share, s.t("Back up to a file", "نسخ احتياطي إلى ملف"), s.t("JSON, you choose where to save it", "JSON، تختار مكان الحفظ"), onClick = { exporter.launch("hijri-calendar-backup.json") }) {
+            Row56(Icons.Default.Share, s.t("Save a copy to a file", "حفظ نسخة في ملف"), s.t("One-time JSON copy, you choose where", "نسخة JSON لمرة واحدة، تختار مكانها"), onClick = { exporter.launch("hijri-calendar-backup.json") }) {
                 Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
             Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = { importer.launch(arrayOf("application/json", "text/*", "*/*")) }) {
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+            }
+            Row56(Icons.Default.Add, s.t("Import calendar events (.ics)", "استيراد أحداث تقويم (.ics)"), s.t("Events someone shared with you", "أحداث شاركها معك أحد"), onClick = { icsPicker.launch(arrayOf("text/calendar", "application/ics", "text/*", "*/*")) }) {
                 Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
         }
@@ -364,4 +416,42 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             modifier = Modifier.padding(start = 20.dp, top = 16.dp),
         )
     }
+}
+
+/** Like OpenDocument, but asks for a permission that lasts, so the app can keep writing to the file. */
+private class PersistableOpenDocument : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: android.content.Context, input: Array<String>) =
+        super.createIntent(context, input).addFlags(
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+        )
+}
+
+@Composable
+private fun SyncGuide(s: Settings, onClose: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(s.t("Backup and sync guide", "دليل النسخ والمزامنة")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                Text(s.t("Back up on this phone", "النسخ الاحتياطي على هذا الهاتف"), fontWeight = FontWeight.Bold)
+                Text(s.t(
+                    "1. Tap \"Create a backup file\".\n2. In the file picker, open the menu and choose Google Drive (or any folder), then tap Save.\n3. Done. The app now updates that file a few seconds after every change.",
+                    "١. اضغط «إنشاء ملف نسخ احتياطي».\n٢. في نافذة الملفات افتح القائمة واختر Google Drive (أو أي مجلد) ثم اضغط حفظ.\n٣. انتهى. سيحدّث التطبيق هذا الملف بعد ثوانٍ من كل تغيير.",
+                ))
+                Text(s.t("Use two phones", "استخدام هاتفين"), fontWeight = FontWeight.Bold)
+                Text(s.t(
+                    "1. On the first phone, create the backup file in Google Drive.\n2. On the second phone, install the app, tap \"Use an existing file\" and pick the same file from Google Drive.\n3. When you open the app, it checks the file. If another phone saved newer events, it asks whether to load them.",
+                    "١. على الهاتف الأول أنشئ ملف النسخ في Google Drive.\n٢. على الهاتف الثاني ثبّت التطبيق واضغط «استخدام ملف موجود» واختر الملف نفسه من Google Drive.\n٣. عند فتح التطبيق يفحص الملف، وإن حفظ هاتف آخر أحداثًا أحدث فسيسألك هل تريد تحميلها.",
+                ))
+                Text(s.t("Good to know", "مهم أن تعرف"), fontWeight = FontWeight.Bold)
+                Text(s.t(
+                    "• Google Drive uploads the file in the background, so another phone may need a minute or more to see a change.\n• Loading the file replaces the events on that phone. If two phones were edited at the same time, the one saved last wins.\n• The app never connects to the internet itself. The Drive app on your phone does the uploading.\n• Once in a while, also use \"Save a copy to a file\" to keep an extra copy.",
+                    "• يرفع تطبيق Drive الملف في الخلفية، لذلك قد يحتاج الهاتف الآخر دقيقة أو أكثر ليرى التغيير.\n• تحميل الملف يستبدل الأحداث على ذلك الهاتف. وإن عُدّل هاتفان في وقت واحد فالأخير حفظًا هو الذي يبقى.\n• التطبيق لا يتصل بالإنترنت بنفسه، وتطبيق Drive في هاتفك هو الذي يرفع الملف.\n• احتفظ بنسخة إضافية أحيانًا عبر «حفظ نسخة في ملف».",
+                ))
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(s.t("Got it", "فهمت")) } },
+    )
 }

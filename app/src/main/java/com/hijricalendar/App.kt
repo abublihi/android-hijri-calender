@@ -4,6 +4,11 @@ package com.hijricalendar
 
 import android.content.Context
 import androidx.compose.ui.text.font.FontWeight
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.PaddingValues
@@ -502,6 +507,78 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             s, e,
             onSave = { vm.save(it); editing = null },
             onDismiss = { editing = null },
+        )
+    }
+
+    SyncDialogs(vm, s)
+}
+
+/** Dialogs that can appear on top of any screen: a newer backup file, and events shared as .ics. */
+@Composable
+private fun SyncDialogs(vm: AppViewModel, s: Settings) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val newer by vm.remoteNewer.collectAsState()
+    val pending by vm.pendingImport.collectAsState()
+    val file by vm.syncFile.collectAsState()
+
+    LaunchedEffect(file?.first) { if (file != null) vm.checkLinkedFile() }
+
+    if (newer && file != null) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(s.t("Newer backup found", "وُجدت نسخة أحدث")) },
+            text = {
+                Text(
+                    s.t(
+                        "\"${file!!.first}\" was changed after this device last saved it, probably from another phone. Load it here, or keep this device's events and overwrite the file?",
+                        "تم تغيير الملف «${file!!.first}» بعد آخر حفظ من هذا الجهاز، غالبًا من هاتف آخر. هل تريد تحميله هنا، أم الإبقاء على أحداث هذا الجهاز واستبدال الملف؟",
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        val n = vm.loadLinked()
+                        Toast.makeText(ctx, if (n >= 0) s.t("Loaded $n events", "تم تحميل ${s.num(n)} حدث") else s.t("Could not read the file", "تعذّرت قراءة الملف"), Toast.LENGTH_LONG).show()
+                    }
+                }) { Text(s.t("Load the file", "تحميل الملف")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { scope.launch { vm.writeLinked() } }) { Text(s.t("Keep this device", "إبقاء هذا الجهاز")) }
+            },
+        )
+    }
+
+    pending?.let { list ->
+        AlertDialog(
+            onDismissRequest = { vm.cancelImport() },
+            title = { Text(if (list.isEmpty()) s.t("Nothing to import", "لا شيء للاستيراد") else s.t("Import ${list.size} events?", "استيراد ${s.num(list.size)} حدث؟")) },
+            text = {
+                if (list.isEmpty()) {
+                    Text(s.t("No new events were found in this file.", "لم يُعثر على أحداث جديدة في هذا الملف."))
+                } else {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        list.take(8).forEach { e ->
+                            val d = LocalDate.ofEpochDay(e.startDay)
+                            Text("• ${e.title}", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                s.primaryText(d) + if (e.allDay) "" else " · " + s.timeText(e.startMin),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
+                        if (list.size > 8) Text(s.t("and ${list.size - 8} more", "و${s.num(list.size - 8)} أخرى"))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { if (list.isEmpty()) vm.cancelImport() else vm.confirmImport() }) {
+                    Text(if (list.isEmpty()) s.t("OK", "موافق") else s.t("Import", "استيراد"))
+                }
+            },
+            dismissButton = if (list.isEmpty()) null else ({ TextButton(onClick = { vm.cancelImport() }) { Text(s.t("Cancel", "إلغاء")) } }),
         )
     }
 }
