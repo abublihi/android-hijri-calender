@@ -20,6 +20,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Signed with the standard debug key so the APK installs directly on a phone.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

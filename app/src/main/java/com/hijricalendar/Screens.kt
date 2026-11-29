@@ -3,6 +3,13 @@
 package com.hijricalendar
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -243,7 +250,7 @@ fun MonthScreen(
         else -> 3
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             s.weekdayOrder().forEach { d ->
                 Text(
@@ -256,8 +263,8 @@ fun MonthScreen(
                 )
             }
         }
+        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.7f))
         for (r in 0 until rows) {
-            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.6f))
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 for (c in 0..6) {
                     val idx = r * 7 + c - off
@@ -288,64 +295,108 @@ private fun RowScope.MonthCell(
     val isToday = cell.date == today
     val weekend = s.isWeekend(cell.date.dayOfWeek)
     val inRamadan = s.occasions && cell.hijri.month == 9
+    val line = cs.outlineVariant.copy(alpha = 0.7f)
+
+    // A soft ring pulses around today's number when today is selected.
+    val pulse = remember { Animatable(1f) }
+    LaunchedEffect(selected, isToday) {
+        if (selected && isToday) {
+            repeat(2) {
+                pulse.snapTo(0f)
+                pulse.animateTo(1f, tween(800))
+            }
+        }
+        pulse.snapTo(1f)
+    }
 
     Column(
         Modifier
             .weight(1f)
             .fillMaxHeight()
-            .padding(1.dp)
-            .clip(RoundedCornerShape(8.dp))
             .background(
                 when {
-                    selected -> cs.primaryContainer.copy(alpha = 0.75f)
-                    inRamadan -> cs.primary.copy(alpha = 0.07f)
+                    selected -> cs.primaryContainer.copy(alpha = 0.45f)
+                    inRamadan -> cs.primary.copy(alpha = 0.06f)
+                    weekend -> cs.onSurface.copy(alpha = 0.03f)
                     else -> Color.Transparent
                 }
             )
+            .drawBehind {
+                drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx())
+                drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+                if (selected) {
+                    drawRect(cs.primary, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                }
+            }
             .clickable(onClick = onClick)
-            .clipToBounds()
-            .padding(2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 3.dp, vertical = 2.dp),
     ) {
-        Box(
-            Modifier
-                .then(if (isToday) Modifier.background(cs.primary, CircleShape) else Modifier)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-        ) {
-            Text(
-                s.num(cell.primary),
-                fontSize = 13.sp,
-                fontWeight = if (isToday || occ?.major == true) FontWeight.Bold else FontWeight.Normal,
-                color = when {
-                    isToday -> cs.onPrimary
-                    occ?.major == true -> cs.tertiary
-                    weekend -> cs.error
-                    else -> cs.onSurface
-                },
-            )
-        }
-        if (cell.secondary != null) {
-            Text(s.num(cell.secondary), fontSize = 10.sp, color = cs.onSurfaceVariant, maxLines = 1)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(24.dp)
+                    .drawBehind {
+                        val p = pulse.value
+                        if (isToday && p < 1f) {
+                            drawCircle(
+                                cs.primary.copy(alpha = 0.55f * (1f - p)),
+                                radius = size.minDimension / 2f * (1f + 1.1f * p),
+                            )
+                        }
+                    }
+                    .then(if (isToday) Modifier.background(cs.primary, CircleShape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    s.num(cell.primary),
+                    fontSize = 13.sp,
+                    fontWeight = if (isToday || occ?.major == true) FontWeight.Bold else FontWeight.SemiBold,
+                    color = when {
+                        isToday -> cs.onPrimary
+                        occ?.major == true -> cs.tertiary
+                        weekend -> cs.error
+                        else -> cs.onSurface
+                    },
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            if (cell.secondary != null) {
+                Text(s.num(cell.secondary), fontSize = 10.sp, color = cs.onSurfaceVariant, maxLines = 1)
+            }
         }
         if (occ != null) {
-            Text(occ.label(s), fontSize = 8.sp, color = cs.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(occ.label(s), fontSize = 9.sp, color = cs.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        events.take(maxBars).forEach { e ->
-            Text(
-                e.title,
-                fontSize = 9.sp,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .fillMaxWidth()
-                    .background(eventColor(e.color), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 3.dp),
-            )
-        }
-        if (events.size > maxBars) {
-            Text("+" + s.num(events.size - maxBars), fontSize = 9.sp, color = cs.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().clipToBounds()) {
+            events.take(maxBars).forEach { e ->
+                val col = eventColor(e.color)
+                Row(
+                    Modifier
+                        .padding(top = 2.dp)
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(col.copy(alpha = 0.16f)),
+                ) {
+                    Box(Modifier.width(2.5.dp).fillMaxHeight().background(col))
+                    Text(
+                        e.title,
+                        fontSize = 9.sp,
+                        color = cs.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.padding(horizontal = 3.dp),
+                    )
+                }
+            }
+            if (events.size > maxBars) {
+                Text(
+                    "+" + s.num(events.size - maxBars) + " " + s.t("more", "أخرى"),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = cs.onSurfaceVariant,
+                )
+            }
         }
     }
 }

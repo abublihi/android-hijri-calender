@@ -244,7 +244,7 @@ private fun PeriodPager(
         LaunchedEffect(anchor) {
             if (periodOf(view, anchor) != periodOf(view, dateOf(state.currentPage))) base = anchor
         }
-        HorizontalPager(state = state, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 0) { page ->
+        HorizontalPager(state = state, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
             content(if (page == state.currentPage) anchor.takeIf { periodOf(view, it) == periodOf(view, dateOf(page)) } ?: dateOf(page) else dateOf(page))
         }
     }
@@ -474,7 +474,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
 @Composable
 private fun TitleBlock(title: String, subtitle: String?) {
     Column {
-        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }

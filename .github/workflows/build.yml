@@ -23,20 +23,20 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
+      - name: Build release APK
+        run: gradle :app:assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: app-release
+          path: app/build/outputs/apk/release/app-release.apk
 
       # A release makes the APK downloadable directly from a phone browser.
       - name: Publish APK as a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk HijriCalendar.apk
+          cp app/build/outputs/apk/release/app-release.apk HijriCalendar.apk
           gh release create "build-${{ github.run_number }}" HijriCalendar.apk \
             --title "Build ${{ github.run_number }}" \
-            --notes "Debug build from commit ${{ github.sha }}"
+            --notes "Build from commit ${{ github.sha }}"
