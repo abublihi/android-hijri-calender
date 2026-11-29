@@ -3,6 +3,12 @@
 package com.hijricalendar
 
 import android.content.Context
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedButton
 import android.content.ContextWrapper
 import android.os.Build
 import androidx.activity.ComponentActivity
@@ -276,7 +282,14 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         }
                     }
                     if (view != AppView.SETTINGS) {
-                        TextButton(onClick = { anchorDay = today.toEpochDay() }) { Text(s.t("Today", "اليوم")) }
+                        val todayLabel = s.t("Today", "اليوم")
+                        val todayNum = if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth
+                        OutlinedButton(
+                            onClick = { anchorDay = today.toEpochDay() },
+                            modifier = Modifier.semantics { contentDescription = todayLabel },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        ) { Text(s.num(todayNum), fontWeight = FontWeight.Bold) }
                     }
                     if (view != AppView.SETTINGS && view != AppView.DAY) {
                         IconButton(onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
