@@ -245,7 +245,7 @@ private fun PeriodPager(
             if (periodOf(view, anchor) != periodOf(view, dateOf(state.currentPage))) base = anchor
         }
         HorizontalPager(state = state, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
-            content(if (page == state.currentPage) anchor.takeIf { periodOf(view, it) == periodOf(view, dateOf(page)) } ?: dateOf(page) else dateOf(page))
+            content(dateOf(page))
         }
     }
 }
@@ -266,6 +266,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     }
     var dayReturn by rememberSaveable { mutableStateOf(AppView.MONTH) }
     var anchorDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+    // The selected-day highlight only shows after the user picked a day (or pressed Today), not after swiping.
+    var showSel by remember { mutableStateOf(true) }
     val anchor = LocalDate.ofEpochDay(anchorDay)
     var viewing by remember { mutableStateOf<EventEntity?>(null) }
     var editing by remember { mutableStateOf<EventEntity?>(null) }
@@ -276,6 +278,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
 
     fun newEvent(day: LocalDate) = EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay(), reminders = s.defaultReminders)
     fun openDay(d: LocalDate) {
+        showSel = true
         anchorDay = d.toEpochDay()
         if (view != AppView.DAY) dayReturn = view
         view = AppView.DAY
@@ -293,7 +296,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
 
     val screen = Screen(view, periodOf(view, anchor), anchorDay)
     val titleBlock: Pair<String, String?> = when (view) {
-        AppView.YEAR -> s.yearTitle(anchor) to s.yearSubtitle(anchor)
+        AppView.YEAR -> s.yearTitle(today) to s.yearSubtitle(today)
         AppView.MONTH, AppView.AGENDA -> s.monthOf(anchor).let { it.title to s.monthSubtitle(it) }
         AppView.DAY -> s.primaryText(anchor) to (s.dowName(anchor.dayOfWeek) + (s.secondaryText(anchor)?.let { " · $it" } ?: ""))
         AppView.SETTINGS -> s.t("Settings", "الإعدادات") to null
@@ -329,6 +332,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         val todayNum = if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth
                         OutlinedButton(
                             onClick = {
+                                showSel = true
                                 anchorDay = today.toEpochDay()
                                 // From the year overview, Today opens the month of today.
                                 if (view == AppView.YEAR) view = AppView.MONTH
@@ -427,16 +431,14 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             ) { sc ->
                 val a = LocalDate.ofEpochDay(sc.anchorDay)
                 when (sc.view) {
-                    AppView.YEAR -> PeriodPager(s, AppView.YEAR, a, { v, d -> periodOf(v, d) }, { anchorDay = it.toEpochDay() }) { page ->
-                        YearScreen(
-                            s, page, today, events,
-                            // Tapping a day in the year overview opens that month with the day selected.
-                            onDay = { anchorDay = it.toEpochDay(); view = AppView.MONTH },
-                            onMonth = { anchorDay = it.toEpochDay(); view = AppView.MONTH },
-                        )
-                    }
-                    AppView.MONTH -> PeriodPager(s, AppView.MONTH, a, { v, d -> periodOf(v, d) }, { anchorDay = it.toEpochDay() }) { page ->
-                        MonthScreen(s, page, today, events, onDay = { openDay(it) })
+                    AppView.YEAR -> YearScreen(
+                        s, today, today, events,
+                        // The year overview always shows the current year. Tapping a day or month opens that month.
+                        onDay = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
+                        onMonth = { showSel = false; anchorDay = it.toEpochDay(); view = AppView.MONTH },
+                    )
+                    AppView.MONTH -> PeriodPager(s, AppView.MONTH, anchor, { v, d -> periodOf(v, d) }, { showSel = false; anchorDay = it.toEpochDay() }) { page ->
+                        MonthScreen(s, page, today, events, selectedDay = if (showSel) anchor else null, onDay = { openDay(it) })
                     }
                     AppView.AGENDA -> AgendaScreen(
                         s, a, today, events,
@@ -444,7 +446,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onOpenDay = { openDay(it) },
                         onEvent = { viewing = it },
                     )
-                    AppView.DAY -> PeriodPager(s, AppView.DAY, a, { v, d -> periodOf(v, d) }, { anchorDay = it.toEpochDay() }) { page ->
+                    AppView.DAY -> PeriodPager(s, AppView.DAY, anchor, { v, d -> periodOf(v, d) }, { anchorDay = it.toEpochDay() }) { page ->
                         DayScreen(s, page, today, events, onEvent = { viewing = it })
                     }
                     AppView.SETTINGS -> SettingsScreen(vm, s)

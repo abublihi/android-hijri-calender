@@ -22,9 +22,32 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -48,39 +71,101 @@ private fun Section(title: String) {
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 8.dp, top = 22.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 6.dp),
     )
 }
 
-/** Rounded container that groups the rows of one section. */
+/** Rounded card holding the rows of one section; rows are separated by a thin gap like the design. */
 @Composable
 private fun Group(content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(20.dp)),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) { content() }
+}
+
+@Composable
+private fun Row56(
+    icon: ImageVector?,
+    title: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit = {},
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(cs.surface)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { content() }
+        if (icon != null) Icon(icon, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+        }
+        trailing()
     }
 }
 
 @Composable
-private fun Choice(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.padding(vertical = 4.dp)) {
-        Text(label)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun SwitchRow(icon: ImageVector?, title: String, subtitle: String?, value: Boolean, onChange: (Boolean) -> Unit) {
+    Row56(icon, title, subtitle, onClick = { onChange(!value) }) { Switch(checked = value, onCheckedChange = onChange) }
+}
+
+/** Shows the current value; tapping opens a list with radio buttons. */
+@Composable
+private fun PickRow(icon: ImageVector?, title: String, options: List<String>, selected: Int, s: Settings, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row56(icon, title, options.getOrNull(selected), onClick = { open = true }) {
+        Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                Column {
+                    options.forEachIndexed { i, o ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onSelect(i); open = false },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = i == selected, onClick = { onSelect(i); open = false })
+                            Text(o)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(s.t("Close", "إغلاق")) } },
+        )
+    }
+}
+
+/** Short choices (2-3) shown as a segmented control on the row. */
+@Composable
+private fun SegRow(icon: ImageVector?, title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 20.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+        }
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             options.forEachIndexed { i, o ->
-                FilterChip(selected = i == selected, onClick = { onSelect(i) }, label = { Text(o) })
+                SegmentedButton(
+                    selected = i == selected,
+                    onClick = { onSelect(i) },
+                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                ) { Text(o, maxLines = 1) }
             }
         }
-    }
-}
-
-@Composable
-private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Switch(checked = value, onCheckedChange = onChange)
     }
 }
 
@@ -88,6 +173,7 @@ private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
 fun SettingsScreen(vm: AppViewModel, s: Settings) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val cs = MaterialTheme.colorScheme
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -106,121 +192,152 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
 
     Column(
         Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(bottom = 24.dp)
     ) {
         // ---- live preview
-        Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                val today = LocalDate.now()
-                Text(s.t("Preview", "معاينة"), style = MaterialTheme.typography.labelSmall)
-                Text(s.fullDate(today), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                s.secondaryText(today)?.let { Text(it) }
-                Text(s.num(1234567890))
-            }
+        Column(
+            Modifier
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(cs.surface)
+                .padding(16.dp)
+        ) {
+            val today = LocalDate.now()
+            Text(s.t("Preview", "معاينة"), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+            Text(s.fullDate(today), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = cs.primary)
+            s.secondaryText(today)?.let { Text(it, color = cs.onSurfaceVariant) }
         }
 
         Section(s.t("Calendar", "التقويم"))
         Group {
-        Choice(
-            s.t("Calendar mode", "نمط التقويم"),
-            listOf(s.t("Hijri primary", "هجري أساسي"), s.t("Hijri only", "هجري فقط"), s.t("Gregorian primary", "ميلادي أساسي")),
-            s.mode.ordinal,
-        ) { vm.put(K.mode, CalMode.entries[it].name) }
-        Toggle(s.t("Show secondary date", "إظهار التاريخ الثانوي"), s.showSecondary) { vm.put(K.showSecondary, it) }
-        Choice(
-            s.t("Hijri method", "طريقة الحساب الهجري"),
-            listOf(s.t("Umm al-Qura", "أم القرى"), s.t("Tabular", "الحسابي"), s.t("Astronomical", "الفلكي")),
-            s.method.ordinal,
-        ) { vm.put(K.method, HijriMethod.entries[it].name) }
-        Choice(
-            s.t("Hijri day adjustment", "تعديل اليوم الهجري"),
-            (-2..2).map { if (it > 0) "+${s.num(it)}" else if (it < 0) "−${s.num(-it)}" else s.num(0) },
-            s.adjust + 2,
-        ) { vm.put(K.adjust, it - 2) }
-        Choice(
-            s.t("Week starts on", "بداية الأسبوع"),
-            listOf(s.t("Saturday", "السبت"), s.t("Sunday", "الأحد"), s.t("Monday", "الاثنين")),
-            when (s.weekStart) { 6 -> 0; 7 -> 1; else -> 2 },
-        ) { vm.put(K.weekStart, intArrayOf(6, 7, 1)[it]) }
-        Choice(
-            s.t("Weekend", "عطلة نهاية الأسبوع"),
-            listOf(s.t("Fri–Sat", "الجمعة–السبت"), s.t("Sat–Sun", "السبت–الأحد")),
-            s.weekend,
-        ) { vm.put(K.weekend, it) }
-        Toggle(s.t("Islamic occasions", "المناسبات الإسلامية"), s.occasions) { vm.put(K.occasions, it) }
-        Toggle(s.t("Mawlid", "المولد النبوي"), s.mawlid) { vm.put(K.mawlid, it) }
-        Toggle(s.t("White days (13–15)", "الأيام البيض (١٣–١٥)"), s.whiteDays) { vm.put(K.whiteDays, it) }
-        Choice(
-            s.t("Opens on", "شاشة البداية"),
-            listOf(s.t("Year overview", "نظرة على السنة"), s.t("Month", "الشهر"), s.t("Agenda", "جدول الأعمال")),
-            s.landing,
-        ) { vm.put(K.landing, it) }
-        Toggle(
-            s.t("Show other calendar under the title", "إظهار التقويم الآخر تحت العنوان"),
-            s.titleSub,
-        ) { vm.put(K.titleSub, it) }
-        Choice(
-            s.t("Year overview markers", "علامات نظرة السنة"),
-            listOf(s.t("Dots", "نقاط"), s.t("Heat map", "خريطة حرارية"), s.t("None", "بدون")),
-            s.markers,
-        ) { vm.put(K.markers, it) }
+            SegRow(
+                Icons.Default.Home, s.t("Calendar mode", "نمط التقويم"),
+                listOf(s.t("Hijri", "هجري"), s.t("Hijri only", "هجري فقط"), s.t("Gregorian", "ميلادي")),
+                s.mode.ordinal,
+            ) { vm.put(K.mode, CalMode.entries[it].name) }
+            PickRow(
+                Icons.Default.Settings, s.t("Hijri method", "طريقة الحساب الهجري"),
+                listOf(s.t("Umm al-Qura", "أم القرى"), s.t("Tabular", "الحسابي"), s.t("Astronomical", "الفلكي")),
+                s.method.ordinal, s,
+            ) { vm.put(K.method, HijriMethod.entries[it].name) }
+            Row56(Icons.Default.Add, s.t("Hijri day adjustment", "تعديل اليوم الهجري"), s.t("Shift all Hijri dates", "تحريك كل التواريخ الهجرية")) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { if (s.adjust > -2) vm.put(K.adjust, s.adjust - 1) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(40.dp), shape = CircleShape) { Text("−") }
+                    Text(
+                        if (s.adjust > 0) "+${s.num(s.adjust)}" else if (s.adjust < 0) "−${s.num(-s.adjust)}" else s.num(0),
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.width(36.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    OutlinedButton(onClick = { if (s.adjust < 2) vm.put(K.adjust, s.adjust + 1) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(40.dp), shape = CircleShape) { Text("+") }
+                }
+            }
+            PickRow(
+                Icons.Default.DateRange, s.t("Week starts on", "بداية الأسبوع"),
+                listOf(s.t("Saturday", "السبت"), s.t("Sunday", "الأحد"), s.t("Monday", "الاثنين")),
+                when (s.weekStart) { 6 -> 0; 7 -> 1; else -> 2 }, s,
+            ) { vm.put(K.weekStart, intArrayOf(6, 7, 1)[it]) }
+            PickRow(
+                Icons.Default.DateRange, s.t("Weekend", "عطلة نهاية الأسبوع"),
+                listOf(s.t("Fri–Sat", "الجمعة–السبت"), s.t("Sat–Sun", "السبت–الأحد")),
+                s.weekend, s,
+            ) { vm.put(K.weekend, it) }
+            SwitchRow(Icons.Default.Info, s.t("Show secondary date", "إظهار التاريخ الثانوي"), s.t("The other calendar's day number", "رقم اليوم في التقويم الآخر"), s.showSecondary) { vm.put(K.showSecondary, it) }
+            SwitchRow(Icons.Default.List, s.t("Show other calendar under the title", "إظهار التقويم الآخر تحت العنوان"), s.t("Small, beneath the month", "صغير تحت اسم الشهر"), s.titleSub) { vm.put(K.titleSub, it) }
+            PickRow(
+                Icons.Default.Home, s.t("Opens on", "شاشة البداية"),
+                listOf(s.t("Year overview", "نظرة على السنة"), s.t("Month", "الشهر"), s.t("Agenda", "جدول الأعمال")),
+                s.landing, s,
+            ) { vm.put(K.landing, it) }
+            PickRow(
+                Icons.Default.Star, s.t("Year overview markers", "علامات نظرة السنة"),
+                listOf(s.t("Dots", "نقاط"), s.t("Heat map", "خريطة حرارية"), s.t("None", "بدون")),
+                s.markers, s,
+            ) { vm.put(K.markers, it) }
+            SwitchRow(Icons.Default.Star, s.t("Islamic occasions", "المناسبات الإسلامية"), null, s.occasions) { vm.put(K.occasions, it) }
+            SwitchRow(Icons.Default.Star, s.t("Mawlid", "المولد النبوي"), null, s.mawlid) { vm.put(K.mawlid, it) }
+            SwitchRow(Icons.Default.Star, s.t("White days (13–15)", "الأيام البيض (١٣–١٥)"), null, s.whiteDays) { vm.put(K.whiteDays, it) }
         }
+
         Section(s.t("Appearance", "المظهر"))
         Group {
-        Choice(
-            s.t("Language", "اللغة"),
-            listOf("العربية", "English"),
-            if (s.arabic) 0 else 1,
-        ) { vm.put(K.arabic, it == 0) }
-        Choice(
-            s.t("Theme", "السمة"),
-            listOf(s.t("System", "النظام"), s.t("Light", "فاتح"), s.t("Dark", "داكن")),
-            s.theme,
-        ) { vm.put(K.theme, it) }
-        Toggle(s.t("Pure black dark mode", "الوضع الداكن الأسود"), s.amoled) { vm.put(K.amoled, it) }
-        Choice(
-            s.t("Accent color", "اللون الرئيسي"),
-            listOf(
-                s.t("Green", "أخضر"), s.t("Blue", "أزرق"), s.t("Purple", "بنفسجي"),
-                s.t("Orange", "برتقالي"), s.t("Pink", "وردي"), s.t("Dynamic (Android 12+)", "ديناميكي (أندرويد ١٢+)"),
-            ),
-            s.accent,
-        ) { vm.put(K.accent, it) }
-        Choice(
-            s.t("Font", "الخط"),
-            listOf(s.t("Default", "الافتراضي"), "Sans", "Serif", "Mono", "Cursive"),
-            s.fontFamily,
-        ) { vm.put(K.fontFamily, it) }
-        Column(Modifier.padding(vertical = 4.dp)) {
-            Text(s.t("Text size", "حجم النص") + ": " + s.num((s.fontScale * 100).toInt()) + "%")
-            Slider(
-                value = s.fontScale,
-                onValueChange = { vm.put(K.fontScale, (Math.round(it * 10f) / 10f)) },
-                valueRange = 0.8f..1.6f,
-                steps = 7,
-            )
+            SegRow(
+                Icons.Default.Settings, s.t("Theme", "السمة"),
+                listOf(s.t("System", "النظام"), s.t("Light", "فاتح"), s.t("Dark", "داكن")),
+                s.theme,
+            ) { vm.put(K.theme, it) }
+            SwitchRow(Icons.Default.Settings, s.t("Pure black dark mode", "الوضع الداكن الأسود"), null, s.amoled) { vm.put(K.amoled, it) }
+            PickRow(
+                Icons.Default.Favorite, s.t("Accent color", "اللون الرئيسي"),
+                listOf(
+                    s.t("Green", "أخضر"), s.t("Blue", "أزرق"), s.t("Purple", "بنفسجي"),
+                    s.t("Orange", "برتقالي"), s.t("Pink", "وردي"), s.t("Dynamic (Android 12+)", "ديناميكي (أندرويد ١٢+)"),
+                ),
+                s.accent, s,
+            ) { vm.put(K.accent, it) }
+            Column(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Icon(Icons.Default.Create, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                    Text(s.t("Text size", "حجم النص") + ": " + s.num((s.fontScale * 100).toInt()) + "%", style = MaterialTheme.typography.bodyLarge)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("A", fontSize = 12.sp)
+                    Slider(
+                        value = s.fontScale,
+                        onValueChange = { vm.put(K.fontScale, (Math.round(it * 10f) / 10f)) },
+                        valueRange = 0.8f..1.6f,
+                        steps = 7,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text("A", fontSize = 22.sp)
+                }
+            }
+            PickRow(
+                Icons.Default.Create, s.t("Font", "الخط"),
+                listOf(s.t("Default", "الافتراضي"), "Sans", "Serif", "Mono", "Cursive"),
+                s.fontFamily, s,
+            ) { vm.put(K.fontFamily, it) }
+            PickRow(
+                Icons.Default.Info, s.t("Digits", "الأرقام"),
+                listOf(s.t("Auto", "تلقائي"), "1 2 3", "١ ٢ ٣"),
+                s.digits, s,
+            ) { vm.put(K.digits, it) }
+            SegRow(
+                Icons.Default.Face, s.t("Language", "اللغة"),
+                listOf("العربية", "English"),
+                if (s.arabic) 0 else 1,
+            ) { vm.put(K.arabic, it == 0) }
         }
-        Choice(
-            s.t("Digits", "الأرقام"),
-            listOf(s.t("Auto", "تلقائي"), "1 2 3", "١ ٢ ٣"),
-            s.digits,
-        ) { vm.put(K.digits, it) }
-        }
+
         Section(s.t("Reminders", "التذكيرات"))
         Group {
             var pick by remember { mutableStateOf(false) }
             val defaults = s.defaultReminders.split(',').mapNotNull { it.toIntOrNull() }.sorted()
-            Text(s.t("Default reminders", "التذكيرات الافتراضية"))
-            Text(
-                s.t("Added to every new event. Choose as many as you like.", "تُضاف إلى كل حدث جديد. اختر ما تشاء."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                defaults.forEach { m -> FilterChip(selected = true, onClick = { pick = true }, label = { Text(s.reminderLabel(m, false)) }) }
-                AssistChip(onClick = { pick = true }, label = { Text(if (defaults.isEmpty()) s.t("None — tap to add", "بدون — اضغط للإضافة") else s.t("Edit", "تعديل")) })
+            Column(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Icon(Icons.Default.Notifications, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                    Column {
+                        Text(s.t("Default reminders", "التذكيرات الافتراضية"), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            s.t("Added to every new event. Choose as many as you like.", "تُضاف إلى كل حدث جديد. اختر ما تشاء."),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 10.dp, start = 40.dp),
+                ) {
+                    defaults.forEach { m -> FilterChip(selected = true, onClick = { pick = true }, label = { Text(s.reminderLabel(m, false)) }) }
+                    androidx.compose.material3.AssistChip(
+                        onClick = { pick = true },
+                        label = { Text(if (defaults.isEmpty()) s.t("None — tap to add", "بدون — اضغط للإضافة") else s.t("Edit", "تعديل")) },
+                    )
+                }
             }
             if (pick) {
                 ReminderPicker(
@@ -231,28 +348,20 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             }
         }
 
-        Section(s.t("Backup and restore", "النسخ الاحتياطي والاستعادة"))
+        Section(s.t("Data", "البيانات"))
         Group {
-        Text(
-            s.t(
-                "Saves all your events to a file you choose (for example in Google Drive or on the phone). Restoring replaces the events on this device.",
-                "يحفظ كل أحداثك في ملف تختاره (مثلاً في Google Drive أو على الهاتف). الاستعادة تستبدل الأحداث الموجودة على هذا الجهاز."
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { exporter.launch("hijri-calendar-backup.json") }) { Text(s.t("Back up now", "نسخ احتياطي الآن")) }
-            OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/*", "*/*")) }) {
-                Text(s.t("Restore", "استعادة"))
+            Row56(Icons.Default.Share, s.t("Back up to a file", "نسخ احتياطي إلى ملف"), s.t("JSON, you choose where to save it", "JSON، تختار مكان الحفظ"), onClick = { exporter.launch("hijri-calendar-backup.json") }) {
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+            }
+            Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = { importer.launch(arrayOf("application/json", "text/*", "*/*")) }) {
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
         }
-        }
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Text(
             s.t("Hijri Calendar 0.1.0", "التقويم الهجري 0.1.0"),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = cs.onSurfaceVariant,
+            modifier = Modifier.padding(start = 20.dp, top = 16.dp),
         )
     }
 }

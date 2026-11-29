@@ -236,6 +236,7 @@ fun MonthScreen(
     anchor: LocalDate,
     today: LocalDate,
     events: List<EventEntity>,
+    selectedDay: LocalDate? = null,
     onDay: (LocalDate) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
@@ -263,19 +264,31 @@ fun MonthScreen(
                 )
             }
         }
-        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.7f))
+        Column(Modifier.fillMaxWidth().weight(1f).border(1.dp, cs.outlineVariant.copy(alpha = 0.7f))) {
         for (r in 0 until rows) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 for (c in 0..6) {
                     val idx = r * 7 + c - off
                     if (idx in cells.indices) {
                         val cell = cells[idx]
-                        MonthCell(s, cell, today, cell.date == anchor, byDay[cell.date].orEmpty(), maxBars) { onDay(cell.date) }
+                        MonthCell(s, cell, today, cell.date == selectedDay, byDay[cell.date].orEmpty(), maxBars) { onDay(cell.date) }
                     } else {
-                        Spacer(Modifier.weight(1f).fillMaxHeight())
+                        val edge = cs.outlineVariant.copy(alpha = 0.7f)
+                        Spacer(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(cs.onSurface.copy(alpha = 0.04f))
+                                .drawBehind {
+                                    val w = 1.dp.toPx()
+                                    drawLine(edge, Offset(size.width - w / 2, 0f), Offset(size.width - w / 2, size.height), w)
+                                    drawLine(edge, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
+                                },
+                        )
                     }
                 }
             }
+        }
         }
     }
 }
@@ -322,8 +335,9 @@ private fun RowScope.MonthCell(
                 }
             )
             .drawBehind {
-                drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx())
-                drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+                val w = 1.dp.toPx()
+                drawLine(line, Offset(size.width - w / 2, 0f), Offset(size.width - w / 2, size.height), w)
+                drawLine(line, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
                 if (selected) {
                     drawRect(cs.primary, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
                 }
