@@ -103,7 +103,7 @@ fun EventEditor(
 
     val cs = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = cs.background) {
+        Surface(Modifier.fillMaxSize(), color = cs.surfaceContainer) {
             Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
                 // ---- top bar: close, title, Save
                 Row(
@@ -136,7 +136,7 @@ fun EventEditor(
 
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
                     // ---- title
-                    Box(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                    Box(Modifier.fillMaxWidth().background(cs.surfaceContainerLowest).padding(horizontal = 20.dp, vertical = 12.dp)) {
                         TextField(
                             value = title, onValueChange = { title = it },
                             placeholder = { Text(s.t("Title", "العنوان"), style = MaterialTheme.typography.headlineSmall) },
@@ -181,7 +181,7 @@ fun EventEditor(
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth().background(cs.surface).padding(start = 60.dp, end = 20.dp, bottom = 12.dp),
+                                modifier = Modifier.fillMaxWidth().background(cs.surfaceContainerLowest).padding(start = 60.dp, end = 20.dp, bottom = 12.dp),
                             )
                         }
                     }
@@ -204,7 +204,7 @@ fun EventEditor(
 
                     // ---- color, location, notes
                     Group {
-                        Column(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        Column(Modifier.fillMaxWidth().background(cs.surfaceContainerLowest).padding(horizontal = 20.dp, vertical = 12.dp)) {
                             Text(s.t("Color", "اللون"), style = MaterialTheme.typography.bodyLarge)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -222,7 +222,7 @@ fun EventEditor(
                                 }
                             }
                         }
-                        Box(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 12.dp)) {
+                        Box(Modifier.fillMaxWidth().background(cs.surfaceContainerLowest).padding(horizontal = 12.dp)) {
                             TextField(
                                 value = location, onValueChange = { location = it },
                                 label = { Text(s.t("Location", "الموقع")) }, singleLine = true,
@@ -230,7 +230,7 @@ fun EventEditor(
                                 colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
                             )
                         }
-                        Box(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 12.dp)) {
+                        Box(Modifier.fillMaxWidth().background(cs.surfaceContainerLowest).padding(horizontal = 12.dp)) {
                             TextField(
                                 value = notes, onValueChange = { notes = it },
                                 label = { Text(s.t("Notes", "ملاحظات")) }, minLines = 3,

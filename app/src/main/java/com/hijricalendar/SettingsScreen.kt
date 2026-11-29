@@ -99,7 +99,7 @@ internal fun Row56(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(cs.surface)
+            .background(cs.surfaceContainerLowest)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 56.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -152,7 +152,7 @@ internal fun PickRow(icon: ImageVector?, title: String, options: List<String>, s
 /** Short choices (2-3) shown as a segmented control on the row. */
 @Composable
 private fun SegRow(icon: ImageVector?, title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 20.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(horizontal = 20.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
             Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -193,6 +193,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
     Column(
         Modifier
             .fillMaxSize()
+            .background(cs.surfaceContainer)
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp)
     ) {
@@ -202,7 +203,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 .padding(horizontal = 12.dp, vertical = 4.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(cs.surface)
+                .background(cs.surfaceContainerLowest)
                 .padding(16.dp)
         ) {
             val today = LocalDate.now()
@@ -277,7 +278,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 ),
                 s.accent, s,
             ) { vm.put(K.accent, it) }
-            Column(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxWidth().background(cs.surfaceContainerLowest).padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Icon(Icons.Default.Create, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
                     Text(s.t("Text size", "حجم النص") + ": " + s.num((s.fontScale * 100).toInt()) + "%", style = MaterialTheme.typography.bodyLarge)
@@ -315,7 +316,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
         Group {
             var pick by remember { mutableStateOf(false) }
             val defaults = s.defaultReminders.split(',').mapNotNull { it.toIntOrNull() }.sorted()
-            Column(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxWidth().background(cs.surfaceContainerLowest).padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Icon(Icons.Default.Notifications, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp))
                     Column {
