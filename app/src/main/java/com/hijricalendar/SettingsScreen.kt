@@ -403,6 +403,9 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 }) {}
                 Row56(Icons.Default.Close, s.t("Stop using this file", "إيقاف استخدام هذا الملف"), null, onClick = { vm.unlinkFile() }) {}
             }
+            Row56(Icons.Default.Refresh, s.t("Run the setup guide again", "إعادة معالج البداية"), null, onClick = { vm.put(K.onboarded, false) }) {
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+            }
             Row56(Icons.Default.Info, s.t("How backup and sync work", "كيف يعمل النسخ والمزامنة"), null, onClick = { guide = true }) {
                 Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }

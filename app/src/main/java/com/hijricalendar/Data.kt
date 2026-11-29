@@ -197,6 +197,7 @@ object K {
     val whiteDays = booleanPreferencesKey("whiteDays")
     val country = intPreferencesKey("country")
     val school = booleanPreferencesKey("school")
+    val onboarded = booleanPreferencesKey("onboarded")
     val landing = intPreferencesKey("landing")
     val markers = intPreferencesKey("markers")
     val titleSub = booleanPreferencesKey("titleSub")
@@ -246,6 +247,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** null until the first read from disk completes */
     val settings: StateFlow<Settings?> = app.ds.data.map { it.toSettings() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** null until read; false on a fresh install (the first-run guide is shown). */
+    val onboarded: StateFlow<Boolean?> = app.ds.data.map { it[K.onboarded] ?: false }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val events: StateFlow<List<EventEntity>> = dao.all()

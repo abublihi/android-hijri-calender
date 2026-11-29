@@ -1,0 +1,178 @@
+package com.hijricalendar
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+
+private const val STEPS = 4
+
+/** Shown on the first launch: the few choices that matter, with good defaults already selected. */
+@Composable
+fun Onboarding(vm: AppViewModel, s: Settings) {
+    val cs = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+    var step by remember { mutableStateOf(0) }
+
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val creator = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.linkFile(uri, writeNow = true)
+    }
+    val file by vm.syncFile.collectAsState()
+
+    fun finish() {
+        vm.put(K.onboarded, true)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    Column(Modifier.fillMaxSize().background(cs.surfaceContainer).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(STEPS) { i ->
+                    Box(Modifier.size(if (i == step) 10.dp else 8.dp).background(if (i <= step) cs.primary else cs.outlineVariant, CircleShape))
+                }
+            }
+            TextButton(onClick = { finish() }) { Text(s.t("Skip", "تخطي")) }
+        }
+
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            when (step) {
+                0 -> {
+                    Header(s.t("Welcome", "مرحبًا بك"), s.t("Two quick choices to start.", "اختيارَان سريعان للبداية."))
+                    Group {
+                        PickRow(
+                            Icons.Default.Star, s.t("Language", "اللغة"),
+                            listOf("العربية", "English"), if (s.arabic) 0 else 1, s,
+                        ) { vm.put(K.arabic, it == 0) }
+                        PickRow(
+                            Icons.Default.DateRange, s.t("Main calendar", "التقويم الأساسي"),
+                            listOf(s.t("Hijri (Gregorian small)", "هجري (الميلادي صغير)"), s.t("Hijri only", "هجري فقط"), s.t("Gregorian (Hijri small)", "ميلادي (الهجري صغير)")),
+                            CalMode.entries.indexOf(s.mode), s,
+                        ) { vm.put(K.mode, CalMode.entries[it].name) }
+                    }
+                }
+                1 -> {
+                    Header(s.t("Your country", "بلدك"), s.t("Shows official holidays and sets your week.", "لإظهار العطل الرسمية وضبط أسبوعك."))
+                    Group {
+                        PickRow(
+                            Icons.Default.Star, s.t("Official holidays of", "العطل الرسمية لدولة"),
+                            COUNTRIES.map { s.t(it.second, it.first) }, s.country, s,
+                        ) { vm.put(K.country, it) }
+                        if (s.country == 1) {
+                            SwitchRow(
+                                Icons.Default.DateRange, s.t("School calendar", "التقويم الدراسي"),
+                                s.t("Saudi school year dates", "مواعيد العام الدراسي في السعودية"), s.schoolCalendar,
+                            ) { vm.put(K.school, it) }
+                        }
+                        PickRow(
+                            Icons.Default.DateRange, s.t("Week starts on", "بداية الأسبوع"),
+                            listOf(s.t("Saturday", "السبت"), s.t("Sunday", "الأحد"), s.t("Monday", "الاثنين")),
+                            when (s.weekStart) { 6 -> 0; 7 -> 1; else -> 2 }, s,
+                        ) { vm.put(K.weekStart, intArrayOf(6, 7, 1)[it]) }
+                        PickRow(
+                            Icons.Default.DateRange, s.t("Weekend", "عطلة نهاية الأسبوع"),
+                            listOf(s.t("Fri–Sat", "الجمعة–السبت"), s.t("Sat–Sun", "السبت–الأحد"), s.t("Friday only", "الجمعة فقط"), s.t("Thu–Fri", "الخميس–الجمعة")),
+                            s.weekend, s,
+                        ) { vm.put(K.weekend, it) }
+                    }
+                }
+                2 -> {
+                    Header(s.t("Reminders", "التذكيرات"), s.t("When should new events remind you?", "متى تذكّرك الأحداث الجديدة؟"))
+                    val values = listOf("", "0", "10", "30", "60", "1440")
+                    Group {
+                        PickRow(
+                            Icons.Default.Notifications, s.t("Default reminder", "التذكير الافتراضي"),
+                            listOf(
+                                s.t("None", "بدون"), s.t("At time of event", "في وقت الحدث"), s.t("10 minutes before", "قبل ١٠ دقائق"),
+                                s.t("30 minutes before", "قبل ٣٠ دقيقة"), s.t("1 hour before", "قبل ساعة"), s.t("1 day before", "قبل يوم"),
+                            ),
+                            values.indexOf(s.defaultReminders).let { if (it < 0) 2 else it }, s,
+                        ) { vm.put(K.defaultReminders, values[it]) }
+                        Row56(
+                            Icons.Default.Notifications, s.t("Allow notifications", "السماح بالإشعارات"),
+                            s.t("Needed for reminders to appear", "مطلوب لظهور التذكيرات"),
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                        ) {}
+                    }
+                    Hint(s.t("You can set several reminders per event later.", "يمكنك لاحقًا إضافة عدة تذكيرات لكل حدث."))
+                }
+                else -> {
+                    Header(s.t("Keep your events safe", "احفظ أحداثك"), s.t("Optional. You can do this later in Settings.", "اختياري. يمكنك فعله لاحقًا من الإعدادات."))
+                    Group {
+                        if (file == null) {
+                            Row56(
+                                Icons.Default.Add, s.t("Create a backup file", "إنشاء ملف نسخ احتياطي"),
+                                s.t("Pick Google Drive or any folder; it updates itself", "اختر Google Drive أو أي مجلد، ويتحدث تلقائيًا"),
+                                onClick = { creator.launch("ahilla-backup.json") },
+                            ) {}
+                        } else {
+                            Row56(Icons.Default.Star, file!!.first, s.t("Linked. It updates itself.", "تم الربط. يتحدث تلقائيًا."), onClick = null) {}
+                        }
+                    }
+                    Hint(s.t("Nothing leaves your phone unless you pick a file.", "لا يغادر شيء هاتفك إلا إذا اخترت ملفًا."))
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            if (step > 0) TextButton(onClick = { step-- }) { Text(s.t("Back", "رجوع")) }
+            Button(onClick = { if (step < STEPS - 1) step++ else finish() }) {
+                Text(if (step < STEPS - 1) s.t("Next", "التالي") else s.t("Start", "ابدأ"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(title: String, subtitle: String) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.size(4.dp))
+        Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+}

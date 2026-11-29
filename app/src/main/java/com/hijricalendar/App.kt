@@ -219,10 +219,11 @@ fun CalendarApp(vm: AppViewModel) {
     HijriEngine.method = s.method
     HijriEngine.adjust = s.adjust
     val events by vm.events.collectAsState()
+    val onboarded = vm.onboarded.collectAsState().value ?: return
     AppTheme(s) {
         val dir = if (s.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
         CompositionLocalProvider(LocalLayoutDirection provides dir) {
-            Root(vm, s, events)
+            if (!onboarded) Onboarding(vm, s) else Root(vm, s, events)
         }
     }
 }
