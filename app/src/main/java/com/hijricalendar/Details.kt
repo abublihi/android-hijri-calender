@@ -36,6 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
@@ -98,8 +105,8 @@ fun EventDetails(
                     if (e.reminderList.isNotEmpty()) Field(s.t("Reminders", "التذكيرات")) {
                         Column { e.reminderList.forEach { Text(s.reminderLabel(it, e.allDay)) } }
                     }
-                    if (e.location.isNotBlank()) Field(s.t("Location", "الموقع")) { Text(e.location) }
-                    if (e.notes.isNotBlank()) Field(s.t("Notes", "ملاحظات")) { Text(e.notes) }
+                    if (e.location.isNotBlank()) Field(s.t("Location", "الموقع")) { LinkText(e.location) }
+                    if (e.notes.isNotBlank()) Field(s.t("Notes", "ملاحظات")) { LinkText(e.notes) }
                 }
             }
         }
@@ -131,4 +138,28 @@ private fun Field(label: String, content: @Composable () -> Unit) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         content()
     }
+}
+
+private val URL_RE = Regex("""(https?://|www\\.)[^\\s<>"']+""", RegexOption.IGNORE_CASE)
+
+/** Text whose web links (meeting URLs, etc.) are tappable. */
+@Composable
+internal fun LinkText(text: String) {
+    val uri = LocalUriHandler.current
+    val color = MaterialTheme.colorScheme.primary
+    val styles = TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline))
+    val annotated = remember(text, color) {
+        buildAnnotatedString {
+            var last = 0
+            for (m in URL_RE.findAll(text)) {
+                val raw = m.value.trimEnd('.', ',', ';', ')', '!', '?')
+                append(text.substring(last, m.range.first))
+                val url = if (raw.startsWith("www.", true)) "https://$raw" else raw
+                withLink(LinkAnnotation.Url(url, styles) { runCatching { uri.openUri(url) } }) { append(raw) }
+                last = m.range.first + raw.length
+            }
+            append(text.substring(last))
+        }
+    }
+    Text(annotated)
 }
