@@ -77,7 +77,7 @@ private fun Section(title: String) {
 
 /** Rounded card holding the rows of one section; rows are separated by a thin gap like the design. */
 @Composable
-private fun Group(content: @Composable () -> Unit) {
+internal fun Group(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -88,7 +88,7 @@ private fun Group(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Row56(
+internal fun Row56(
     icon: ImageVector?,
     title: String,
     subtitle: String? = null,
@@ -116,13 +116,13 @@ private fun Row56(
 }
 
 @Composable
-private fun SwitchRow(icon: ImageVector?, title: String, subtitle: String?, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(icon: ImageVector?, title: String, subtitle: String?, value: Boolean, onChange: (Boolean) -> Unit) {
     Row56(icon, title, subtitle, onClick = { onChange(!value) }) { Switch(checked = value, onCheckedChange = onChange) }
 }
 
 /** Shows the current value; tapping opens a list with radio buttons. */
 @Composable
-private fun PickRow(icon: ImageVector?, title: String, options: List<String>, selected: Int, s: Settings, onSelect: (Int) -> Unit) {
+internal fun PickRow(icon: ImageVector?, title: String, options: List<String>, selected: Int, s: Settings, onSelect: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row56(icon, title, options.getOrNull(selected), onClick = { open = true }) {
         Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -258,7 +258,6 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 s.markers, s,
             ) { vm.put(K.markers, it) }
             SwitchRow(Icons.Default.Star, s.t("Islamic occasions", "المناسبات الإسلامية"), null, s.occasions) { vm.put(K.occasions, it) }
-            SwitchRow(Icons.Default.Star, s.t("Mawlid", "المولد النبوي"), null, s.mawlid) { vm.put(K.mawlid, it) }
             SwitchRow(Icons.Default.Star, s.t("White days (13–15)", "الأيام البيض (١٣–١٥)"), null, s.whiteDays) { vm.put(K.whiteDays, it) }
         }
 

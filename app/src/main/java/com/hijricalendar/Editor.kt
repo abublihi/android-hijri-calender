@@ -3,6 +3,13 @@
 package com.hijricalendar
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextField
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Add
@@ -94,20 +101,22 @@ fun EventEditor(
         )
     }
 
+    val cs = MaterialTheme.colorScheme
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) { Text(s.t("Cancel", "إلغاء")) }
+        Surface(Modifier.fillMaxSize(), color = cs.background) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+                // ---- top bar: close, title, Save
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = s.t("Cancel", "إلغاء"))
+                    }
                     Text(
                         if (event.id == 0L) s.t("New event", "حدث جديد") else s.t("Edit event", "تعديل الحدث"),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
                     )
                     Button(
                         onClick = {
@@ -121,110 +130,148 @@ fun EventEditor(
                             )
                         },
                         enabled = title.isNotBlank(),
+                        modifier = Modifier.padding(end = 12.dp),
                     ) { Text(s.t("Save", "حفظ")) }
                 }
 
-                OutlinedTextField(
-                    value = title, onValueChange = { title = it },
-                    label = { Text(s.t("Title", "العنوان")) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.t("All day", "طوال اليوم"), Modifier.weight(1f))
-                    Switch(checked = allDay, onCheckedChange = { allDay = it })
-                }
-
-                DateTimeField(
-                    s, s.t("Starts", "يبدأ"), startDay, startMin, allDay,
-                    onDay = { new ->
-                        val d = new - startDay
-                        startDay = new
-                        endDay += d
-                    },
-                    onMin = { new ->
-                        val dur = duration()
-                        startMin = new
-                        setEnd(startMin + dur)
-                    },
-                )
-                DateTimeField(
-                    s, s.t("Ends", "ينتهي"), endDay, endMin, allDay,
-                    onDay = { new ->
-                        endDay = new
-                        if (duration() < 0) setEnd(startMin.toLong())
-                    },
-                    onMin = { new ->
-                        endMin = new
-                        if (duration() < 0) setEnd(startMin.toLong())
-                    },
-                )
-
-                Text(s.t("Repeat", "التكرار"), fontWeight = FontWeight.Bold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    REPEATS.forEach { r ->
-                        FilterChip(selected = repeat == r, onClick = { repeat = r }, label = { Text(s.repeatLabel(r)) })
-                    }
-                }
-                if (repeat.startsWith("HIJRI")) {
-                    Text(
-                        s.t(
-                            "Repeats on the Hijri date of the start day. If the day is 30 and the month has 29 days, it moves to the last day.",
-                            "يتكرر في نفس التاريخ الهجري ليوم البداية. إذا كان اليوم 30 والشهر 29 يوماً يُنقل إلى آخر يوم."
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                Text(s.t("Reminders", "التذكيرات"), fontWeight = FontWeight.Bold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    reminders.forEach { r ->
-                        InputChip(
-                            selected = true,
-                            onClick = { reminders = reminders - r },
-                            label = { Text(s.reminderLabel(r, allDay)) },
-                            trailingIcon = { Icon(Icons.Filled.Close, contentDescription = s.t("Remove", "إزالة"), modifier = Modifier.size(18.dp)) },
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+                    // ---- title
+                    Box(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        TextField(
+                            value = title, onValueChange = { title = it },
+                            placeholder = { Text(s.t("Title", "العنوان"), style = MaterialTheme.typography.headlineSmall) },
+                            textStyle = MaterialTheme.typography.headlineSmall,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                            ),
                         )
                     }
-                    AssistChip(
-                        onClick = { pickReminders = true },
-                        label = { Text(s.t("Add reminder", "إضافة تذكير")) },
-                        leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    )
-                }
-                if (reminders.isEmpty()) {
-                    Text(
-                        s.t("No reminders", "بدون تذكيرات"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                    Spacer(Modifier.size(8.dp))
 
-                Text(s.t("Color", "اللون"), fontWeight = FontWeight.Bold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    EVENT_COLORS.indices.forEach { i ->
-                        Box(
-                            Modifier
-                                .size(36.dp)
-                                .background(eventColor(i), CircleShape)
-                                .then(if (i == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                                .clickable { color = i }
+                    // ---- when
+                    Group {
+                        SwitchRow(null, s.t("All day", "طوال اليوم"), null, allDay) { allDay = it }
+                        DateTimeRow(
+                            s, s.t("Starts", "يبدأ"), startDay, startMin, allDay,
+                            onDay = { new -> val d = new - startDay; startDay = new; endDay += d },
+                            onMin = { new -> val dur = duration(); startMin = new; setEnd(startMin + dur) },
+                        )
+                        DateTimeRow(
+                            s, s.t("Ends", "ينتهي"), endDay, endMin, allDay,
+                            onDay = { new -> endDay = new; if (duration() < 0) setEnd(startMin.toLong()) },
+                            onMin = { new -> endMin = new; if (duration() < 0) setEnd(startMin.toLong()) },
                         )
                     }
-                }
+                    Spacer(Modifier.size(12.dp))
 
-                OutlinedTextField(
-                    value = location, onValueChange = { location = it },
-                    label = { Text(s.t("Location", "الموقع")) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                )
-                OutlinedTextField(
-                    value = notes, onValueChange = { notes = it },
-                    label = { Text(s.t("Notes", "ملاحظات")) }, modifier = Modifier.fillMaxWidth(), minLines = 3,
-                )
-                Spacer(Modifier.size(32.dp))
+                    // ---- repeat
+                    Group {
+                        PickRow(
+                            Icons.Filled.Refresh, s.t("Repeat", "التكرار"),
+                            REPEATS.map { s.repeatLabel(it) }, REPEATS.indexOf(repeat).coerceAtLeast(0), s,
+                        ) { repeat = REPEATS[it] }
+                        if (repeat.startsWith("HIJRI")) {
+                            Text(
+                                s.t(
+                                    "Repeats on the Hijri date of the start day. If the day is 30 and the month has 29 days, it moves to the last day.",
+                                    "يتكرر في نفس التاريخ الهجري ليوم البداية. إذا كان اليوم 30 والشهر 29 يوماً يُنقل إلى آخر يوم."
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth().background(cs.surface).padding(start = 60.dp, end = 20.dp, bottom = 12.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.size(12.dp))
+
+                    // ---- reminders: any number
+                    Group {
+                        reminders.forEach { r ->
+                            Row56(Icons.Filled.Notifications, s.reminderLabel(r, allDay)) {
+                                IconButton(onClick = { reminders = reminders - r }) {
+                                    Icon(Icons.Filled.Close, contentDescription = s.t("Remove", "إزالة"), tint = cs.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        Row56(null, s.t("Add reminder", "إضافة تذكير"), onClick = { pickReminders = true }) {
+                            Icon(Icons.Filled.Add, contentDescription = null, tint = cs.primary)
+                        }
+                    }
+                    Spacer(Modifier.size(12.dp))
+
+                    // ---- color, location, notes
+                    Group {
+                        Column(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                            Text(s.t("Color", "اللون"), style = MaterialTheme.typography.bodyLarge)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(top = 10.dp),
+                            ) {
+                                EVENT_COLORS.indices.forEach { i ->
+                                    Box(
+                                        Modifier
+                                            .size(36.dp)
+                                            .background(eventColor(i), CircleShape)
+                                            .then(if (i == color) Modifier.border(3.dp, cs.onSurface, CircleShape) else Modifier)
+                                            .clickable { color = i }
+                                    )
+                                }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 12.dp)) {
+                            TextField(
+                                value = location, onValueChange = { location = it },
+                                label = { Text(s.t("Location", "الموقع")) }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth().background(cs.surface).padding(horizontal = 12.dp)) {
+                            TextField(
+                                value = notes, onValueChange = { notes = it },
+                                label = { Text(s.t("Notes", "ملاحظات")) }, minLines = 3,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
+                            )
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+/** A row like the design: label on the left, date and time buttons on the right. */
+@Composable
+private fun DateTimeRow(
+    s: Settings,
+    label: String,
+    epochDay: Long,
+    minutes: Int,
+    allDay: Boolean,
+    onDay: (Long) -> Unit,
+    onMin: (Int) -> Unit,
+) {
+    var pickDate by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf(false) }
+    val date = LocalDate.ofEpochDay(epochDay)
+    Row56(null, label, s.secondaryText(date)) {
+        TextButton(onClick = { pickDate = true }) {
+            Text(s.dowName(date.dayOfWeek) + " " + s.primaryText(date), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        if (!allDay) {
+            TextButton(onClick = { pickTime = true }) { Text(s.timeText(minutes), fontWeight = FontWeight.Bold) }
+        }
+    }
+    if (pickDate) {
+        CalendarPickerDialog(s, date, onPick = { onDay(it.toEpochDay()); pickDate = false }, onDismiss = { pickDate = false })
+    }
+    if (pickTime) {
+        PickTimeDialog(s, minutes, onPick = { onMin(it); pickTime = false }, onDismiss = { pickTime = false })
     }
 }
 

@@ -213,7 +213,7 @@ private fun Preferences.toSettings(): Settings {
         digits = this[K.digits] ?: 0,
         showSecondary = this[K.showSecondary] ?: true,
         occasions = this[K.occasions] ?: true,
-        mawlid = this[K.mawlid] ?: false,
+        mawlid = false,
         whiteDays = this[K.whiteDays] ?: false,
         landing = this[K.landing] ?: 1,
         titleSub = this[K.titleSub] ?: true,

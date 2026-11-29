@@ -294,6 +294,9 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         view = if (view == AppView.DAY) dayReturn else settingsReturn
     }
 
+    val sH = rememberUpdatedState(s)
+    val eventsH = rememberUpdatedState(events)
+    val anchorH = rememberUpdatedState(anchor)
     val screen = Screen(view, periodOf(view, anchor), anchorDay)
     val titleBlock: Pair<String, String?> = when (view) {
         AppView.YEAR -> s.yearTitle(today) to s.yearSubtitle(today)
@@ -429,6 +432,10 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 },
                 label = "screen",
             ) { sc ->
+                // This lambda can outlive the composition that created it, so read the latest values.
+                val s = sH.value
+                val events = eventsH.value
+                val anchor = anchorH.value
                 val a = LocalDate.ofEpochDay(sc.anchorDay)
                 when (sc.view) {
                     AppView.YEAR -> YearScreen(
