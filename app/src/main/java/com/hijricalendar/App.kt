@@ -225,40 +225,34 @@ fun CalendarApp(vm: AppViewModel) {
 /** What is on screen. [period] changes when the user moves to another month/year/day. */
 private data class Screen(val view: AppView, val period: Long, val anchorDay: Long)
 
-private const val PAGER_MID = 6000
-
 /**
- * Month / year / day content that follows the finger like a photo gallery: neighbouring
- * periods are real pages, so a swipe drags the current one out and the next one in.
+ * A pager whose pages are absolute (month number, day number), so the page on screen is always
+ * the page the title shows. Swiping reports the new page; changing [targetPage] scrolls to it.
  */
 @Composable
-private fun PeriodPager(
-    s: Settings,
-    view: AppView,
-    anchor: LocalDate,
-    periodOf: (AppView, LocalDate) -> Long,
-    onAnchor: (LocalDate) -> Unit,
-    content: @Composable (LocalDate) -> Unit,
+private fun AbsPager(
+    resetKey: Any,
+    count: Int,
+    targetPage: Int,
+    onPage: (Int) -> Unit,
+    content: @Composable (Int) -> Unit,
 ) {
-    var base by remember(view) { mutableStateOf(anchor) }
-    val anchorNow by rememberUpdatedState(anchor)
-    key(view, base) {
-        val state = rememberPagerState(initialPage = PAGER_MID) { PAGER_MID * 2 }
-        fun dateOf(page: Int) = s.shiftBy(base, view, page - PAGER_MID)
-        // Swiping updates the title and the selected day.
+    key(resetKey) {
+        val state = rememberPagerState(initialPage = targetPage.coerceIn(0, count - 1)) { count }
+        val target by rememberUpdatedState(targetPage)
+        val report by rememberUpdatedState(onPage)
+        // The user swiped to another page.
         LaunchedEffect(state) {
-            snapshotFlow { state.currentPage }.collect { p ->
-                val d = dateOf(p)
-                if (periodOf(view, d) != periodOf(view, anchorNow)) onAnchor(d)
+            snapshotFlow { state.settledPage }.collect { if (it != target) report(it) }
+        }
+        // Today / a date pick moved the target: scroll there.
+        LaunchedEffect(targetPage) {
+            val t = targetPage.coerceIn(0, count - 1)
+            if (state.currentPage != t) {
+                if (kotlin.math.abs(state.currentPage - t) > 3) state.scrollToPage(t) else state.animateScrollToPage(t)
             }
         }
-        // "Today", the date picker, or a tap somewhere else moved the anchor: rebuild around it.
-        LaunchedEffect(anchor) {
-            if (periodOf(view, anchor) != periodOf(view, dateOf(state.currentPage))) base = anchor
-        }
-        HorizontalPager(state = state, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
-            content(dateOf(page))
-        }
+        HorizontalPager(state = state, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page -> content(page) }
     }
 }
 
@@ -456,8 +450,20 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onDay = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                         onMonth = { showSel = false; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
-                    AppView.MONTH -> PeriodPager(s, AppView.MONTH, anchor, { v, d -> periodOf(v, d) }, { showSel = false; anchorDay = it.toEpochDay() }) { page ->
-                        MonthScreen(s, page, today, events, selectedDay = if (showSel) anchor else null, onDay = { openDay(it) })
+                    AppView.MONTH -> {
+                        val base = remember(s.mode, s.method, s.adjust) { s.monthIndex(today) - 1800 }
+                        AbsPager(
+                            resetKey = Triple(s.mode, s.method, s.adjust),
+                            count = 3600,
+                            targetPage = s.monthIndex(anchor) - base,
+                            onPage = { p ->
+                                val first = s.monthStartOf(base + p)
+                                showSel = false
+                                anchorDay = (if (s.monthIndex(today) == base + p) today else first).toEpochDay()
+                            },
+                        ) { p ->
+                            MonthScreen(s, s.monthStartOf(base + p), today, events, selectedDay = if (showSel) anchor else null, onDay = { openDay(it) })
+                        }
                     }
                     AppView.AGENDA -> AgendaScreen(
                         s, a, today, events,
@@ -465,8 +471,16 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onOpenDay = { openDay(it) },
                         onEvent = { viewing = it },
                     )
-                    AppView.DAY -> PeriodPager(s, AppView.DAY, anchor, { v, d -> periodOf(v, d) }, { anchorDay = it.toEpochDay() }) { page ->
-                        DayScreen(s, page, today, events, onEvent = { viewing = it })
+                    AppView.DAY -> {
+                        val dayBase = today.toEpochDay() - 10_000L
+                        AbsPager(
+                            resetKey = AppView.DAY,
+                            count = 20_001,
+                            targetPage = (anchor.toEpochDay() - dayBase).toInt(),
+                            onPage = { p -> anchorDay = dayBase + p },
+                        ) { p ->
+                            DayScreen(s, LocalDate.ofEpochDay(dayBase + p), today, events, onEvent = { viewing = it })
+                        }
                     }
                     AppView.SETTINGS -> SettingsScreen(vm, s)
                 }

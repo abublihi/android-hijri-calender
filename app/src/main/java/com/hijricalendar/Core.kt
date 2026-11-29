@@ -300,3 +300,15 @@ val EVENT_COLORS = longArrayOf(
     0xFFC62828, 0xFFAD1457, 0xFF8E24AA, 0xFF5E35B1, 0xFF3949AB, 0xFF1565C0,
     0xFF00838F, 0xFF00796B, 0xFF2E7D32, 0xFF8A5A00, 0xFFBF4A00, 0xFF6D4C41,
 )
+
+
+/** Absolute month number in the primary calendar (used as the page index of the month pager). */
+fun Settings.monthIndex(d: LocalDate): Int =
+    if (hijriPrimary) HijriEngine.toHijri(d).let { it.year * 12 + it.month - 1 } else d.year * 12 + d.monthValue - 1
+
+/** First day of the month with the given [monthIndex]. */
+fun Settings.monthStartOf(index: Int): LocalDate {
+    val y = Math.floorDiv(index, 12)
+    val m = Math.floorMod(index, 12) + 1
+    return if (hijriPrimary) HijriEngine.toGregorian(y, m, 1) else LocalDate.of(y, m, 1)
+}

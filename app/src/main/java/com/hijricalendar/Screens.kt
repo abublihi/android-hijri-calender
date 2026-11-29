@@ -308,7 +308,7 @@ private fun RowScope.MonthCell(
     val isToday = cell.date == today
     val weekend = s.isWeekend(cell.date.dayOfWeek)
     val inRamadan = s.occasions && cell.hijri.month == 9
-    val line = cs.outlineVariant.copy(alpha = 0.7f)
+    val line = cs.outlineVariant.copy(alpha = 0.45f)
 
     // A soft ring pulses around today's number when today is selected.
     val pulse = remember { Animatable(1f) }
@@ -364,7 +364,7 @@ private fun RowScope.MonthCell(
                 Text(
                     s.num(cell.primary),
                     fontSize = 13.sp,
-                    fontWeight = if (isToday || occ?.major == true) FontWeight.Bold else FontWeight.SemiBold,
+                    fontWeight = if (isToday || occ?.major == true) FontWeight.Bold else FontWeight.Medium,
                     color = when {
                         isToday -> cs.onPrimary
                         occ?.major == true -> cs.tertiary
