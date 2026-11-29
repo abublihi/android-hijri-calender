@@ -1,0 +1,285 @@
+package com.hijricalendar
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Delete
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.util.Locale
+
+// ---------------------------------------------------------------- events (Room)
+
+/**
+ * Dates are stored as epoch days (local "floating" dates) and times as minutes from midnight,
+ * so switching calendar mode never changes event data and all-day events never shift days.
+ */
+@Entity(tableName = "events")
+data class EventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val notes: String = "",
+    val location: String = "",
+    val startDay: Long,
+    val endDay: Long,
+    val startMin: Int = 540,
+    val endMin: Int = 600,
+    val allDay: Boolean = true,
+    val color: Int = 5,
+    /** NONE, DAILY, WEEKLY, GREG_MONTHLY, GREG_YEARLY, HIJRI_MONTHLY, HIJRI_YEARLY */
+    val repeat: String = "NONE",
+    /** minutes before the start; -1 = no reminder. All-day events are measured from 09:00 of the day. */
+    val reminder: Int = 0,
+)
+
+val REPEATS = listOf("NONE", "DAILY", "WEEKLY", "GREG_MONTHLY", "GREG_YEARLY", "HIJRI_MONTHLY", "HIJRI_YEARLY")
+
+fun Settings.repeatLabel(r: String) = when (r) {
+    "DAILY" -> t("Daily", "يوميًا")
+    "WEEKLY" -> t("Weekly", "أسبوعيًا")
+    "GREG_MONTHLY" -> t("Monthly (Gregorian)", "شهريًا (ميلادي)")
+    "GREG_YEARLY" -> t("Yearly (Gregorian)", "سنويًا (ميلادي)")
+    "HIJRI_MONTHLY" -> t("Monthly (Hijri)", "شهريًا (هجري)")
+    "HIJRI_YEARLY" -> t("Yearly (Hijri)", "سنويًا (هجري)")
+    else -> t("Does not repeat", "لا يتكرر")
+}
+
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE events ADD COLUMN reminder INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+@Dao
+interface EventDao {
+    @Query("SELECT * FROM events ORDER BY startDay, startMin")
+    fun all(): Flow<List<EventEntity>>
+
+    @Query("SELECT * FROM events")
+    suspend fun snapshot(): List<EventEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(e: EventEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(list: List<EventEntity>)
+
+    @Delete
+    suspend fun delete(e: EventEntity)
+
+    @Query("DELETE FROM events")
+    suspend fun clear()
+}
+
+@Database(entities = [EventEntity::class], version = 2, exportSchema = false)
+abstract class AppDb : RoomDatabase() {
+    abstract fun dao(): EventDao
+
+    companion object {
+        @Volatile private var inst: AppDb? = null
+        fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
+            inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "calendar.db")
+                .addMigrations(MIGRATION_1_2)
+                .build().also { inst = it }
+        }
+    }
+}
+
+/** Expands events (including Hijri and Gregorian repeats) into a day -> events map. */
+fun expand(events: List<EventEntity>, from: LocalDate, to: LocalDate): Map<LocalDate, List<EventEntity>> {
+    val res = HashMap<LocalDate, MutableList<EventEntity>>()
+    if (events.isEmpty()) return res
+    val needsHijri = events.any { it.repeat.startsWith("HIJRI") }
+    val starts = events.map { if (it.repeat.startsWith("HIJRI")) HijriEngine.toHijri(LocalDate.ofEpochDay(it.startDay)) else null }
+    var d = from
+    while (!d.isAfter(to)) {
+        val ed = d.toEpochDay()
+        val dh = if (needsHijri) HijriEngine.toHijri(d) else null
+        // Last day of a Hijri month (for rules that fall on day 30 of a 29-day month)
+        val lastOfMonth = dh != null && dh.day == 29 && HijriEngine.toHijri(d.plusDays(1)).day == 1
+        for ((i, e) in events.withIndex()) {
+            if (ed < e.startDay) continue
+            val start = LocalDate.ofEpochDay(e.startDay)
+            val hit = when (e.repeat) {
+                "DAILY" -> true
+                "WEEKLY" -> (ed - e.startDay) % 7 == 0L
+                "GREG_MONTHLY" -> d.dayOfMonth == start.dayOfMonth ||
+                    (start.dayOfMonth > d.lengthOfMonth() && d.dayOfMonth == d.lengthOfMonth())
+                "GREG_YEARLY" -> d.monthValue == start.monthValue && d.dayOfMonth == start.dayOfMonth
+                "HIJRI_MONTHLY" -> {
+                    val sh = starts[i]!!
+                    dh!!.day == sh.day || (sh.day == 30 && lastOfMonth)
+                }
+                "HIJRI_YEARLY" -> {
+                    val sh = starts[i]!!
+                    dh!!.month == sh.month && (dh.day == sh.day || (sh.day == 30 && lastOfMonth))
+                }
+                else -> ed <= e.endDay
+            }
+            if (hit) res.getOrPut(d) { mutableListOf() }.add(e)
+        }
+        d = d.plusDays(1)
+    }
+    return res
+}
+
+// ---------------------------------------------------------------- settings (DataStore)
+
+private val Context.ds by preferencesDataStore("settings")
+
+object K {
+    val mode = stringPreferencesKey("mode")
+    val method = stringPreferencesKey("method")
+    val adjust = intPreferencesKey("adjust")
+    val weekStart = intPreferencesKey("weekStart")
+    val weekend = intPreferencesKey("weekend")
+    val arabic = booleanPreferencesKey("arabic")
+    val theme = intPreferencesKey("theme")
+    val amoled = booleanPreferencesKey("amoled")
+    val accent = intPreferencesKey("accent")
+    val fontFamily = intPreferencesKey("fontFamily")
+    val fontScale = floatPreferencesKey("fontScale")
+    val digits = intPreferencesKey("digits")
+    val showSecondary = booleanPreferencesKey("showSecondary")
+    val occasions = booleanPreferencesKey("occasions")
+    val mawlid = booleanPreferencesKey("mawlid")
+    val whiteDays = booleanPreferencesKey("whiteDays")
+    val landing = intPreferencesKey("landing")
+    val markers = intPreferencesKey("markers")
+    val titleSub = booleanPreferencesKey("titleSub")
+}
+
+private inline fun <reified E : Enum<E>> Preferences.enumOr(key: Preferences.Key<String>, def: E): E =
+    runCatching { enumValueOf<E>(this[key] ?: "") }.getOrDefault(def)
+
+private fun Preferences.toSettings(): Settings {
+    val ar = this[K.arabic] ?: (Locale.getDefault().language == "ar")
+    return Settings(
+        mode = enumOr(K.mode, CalMode.HIJRI_PRIMARY),
+        method = enumOr(K.method, HijriMethod.UMM_AL_QURA),
+        adjust = this[K.adjust] ?: 0,
+        weekStart = this[K.weekStart] ?: if (ar) 6 else 7,
+        weekend = this[K.weekend] ?: if (ar) 0 else 1,
+        arabic = ar,
+        theme = this[K.theme] ?: 0,
+        amoled = this[K.amoled] ?: false,
+        accent = this[K.accent] ?: 0,
+        fontFamily = this[K.fontFamily] ?: 0,
+        fontScale = this[K.fontScale] ?: 1f,
+        digits = this[K.digits] ?: 0,
+        showSecondary = this[K.showSecondary] ?: true,
+        occasions = this[K.occasions] ?: true,
+        mawlid = this[K.mawlid] ?: false,
+        whiteDays = this[K.whiteDays] ?: false,
+        landing = this[K.landing] ?: 1,
+        titleSub = this[K.titleSub] ?: true,
+        markers = this[K.markers] ?: 0,
+    )
+}
+
+suspend fun loadSettings(ctx: Context): Settings = ctx.ds.data.first().toSettings()
+
+// ---------------------------------------------------------------- view model
+
+class AppViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val dao = AppDb.get(app).dao()
+
+    /** null until the first read from disk completes */
+    val settings: StateFlow<Settings?> = app.ds.data.map { it.toSettings() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val events: StateFlow<List<EventEntity>> = dao.all()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun <T> put(key: Preferences.Key<T>, value: T) {
+        viewModelScope.launch {
+            app.ds.edit { it[key] = value }
+            Reminders.scheduleNext(app)
+        }
+    }
+
+    fun save(e: EventEntity) {
+        viewModelScope.launch {
+            dao.upsert(e)
+            Reminders.scheduleNext(app)
+        }
+    }
+
+    fun delete(e: EventEntity) {
+        viewModelScope.launch {
+            dao.delete(e)
+            Reminders.scheduleNext(app)
+        }
+    }
+
+    /** Writes all events to a JSON file chosen by the user. Returns the event count, or -1 on failure. */
+    suspend fun exportTo(uri: Uri): Int = withContext(Dispatchers.IO) {
+        runCatching {
+            val list = dao.snapshot()
+            val arr = JSONArray()
+            list.forEach { e ->
+                arr.put(JSONObject().apply {
+                    put("title", e.title); put("notes", e.notes); put("location", e.location)
+                    put("startDay", e.startDay); put("endDay", e.endDay)
+                    put("startMin", e.startMin); put("endMin", e.endMin)
+                    put("allDay", e.allDay); put("color", e.color); put("repeat", e.repeat)
+                    put("reminder", e.reminder)
+                })
+            }
+            val root = JSONObject().put("app", "HijriCalendar").put("schema", 1).put("events", arr)
+            app.contentResolver.openOutputStream(uri)!!.use { it.write(root.toString(2).toByteArray()) }
+            list.size
+        }.getOrDefault(-1)
+    }
+
+    /** Replaces all events with the ones in a backup file. Returns the event count, or -1 on failure. */
+    suspend fun importFrom(uri: Uri): Int = withContext(Dispatchers.IO) {
+        runCatching {
+            val text = app.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) }
+            val arr = JSONObject(text).getJSONArray("events")
+            val list = (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                EventEntity(
+                    title = o.getString("title"), notes = o.optString("notes"), location = o.optString("location"),
+                    startDay = o.getLong("startDay"), endDay = o.getLong("endDay"),
+                    startMin = o.optInt("startMin", 540), endMin = o.optInt("endMin", 600),
+                    allDay = o.optBoolean("allDay", true), color = o.optInt("color", 5),
+                    repeat = o.optString("repeat", "NONE"),
+                    reminder = o.optInt("reminder", 0),
+                )
+            }
+            dao.clear()
+            dao.upsertAll(list)
+            Reminders.scheduleNext(app)
+            list.size
+        }.getOrDefault(-1)
+    }
+}

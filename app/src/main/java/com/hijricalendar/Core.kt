@@ -1,0 +1,297 @@
+package com.hijricalendar
+
+import android.icu.util.Calendar as ICal
+import android.icu.util.IslamicCalendar
+import android.icu.util.TimeZone
+import android.icu.util.ULocale
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.Month
+import java.time.format.TextStyle as JTextStyle
+import java.util.Locale
+
+// ---------------------------------------------------------------- models
+
+data class HijriDate(val year: Int, val month: Int, val day: Int)
+
+enum class HijriMethod { UMM_AL_QURA, CIVIL, ASTRONOMICAL }
+enum class CalMode { HIJRI_PRIMARY, HIJRI_ONLY, GREGORIAN_PRIMARY }
+enum class AppView { YEAR, MONTH, AGENDA, DAY, SETTINGS }
+
+data class Settings(
+    val mode: CalMode = CalMode.HIJRI_PRIMARY,
+    val method: HijriMethod = HijriMethod.UMM_AL_QURA,
+    val adjust: Int = 0,
+    /** java.time DayOfWeek value of the first column: 6 = Saturday, 7 = Sunday, 1 = Monday */
+    val weekStart: Int = 6,
+    /** 0 = Friday-Saturday, 1 = Saturday-Sunday */
+    val weekend: Int = 0,
+    val arabic: Boolean = true,
+    /** 0 = system, 1 = light, 2 = dark */
+    val theme: Int = 0,
+    val amoled: Boolean = false,
+    val accent: Int = 0,
+    /** 0 = default, 1 = sans, 2 = serif, 3 = mono, 4 = cursive */
+    val fontFamily: Int = 0,
+    val fontScale: Float = 1f,
+    /** 0 = auto by language, 1 = western, 2 = arabic-indic */
+    val digits: Int = 0,
+    val showSecondary: Boolean = true,
+    val occasions: Boolean = true,
+    val mawlid: Boolean = false,
+    val whiteDays: Boolean = false,
+    /** 0 = year overview, 1 = month, 2 = agenda */
+    val landing: Int = 1,
+    /** small second-calendar month/year line under the title */
+    val titleSub: Boolean = true,
+    /** 0 = dots, 1 = heat map, 2 = none */
+    val markers: Int = 0,
+)
+
+// ---------------------------------------------------------------- Hijri engine (ICU)
+
+object HijriEngine {
+    @Volatile var method: HijriMethod = HijriMethod.UMM_AL_QURA
+    @Volatile var adjust: Int = 0
+
+    private var cal: IslamicCalendar? = null
+    private var calMethod: HijriMethod? = null
+
+    private fun c(): IslamicCalendar {
+        val existing = cal
+        if (existing != null && calMethod == method) return existing
+        val k = IslamicCalendar(ULocale("en_US"))
+        k.timeZone = TimeZone.getTimeZone("UTC")
+        k.setCalculationType(
+            when (method) {
+                HijriMethod.UMM_AL_QURA -> IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
+                HijriMethod.CIVIL -> IslamicCalendar.CalculationType.ISLAMIC_CIVIL
+                HijriMethod.ASTRONOMICAL -> IslamicCalendar.CalculationType.ISLAMIC
+            }
+        )
+        cal = k
+        calMethod = method
+        return k
+    }
+
+    @Synchronized
+    fun toHijri(d: LocalDate): HijriDate {
+        val k = c()
+        k.timeInMillis = d.plusDays(adjust.toLong()).toEpochDay() * 86_400_000L + 43_200_000L
+        return HijriDate(k.get(ICal.YEAR), k.get(ICal.MONTH) + 1, k.get(ICal.DAY_OF_MONTH))
+    }
+
+    @Synchronized
+    fun toGregorian(y: Int, m: Int, d: Int): LocalDate {
+        val k = c()
+        k.clear()
+        k.set(ICal.YEAR, y)
+        k.set(ICal.MONTH, m - 1)
+        k.set(ICal.DAY_OF_MONTH, d)
+        val ms = k.timeInMillis
+        return LocalDate.ofEpochDay(Math.floorDiv(ms, 86_400_000L)).minusDays(adjust.toLong())
+    }
+
+    @Synchronized
+    fun monthLength(y: Int, m: Int): Int {
+        val k = c()
+        k.clear()
+        k.set(ICal.YEAR, y)
+        k.set(ICal.MONTH, m - 1)
+        k.set(ICal.DAY_OF_MONTH, 1)
+        return k.getActualMaximum(ICal.DAY_OF_MONTH)
+    }
+}
+
+// ---------------------------------------------------------------- occasions
+
+enum class Occasion(val ar: String, val en: String, val major: Boolean) {
+    NEW_YEAR("رأس السنة الهجرية", "Islamic New Year", false),
+    ASHURA("عاشوراء", "Day of Ashura", false),
+    MAWLID("المولد النبوي", "Mawlid", false),
+    RAMADAN("أول رمضان", "First of Ramadan", false),
+    QADR("ليلة القدر", "Laylat al-Qadr", false),
+    EID_FITR("عيد الفطر", "Eid al-Fitr", true),
+    ARAFAH("يوم عرفة", "Day of Arafah", false),
+    EID_ADHA("عيد الأضحى", "Eid al-Adha", true);
+}
+
+fun Settings.occasionOf(h: HijriDate): Occasion? {
+    if (!occasions) return null
+    return when {
+        h.month == 1 && h.day == 1 -> Occasion.NEW_YEAR
+        h.month == 1 && h.day == 10 -> Occasion.ASHURA
+        h.month == 3 && h.day == 12 && mawlid -> Occasion.MAWLID
+        h.month == 9 && h.day == 1 -> Occasion.RAMADAN
+        h.month == 9 && h.day == 27 -> Occasion.QADR
+        h.month == 10 && h.day == 1 -> Occasion.EID_FITR
+        h.month == 12 && h.day == 9 -> Occasion.ARAFAH
+        h.month == 12 && h.day == 10 -> Occasion.EID_ADHA
+        else -> null
+    }
+}
+
+fun Occasion.label(s: Settings) = if (s.arabic) ar else en
+
+// ---------------------------------------------------------------- text helpers
+
+private val H_AR = listOf(
+    "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
+    "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
+)
+private val H_EN = listOf(
+    "Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Ula", "Jumada al-Akhirah",
+    "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah"
+)
+
+fun Settings.t(en: String, ar: String) = if (arabic) ar else en
+
+val Settings.loc: Locale get() = if (arabic) Locale("ar") else Locale.ENGLISH
+
+fun Settings.num(n: Int): String {
+    val s = n.toString()
+    val useArabic = digits == 2 || (digits == 0 && arabic)
+    if (!useArabic) return s
+    return s.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
+}
+
+fun Settings.pad2(n: Int) = num(n / 10) + num(n % 10)
+
+fun Settings.hijriMonthName(m: Int) = (if (arabic) H_AR else H_EN)[(m - 1).coerceIn(0, 11)]
+fun Settings.gregMonthName(m: Int) = Month.of(m).getDisplayName(JTextStyle.FULL, loc)
+fun Settings.dowName(d: DayOfWeek, narrow: Boolean = false) =
+    d.getDisplayName(if (narrow) JTextStyle.NARROW else JTextStyle.FULL, loc)
+
+fun Settings.hijriText(h: HijriDate) = "${num(h.day)} ${hijriMonthName(h.month)} ${num(h.year)}"
+fun Settings.gregText(d: LocalDate) = "${num(d.dayOfMonth)} ${gregMonthName(d.monthValue)} ${num(d.year)}"
+
+val Settings.hijriPrimary get() = mode != CalMode.GREGORIAN_PRIMARY
+
+fun Settings.primaryText(d: LocalDate) =
+    if (hijriPrimary) hijriText(HijriEngine.toHijri(d)) else gregText(d)
+
+fun Settings.secondaryText(d: LocalDate): String? = when (mode) {
+    CalMode.HIJRI_PRIMARY -> if (showSecondary) gregText(d) else null
+    CalMode.HIJRI_ONLY -> null
+    CalMode.GREGORIAN_PRIMARY -> hijriText(HijriEngine.toHijri(d))
+}
+
+fun Settings.fullDate(d: LocalDate) = dowName(d.dayOfWeek) + "، " + primaryText(d)
+
+fun Settings.timeText(min: Int) = "${pad2(min / 60)}:${pad2(min % 60)}"
+
+fun Settings.isWeekend(d: DayOfWeek) =
+    if (weekend == 0) d == DayOfWeek.FRIDAY || d == DayOfWeek.SATURDAY
+    else d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY
+
+// ---------------------------------------------------------------- month / year models
+
+data class MonthModel(
+    val name: String,
+    val title: String,
+    val first: LocalDate,
+    val len: Int,
+    val number: Int,
+    /** Hijri year when the primary calendar is Hijri, otherwise 0 */
+    val hy: Int,
+)
+
+data class Cell(val date: LocalDate, val primary: Int, val secondary: Int?, val hijri: HijriDate)
+
+fun Settings.hijriMonth(y: Int, m: Int): MonthModel {
+    val name = hijriMonthName(m)
+    return MonthModel(name, "$name ${num(y)}", HijriEngine.toGregorian(y, m, 1), HijriEngine.monthLength(y, m), m, y)
+}
+
+fun Settings.gregMonth(y: Int, m: Int): MonthModel {
+    val f = LocalDate.of(y, m, 1)
+    val name = gregMonthName(m)
+    return MonthModel(name, "$name ${num(y)}", f, f.lengthOfMonth(), m, 0)
+}
+
+fun Settings.monthOf(anchor: LocalDate): MonthModel =
+    if (hijriPrimary) HijriEngine.toHijri(anchor).let { hijriMonth(it.year, it.month) }
+    else gregMonth(anchor.year, anchor.monthValue)
+
+fun Settings.monthsOfYear(anchor: LocalDate): List<MonthModel> =
+    if (hijriPrimary) {
+        val y = HijriEngine.toHijri(anchor).year
+        (1..12).map { hijriMonth(y, it) }
+    } else {
+        (1..12).map { gregMonth(anchor.year, it) }
+    }
+
+fun Settings.yearTitle(anchor: LocalDate): String =
+    if (hijriPrimary) num(HijriEngine.toHijri(anchor).year) + " " + t("AH", "هـ")
+    else num(anchor.year)
+
+fun Settings.yearSubtitle(anchor: LocalDate): String? {
+    if (mode != CalMode.HIJRI_PRIMARY || !titleSub) return null
+    val ms = monthsOfYear(anchor)
+    val a = ms.first().first
+    val b = ms.last().first.plusDays(ms.last().len - 1L)
+    return if (a.year == b.year) num(a.year) else "${num(a.year)} – ${num(b.year)}"
+}
+
+fun Settings.cells(m: MonthModel): List<Cell> = (0 until m.len).map { i ->
+    val d = m.first.plusDays(i.toLong())
+    val h = if (hijriPrimary) HijriDate(m.hy, m.number, i + 1) else HijriEngine.toHijri(d)
+    val secondary = when {
+        !showSecondary || mode == CalMode.HIJRI_ONLY -> null
+        hijriPrimary -> d.dayOfMonth
+        else -> h.day
+    }
+    Cell(d, i + 1, secondary, h)
+}
+
+fun Settings.offset(first: LocalDate) = (first.dayOfWeek.value - weekStart + 7) % 7
+
+fun Settings.weekdayOrder(): List<DayOfWeek> = (0..6).map { DayOfWeek.of((weekStart - 1 + it) % 7 + 1) }
+
+/** Moves the anchor one period (year or month) forward or back in the primary calendar. */
+fun Settings.shift(anchor: LocalDate, view: AppView, dir: Int): LocalDate {
+    if (view == AppView.DAY) return anchor.plusDays(dir.toLong())
+    if (!hijriPrimary) {
+        return if (view == AppView.YEAR) anchor.plusYears(dir.toLong()) else anchor.plusMonths(dir.toLong())
+    }
+    val h = HijriEngine.toHijri(anchor)
+    var y = h.year
+    var m = h.month
+    if (view == AppView.YEAR) {
+        y += dir
+    } else {
+        m += dir
+        if (m > 12) { m = 1; y++ }
+        if (m < 1) { m = 12; y-- }
+    }
+    return HijriEngine.toGregorian(y, m, minOf(h.day, 29))
+}
+
+/** Small line under the month title: the other calendar's month(s) and year. */
+fun Settings.monthSubtitle(m: MonthModel): String? {
+    if (!titleSub || mode == CalMode.HIJRI_ONLY) return null
+    val last = m.first.plusDays(m.len - 1L)
+    return if (hijriPrimary) {
+        val a = m.first
+        when {
+            a.year == last.year && a.month == last.month -> "${gregMonthName(a.monthValue)} ${num(a.year)}"
+            a.year == last.year -> "${gregMonthName(a.monthValue)} – ${gregMonthName(last.monthValue)} ${num(a.year)}"
+            else -> "${gregMonthName(a.monthValue)} ${num(a.year)} – ${gregMonthName(last.monthValue)} ${num(last.year)}"
+        }
+    } else {
+        val a = HijriEngine.toHijri(m.first)
+        val b = HijriEngine.toHijri(last)
+        when {
+            a.year == b.year && a.month == b.month -> "${hijriMonthName(a.month)} ${num(a.year)}"
+            a.year == b.year -> "${hijriMonthName(a.month)} – ${hijriMonthName(b.month)} ${num(a.year)}"
+            else -> "${hijriMonthName(a.month)} ${num(a.year)} – ${hijriMonthName(b.month)} ${num(b.year)}"
+        }
+    }
+}
+
+// ---------------------------------------------------------------- colors
+
+val EVENT_COLORS = longArrayOf(
+    0xFFE53935, 0xFFD81B60, 0xFF8E24AA, 0xFF5E35B1, 0xFF3949AB, 0xFF1E88E5,
+    0xFF00ACC1, 0xFF00897B, 0xFF43A047, 0xFFF9A825, 0xFFFB8C00, 0xFF6D4C41,
+)
