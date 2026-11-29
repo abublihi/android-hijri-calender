@@ -367,7 +367,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 when (sc.view) {
                     AppView.YEAR -> YearScreen(
                         s, a, today, events,
-                        onDay = { openDay(it) },
+                        // Tapping a day in the year overview opens that month with the day selected.
+                        onDay = { anchorDay = it.toEpochDay(); view = AppView.MONTH },
                         onMonth = { anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
                     AppView.MONTH -> MonthScreen(s, a, today, events, onDay = { openDay(it) })
