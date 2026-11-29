@@ -254,21 +254,19 @@ fun Settings.offset(first: LocalDate) = (first.dayOfWeek.value - weekStart + 7) 
 fun Settings.weekdayOrder(): List<DayOfWeek> = (0..6).map { DayOfWeek.of((weekStart - 1 + it) % 7 + 1) }
 
 /** Moves the anchor one period (year or month) forward or back in the primary calendar. */
-fun Settings.shift(anchor: LocalDate, view: AppView, dir: Int): LocalDate {
-    if (view == AppView.DAY) return anchor.plusDays(dir.toLong())
+fun Settings.shift(anchor: LocalDate, view: AppView, dir: Int): LocalDate = shiftBy(anchor, view, dir)
+
+/** Moves the anchor [n] periods (days, months or years) in the primary calendar. */
+fun Settings.shiftBy(anchor: LocalDate, view: AppView, n: Int): LocalDate {
+    if (n == 0) return anchor
+    if (view == AppView.DAY) return anchor.plusDays(n.toLong())
     if (!hijriPrimary) {
-        return if (view == AppView.YEAR) anchor.plusYears(dir.toLong()) else anchor.plusMonths(dir.toLong())
+        return if (view == AppView.YEAR) anchor.plusYears(n.toLong()) else anchor.plusMonths(n.toLong())
     }
     val h = HijriEngine.toHijri(anchor)
-    var y = h.year
-    var m = h.month
-    if (view == AppView.YEAR) {
-        y += dir
-    } else {
-        m += dir
-        if (m > 12) { m = 1; y++ }
-        if (m < 1) { m = 12; y-- }
-    }
+    val months = if (view == AppView.YEAR) h.year * 12 + (h.month - 1) + n * 12 else h.year * 12 + (h.month - 1) + n
+    val y = Math.floorDiv(months, 12)
+    val m = Math.floorMod(months, 12) + 1
     return HijriEngine.toGregorian(y, m, minOf(h.day, 29))
 }
 

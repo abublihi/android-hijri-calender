@@ -18,17 +18,20 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Options shown in the editor: minutes before the start. */
-val TIMED_REMINDERS = listOf(-1, 0, 5, 10, 15, 30, 60, 1440)
-val ALLDAY_REMINDERS = listOf(-1, 0, 1440)
+val TIMED_REMINDERS = listOf(0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080)
+val ALLDAY_REMINDERS = listOf(0, 1440, 2880, 10080)
 
-fun Settings.reminderLabel(m: Int, allDay: Boolean): String = when {
-    m < 0 -> t("No reminder", "بدون تذكير")
-    allDay && m == 0 -> t("On the day, 9:00", "في نفس اليوم، 9:00")
-    allDay && m == 1440 -> t("Day before, 9:00", "اليوم السابق، 9:00")
-    m == 0 -> t("At start time", "عند البداية")
-    m == 1440 -> t("1 day before", "قبل يوم")
-    m == 60 -> t("1 hour before", "قبل ساعة")
-    else -> t("$m min before", "قبل ${num(m)} دقيقة")
+fun Settings.reminderLabel(m: Int, allDay: Boolean): String {
+    if (m < 0) return t("No reminder", "بدون تذكير")
+    val nine = if (allDay) t(", 9:00", "، 9:00") else ""
+    return when {
+        allDay && m == 0 -> t("On the day, 9:00", "في نفس اليوم، 9:00")
+        m == 0 -> t("At start time", "عند البداية")
+        m % 10080 == 0 -> (m / 10080).let { if (it == 1) t("1 week before", "قبل أسبوع") else t("$it weeks before", "قبل ${num(it)} أسابيع") } + nine
+        m % 1440 == 0 -> (m / 1440).let { if (it == 1) t("1 day before", "قبل يوم") else t("$it days before", "قبل ${num(it)} أيام") } + nine
+        m % 60 == 0 -> (m / 60).let { if (it == 1) t("1 hour before", "قبل ساعة") else t("$it hours before", "قبل ${num(it)} ساعات") } + nine
+        else -> t("$m min before", "قبل ${num(m)} دقيقة") + nine
+    }
 }
 
 object Reminders {
@@ -38,15 +41,15 @@ object Reminders {
     private const val LAST = "lastFired"
     private val zone get() = ZoneId.systemDefault()
 
-    private fun trigger(e: EventEntity, day: LocalDate): Long {
+    private fun trigger(e: EventEntity, day: LocalDate, minutes: Int): Long {
         val base = if (e.allDay) day.atTime(9, 0) else day.atTime(e.startMin / 60, e.startMin % 60)
-        return base.minusMinutes(e.reminder.toLong()).atZone(zone).toInstant().toEpochMilli()
+        return base.minusMinutes(minutes.toLong()).atZone(zone).toInstant().toEpochMilli()
     }
 
-    private data class Due(val at: Long, val event: EventEntity, val day: LocalDate)
+    private data class Due(val at: Long, val event: EventEntity, val day: LocalDate, val minutes: Int)
 
     private fun upcoming(events: List<EventEntity>, fromMs: Long, toMs: Long): List<Due> {
-        val withReminder = events.filter { it.reminder >= 0 }
+        val withReminder = events.filter { it.reminderList.isNotEmpty() }
         if (withReminder.isEmpty()) return emptyList()
         val d0 = Instant.ofEpochMilli(fromMs).atZone(zone).toLocalDate().minusDays(2)
         val d1 = Instant.ofEpochMilli(toMs).atZone(zone).toLocalDate().plusDays(2)
@@ -54,7 +57,7 @@ object Reminders {
         for ((day, list) in expand(withReminder, d0, d1)) {
             for (e in list) {
                 if (e.repeat == "NONE" && day.toEpochDay() != e.startDay) continue
-                out.add(Due(trigger(e, day), e, day))
+                for (m in e.reminderList) out.add(Due(trigger(e, day, m), e, day, m))
             }
         }
         return out
@@ -134,7 +137,7 @@ object Reminders {
                     .setContentIntent(open)
                     .setAutoCancel(true)
                     .build()
-                runCatching { nm.notify((e.id * 31 + d.day.toEpochDay()).toInt(), n) }
+                runCatching { nm.notify((e.id * 31 + d.day.toEpochDay() * 7 + d.minutes).toInt(), n) }
             }
         }
     }

@@ -58,7 +58,15 @@ data class EventEntity(
     val repeat: String = "NONE",
     /** minutes before the start; -1 = no reminder. All-day events are measured from 09:00 of the day. */
     val reminder: Int = 0,
+    /** Comma-separated minutes before the start; empty = no reminders. Replaces [reminder]. */
+    val reminders: String = "0",
 )
+
+/** All reminder offsets (minutes before the start) of an event, sorted. */
+val EventEntity.reminderList: List<Int>
+    get() = reminders.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it >= 0 }.distinct().sorted()
+
+fun List<Int>.toReminderString(): String = distinct().sorted().joinToString(",")
 
 val REPEATS = listOf("NONE", "DAILY", "WEEKLY", "GREG_MONTHLY", "GREG_YEARLY", "HIJRI_MONTHLY", "HIJRI_YEARLY")
 
@@ -75,6 +83,13 @@ fun Settings.repeatLabel(r: String) = when (r) {
 val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE events ADD COLUMN reminder INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE events ADD COLUMN reminders TEXT NOT NULL DEFAULT '0'")
+        db.execSQL("UPDATE events SET reminders = CASE WHEN reminder >= 0 THEN CAST(reminder AS TEXT) ELSE '' END")
     }
 }
 
@@ -99,7 +114,7 @@ interface EventDao {
     suspend fun clear()
 }
 
-@Database(entities = [EventEntity::class], version = 2, exportSchema = false)
+@Database(entities = [EventEntity::class], version = 3, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): EventDao
 
@@ -107,7 +122,7 @@ abstract class AppDb : RoomDatabase() {
         @Volatile private var inst: AppDb? = null
         fun get(ctx: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "calendar.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { inst = it }
         }
     }
@@ -251,7 +266,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     put("startDay", e.startDay); put("endDay", e.endDay)
                     put("startMin", e.startMin); put("endMin", e.endMin)
                     put("allDay", e.allDay); put("color", e.color); put("repeat", e.repeat)
-                    put("reminder", e.reminder)
+                    put("reminder", e.reminder); put("reminders", e.reminders)
                 })
             }
             val root = JSONObject().put("app", "HijriCalendar").put("schema", 1).put("events", arr)
@@ -274,6 +289,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     allDay = o.optBoolean("allDay", true), color = o.optInt("color", 5),
                     repeat = o.optString("repeat", "NONE"),
                     reminder = o.optInt("reminder", 0),
+                    reminders = if (o.has("reminders")) o.getString("reminders")
+                    else o.optInt("reminder", 0).let { if (it >= 0) it.toString() else "" },
                 )
             }
             dao.clear()

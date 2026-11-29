@@ -95,7 +95,9 @@ fun EventDetails(
                         }
                     }
                     if (e.repeat != "NONE") Field(s.t("Repeat", "التكرار")) { Text(s.repeatLabel(e.repeat)) }
-                    if (e.reminder >= 0) Field(s.t("Reminder", "التذكير")) { Text(s.reminderLabel(e.reminder, e.allDay)) }
+                    if (e.reminderList.isNotEmpty()) Field(s.t("Reminders", "التذكيرات")) {
+                        Column { e.reminderList.forEach { Text(s.reminderLabel(it, e.allDay)) } }
+                    }
                     if (e.location.isNotBlank()) Field(s.t("Location", "الموقع")) { Text(e.location) }
                     if (e.notes.isNotBlank()) Field(s.t("Notes", "ملاحظات")) { Text(e.notes) }
                 }

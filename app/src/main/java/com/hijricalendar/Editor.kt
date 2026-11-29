@@ -3,6 +3,14 @@
 package com.hijricalendar
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +76,8 @@ fun EventEditor(
     var endMin by remember(event) { mutableStateOf(event.endMin) }
     var color by remember(event) { mutableStateOf(event.color) }
     var repeat by remember(event) { mutableStateOf(event.repeat) }
-    var reminder by remember(event) { mutableStateOf(event.reminder) }
+    var reminders by remember(event) { mutableStateOf(event.reminderList) }
+    var pickReminders by remember { mutableStateOf(false) }
 
     fun duration() = (endDay - startDay) * 1440L + endMin - startMin
     fun setEnd(totalMinutes: Long) {
@@ -76,7 +85,14 @@ fun EventEditor(
         endMin = Math.floorMod(totalMinutes, 1440L).toInt()
     }
 
-    val reminderOptions = if (allDay) ALLDAY_REMINDERS else TIMED_REMINDERS
+
+    if (pickReminders) {
+        ReminderPicker(
+            s, allDay, reminders,
+            onDone = { reminders = it; pickReminders = false },
+            onCancel = { pickReminders = false },
+        )
+    }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -100,7 +116,7 @@ fun EventEditor(
                                     title = title.trim(), notes = notes, location = location, allDay = allDay,
                                     startDay = startDay, endDay = maxOf(endDay, startDay),
                                     startMin = startMin, endMin = endMin, color = color, repeat = repeat,
-                                    reminder = reminder,
+                                    reminders = reminders.toReminderString(),
                                 )
                             )
                         },
@@ -116,11 +132,7 @@ fun EventEditor(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(s.t("All day", "طوال اليوم"), Modifier.weight(1f))
-                    Switch(checked = allDay, onCheckedChange = {
-                        allDay = it
-                        val opts = if (it) ALLDAY_REMINDERS else TIMED_REMINDERS
-                        if (reminder !in opts) reminder = if (it) 0 else 10
-                    })
+                    Switch(checked = allDay, onCheckedChange = { allDay = it })
                 }
 
                 DateTimeField(
@@ -165,11 +177,28 @@ fun EventEditor(
                     )
                 }
 
-                Text(s.t("Reminder", "التذكير"), fontWeight = FontWeight.Bold)
+                Text(s.t("Reminders", "التذكيرات"), fontWeight = FontWeight.Bold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    reminderOptions.forEach { r ->
-                        FilterChip(selected = reminder == r, onClick = { reminder = r }, label = { Text(s.reminderLabel(r, allDay)) })
+                    reminders.forEach { r ->
+                        InputChip(
+                            selected = true,
+                            onClick = { reminders = reminders - r },
+                            label = { Text(s.reminderLabel(r, allDay)) },
+                            trailingIcon = { Icon(Icons.Filled.Close, contentDescription = s.t("Remove", "إزالة"), modifier = Modifier.size(18.dp)) },
+                        )
                     }
+                    AssistChip(
+                        onClick = { pickReminders = true },
+                        label = { Text(s.t("Add reminder", "إضافة تذكير")) },
+                        leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    )
+                }
+                if (reminders.isEmpty()) {
+                    Text(
+                        s.t("No reminders", "بدون تذكيرات"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 Text(s.t("Color", "اللون"), fontWeight = FontWeight.Bold)
@@ -296,4 +325,70 @@ private fun PickTimeDialog(s: Settings, minutes: Int, onPick: (Int) -> Unit, onD
             }
         }
     }
+}
+
+
+/** Lets the user tick any number of reminders, or add a custom one. */
+@Composable
+private fun ReminderPicker(
+    s: Settings,
+    allDay: Boolean,
+    current: List<Int>,
+    onDone: (List<Int>) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var chosen by remember { mutableStateOf(current.toSet()) }
+    var custom by remember { mutableStateOf("") }
+    var unit by remember { mutableStateOf(60) } // minutes per unit
+    val presets = (if (allDay) ALLDAY_REMINDERS else TIMED_REMINDERS)
+    val all = (presets + chosen).distinct().sorted()
+    val customMinutes = custom.toIntOrNull()?.takeIf { it in 1..525_600 / unit }?.times(unit)
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(s.t("Reminders", "التذكيرات")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    s.t("Tick as many as you want.", "اختر ما تشاء من التذكيرات."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                all.forEach { m ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { chosen = if (m in chosen) chosen - m else chosen + m }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = m in chosen, onCheckedChange = { chosen = if (it) chosen + m else chosen - m })
+                        Text(s.reminderLabel(m, allDay))
+                    }
+                }
+                Spacer(Modifier.size(8.dp))
+                Text(s.t("Custom", "مخصص"), fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = custom,
+                        onValueChange = { v -> custom = v.filter { it.isDigit() }.take(4) },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    TextButton(
+                        onClick = { customMinutes?.let { chosen = chosen + it; custom = "" } },
+                        enabled = customMinutes != null,
+                    ) { Text(s.t("Add", "إضافة")) }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(1 to s.t("minutes", "دقائق"), 60 to s.t("hours", "ساعات"), 1440 to s.t("days", "أيام"), 10080 to s.t("weeks", "أسابيع")).forEach { (u, l) ->
+                        FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(l) })
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(chosen.toList().sorted()) }) { Text(s.t("Done", "تم")) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(s.t("Cancel", "إلغاء")) } },
+    )
 }
