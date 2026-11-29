@@ -305,6 +305,7 @@ private fun RowScope.MonthCell(
 ) {
     val cs = MaterialTheme.colorScheme
     val occ = s.occasionOf(cell.hijri)
+    val specials = remember(s, cell.date) { s.specialsOn(cell.date, cell.hijri) }
     val isToday = cell.date == today
     val weekend = s.isWeekend(cell.date.dayOfWeek)
     val inRamadan = s.occasions && cell.hijri.month == 9
@@ -382,7 +383,23 @@ private fun RowScope.MonthCell(
             Text(occ.label(s), fontSize = 9.sp, color = cs.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(Modifier.fillMaxWidth().clipToBounds()) {
-            events.take(maxBars).forEach { e ->
+            val shownSpecials = specials.take(maxBars)
+            shownSpecials.forEach { sp ->
+                val col = if (sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary
+                Row(
+                    Modifier
+                        .padding(top = 2.dp)
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(col.copy(alpha = 0.16f)),
+                ) {
+                    Box(Modifier.width(2.5.dp).fillMaxHeight().background(col))
+                    Text(sp.label(s), fontSize = 9.sp, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.padding(horizontal = 3.dp))
+                }
+            }
+            val room = (maxBars - shownSpecials.size).coerceAtLeast(0)
+            events.take(room).forEach { e ->
                 val col = eventColor(e.color)
                 Row(
                     Modifier
@@ -403,9 +420,9 @@ private fun RowScope.MonthCell(
                     )
                 }
             }
-            if (events.size > maxBars) {
+            if (events.size > room) {
                 Text(
-                    "+" + s.num(events.size - maxBars) + " " + s.t("more", "أخرى"),
+                    "+" + s.num(events.size - room) + " " + s.t("more", "أخرى"),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = cs.onSurfaceVariant,
@@ -519,6 +536,9 @@ fun AgendaScreen(
                 }
                 occ?.let {
                     Text(it.label(s), color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp))
+                }
+                s.specialsOn(anchor, HijriEngine.toHijri(anchor)).forEach {
+                    Text(it.label(s), color = if (it.kind == SpecialKind.SCHOOL) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 4.dp))
                 }
             }
             if (dayEvents.isEmpty()) {

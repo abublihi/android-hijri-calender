@@ -24,7 +24,7 @@ data class Settings(
     val adjust: Int = 0,
     /** java.time DayOfWeek value of the first column: 6 = Saturday, 7 = Sunday, 1 = Monday */
     val weekStart: Int = 6,
-    /** 0 = Friday-Saturday, 1 = Saturday-Sunday */
+    /** 0 = Friday-Saturday, 1 = Saturday-Sunday, 2 = Friday only, 3 = Thursday-Friday */
     val weekend: Int = 0,
     val arabic: Boolean = true,
     /** 0 = system, 1 = light, 2 = dark */
@@ -40,6 +40,10 @@ data class Settings(
     val occasions: Boolean = true,
     val mawlid: Boolean = false,
     val whiteDays: Boolean = false,
+    /** index into COUNTRIES; 0 = no official holidays */
+    val country: Int = 1,
+    /** Saudi school calendar (only used when country = Saudi Arabia) */
+    val schoolCalendar: Boolean = false,
     /** 0 = year overview, 1 = month, 2 = agenda */
     val landing: Int = 1,
     /** small second-calendar month/year line under the title */
@@ -182,9 +186,12 @@ fun Settings.fullDate(d: LocalDate) = dowName(d.dayOfWeek) + "، " + primaryText
 
 fun Settings.timeText(min: Int) = "${pad2(min / 60)}:${pad2(min % 60)}"
 
-fun Settings.isWeekend(d: DayOfWeek) =
-    if (weekend == 0) d == DayOfWeek.FRIDAY || d == DayOfWeek.SATURDAY
-    else d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY
+fun Settings.isWeekend(d: DayOfWeek) = when (weekend) {
+    0 -> d == DayOfWeek.FRIDAY || d == DayOfWeek.SATURDAY
+    1 -> d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY
+    2 -> d == DayOfWeek.FRIDAY
+    else -> d == DayOfWeek.THURSDAY || d == DayOfWeek.FRIDAY
+}
 
 // ---------------------------------------------------------------- month / year models
 

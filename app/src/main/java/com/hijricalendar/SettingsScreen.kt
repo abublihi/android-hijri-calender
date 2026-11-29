@@ -257,7 +257,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             ) { vm.put(K.weekStart, intArrayOf(6, 7, 1)[it]) }
             PickRow(
                 Icons.Default.DateRange, s.t("Weekend", "عطلة نهاية الأسبوع"),
-                listOf(s.t("Fri–Sat", "الجمعة–السبت"), s.t("Sat–Sun", "السبت–الأحد")),
+                listOf(s.t("Fri–Sat", "الجمعة–السبت"), s.t("Sat–Sun", "السبت–الأحد"), s.t("Friday only", "الجمعة فقط"), s.t("Thu–Fri", "الخميس–الجمعة")),
                 s.weekend, s,
             ) { vm.put(K.weekend, it) }
             SwitchRow(Icons.Default.Info, s.t("Show secondary date", "إظهار التاريخ الثانوي"), s.t("The other calendar's day number", "رقم اليوم في التقويم الآخر"), s.showSecondary) { vm.put(K.showSecondary, it) }
@@ -273,6 +273,18 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 s.markers, s,
             ) { vm.put(K.markers, it) }
             SwitchRow(Icons.Default.Star, s.t("Islamic occasions", "المناسبات الإسلامية"), null, s.occasions) { vm.put(K.occasions, it) }
+            PickRow(
+                Icons.Default.Star, s.t("Official holidays of", "العطل الرسمية لدولة"),
+                COUNTRIES.map { s.t(it.second, it.first) },
+                s.country, s,
+            ) { vm.put(K.country, it) }
+            if (s.country == 1) {
+                SwitchRow(
+                    Icons.Default.DateRange, s.t("School calendar", "التقويم الدراسي"),
+                    s.t("Saudi school year 1448–1449. Dates may change by official announcement.", "العام الدراسي ١٤٤٨–١٤٤٩ في السعودية. قد تتغير المواعيد بإعلان رسمي."),
+                    s.schoolCalendar,
+                ) { vm.put(K.school, it) }
+            }
             SwitchRow(Icons.Default.Star, s.t("White days (13–15)", "الأيام البيض (١٣–١٥)"), null, s.whiteDays) { vm.put(K.whiteDays, it) }
         }
 

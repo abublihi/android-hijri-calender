@@ -195,6 +195,8 @@ object K {
     val occasions = booleanPreferencesKey("occasions")
     val mawlid = booleanPreferencesKey("mawlid")
     val whiteDays = booleanPreferencesKey("whiteDays")
+    val country = intPreferencesKey("country")
+    val school = booleanPreferencesKey("school")
     val landing = intPreferencesKey("landing")
     val markers = intPreferencesKey("markers")
     val titleSub = booleanPreferencesKey("titleSub")
@@ -214,7 +216,7 @@ private fun Preferences.toSettings(): Settings {
         method = enumOr(K.method, HijriMethod.UMM_AL_QURA),
         adjust = this[K.adjust] ?: 0,
         weekStart = this[K.weekStart] ?: if (ar) 6 else 7,
-        weekend = this[K.weekend] ?: if (ar) 0 else 1,
+        weekend = this[K.weekend] ?: 0,
         arabic = ar,
         theme = this[K.theme] ?: 0,
         amoled = this[K.amoled] ?: false,
@@ -226,6 +228,8 @@ private fun Preferences.toSettings(): Settings {
         occasions = this[K.occasions] ?: true,
         mawlid = false,
         whiteDays = this[K.whiteDays] ?: false,
+        country = this[K.country] ?: defaultCountry(),
+        schoolCalendar = this[K.school] ?: false,
         landing = this[K.landing] ?: 1,
         titleSub = this[K.titleSub] ?: true,
         defaultReminders = this[K.defaultReminders] ?: "10",
