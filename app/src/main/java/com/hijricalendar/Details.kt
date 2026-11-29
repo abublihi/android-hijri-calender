@@ -140,7 +140,7 @@ private fun Field(label: String, content: @Composable () -> Unit) {
     }
 }
 
-private val URL_RE = Regex("""(https?://|www\\.)[^\\s<>"']+""", RegexOption.IGNORE_CASE)
+private val URL_RE = Regex("""(https?://|www\.)[^\s<>"']+""", RegexOption.IGNORE_CASE)
 
 /** Text whose web links (meeting URLs, etc.) are tappable. */
 @Composable
