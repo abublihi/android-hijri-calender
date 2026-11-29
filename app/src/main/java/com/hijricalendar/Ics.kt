@@ -125,4 +125,62 @@ object Ics {
             allDay = allDay, repeat = repeat, reminders = reminders,
         )
     }
+
+    // ---------------------------------------------------------------- writing (sharing an event)
+
+    private fun esc(t: String) = t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\n").replace("\n", "\\n")
+
+    private fun fold(line: String): String {
+        if (line.length <= 70) return line
+        val sb = StringBuilder()
+        var i = 0
+        while (i < line.length) {
+            val n = if (i == 0) 70 else 69
+            sb.append(if (i == 0) "" else "\r\n ").append(line, i, minOf(line.length, i + n))
+            i += n
+        }
+        return sb.toString()
+    }
+
+    private fun utc(day: Long, min: Int): String {
+        val z = LocalDateTime.of(LocalDate.ofEpochDay(day), java.time.LocalTime.of(min / 60, min % 60))
+            .atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneOffset.UTC)
+        return "%04d%02d%02dT%02d%02d%02dZ".format(z.year, z.monthValue, z.dayOfMonth, z.hour, z.minute, 0)
+    }
+
+    private fun dateOnly(day: Long): String = LocalDate.ofEpochDay(day).let { "%04d%02d%02d".format(it.year, it.monthValue, it.dayOfMonth) }
+
+    /** An iCalendar file for one event, readable by Google Calendar, Outlook, Apple Calendar and this app. */
+    fun write(e: EventEntity): String {
+        val out = ArrayList<String>()
+        out += "BEGIN:VCALENDAR"; out += "VERSION:2.0"; out += "PRODID:-//Ahilla//Calendar//EN"; out += "CALSCALE:GREGORIAN"
+        out += "BEGIN:VEVENT"
+        out += "UID:ahilla-${e.id}-${e.startDay}-${e.startMin}@ahilla"
+        out += "DTSTAMP:" + utc(LocalDate.now().toEpochDay(), 0)
+        if (e.allDay) {
+            out += "DTSTART;VALUE=DATE:" + dateOnly(e.startDay)
+            out += "DTEND;VALUE=DATE:" + dateOnly(e.endDay + 1)
+        } else {
+            out += "DTSTART:" + utc(e.startDay, e.startMin)
+            out += "DTEND:" + utc(e.endDay, e.endMin)
+        }
+        out += "SUMMARY:" + esc(e.title)
+        if (e.location.isNotBlank()) out += "LOCATION:" + esc(e.location)
+        if (e.notes.isNotBlank()) out += "DESCRIPTION:" + esc(e.notes)
+        when (e.repeat) {
+            "DAILY" -> out += "RRULE:FREQ=DAILY"
+            "WEEKLY" -> out += "RRULE:FREQ=WEEKLY"
+            "GREG_MONTHLY" -> out += "RRULE:FREQ=MONTHLY"
+            "GREG_YEARLY" -> out += "RRULE:FREQ=YEARLY"
+        }
+        for (m in e.reminderList) {
+            // All-day reminders in this app are measured from 09:00 of the day, calendars measure from 00:00.
+            val before = if (e.allDay) m - 540 else m
+            out += "BEGIN:VALARM"; out += "ACTION:DISPLAY"; out += "DESCRIPTION:" + esc(e.title)
+            out += if (before >= 0) "TRIGGER:-PT${before}M" else "TRIGGER:PT${-before}M"
+            out += "END:VALARM"
+        }
+        out += "END:VEVENT"; out += "END:VCALENDAR"
+        return out.joinToString("\r\n") { fold(it) } + "\r\n"
+    }
 }

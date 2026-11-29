@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,6 +71,8 @@ fun EventDetails(
                 ) {
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = s.t("Close", "إغلاق")) }
                     Spacer(Modifier.weight(1f))
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    IconButton(onClick = { shareEvent(ctx, e) }) { Icon(Icons.Default.Share, contentDescription = s.t("Share", "مشاركة")) }
                     IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = s.t("Edit", "تعديل")) }
                     IconButton(onClick = { confirm = true }) {
                         Icon(Icons.Default.Delete, contentDescription = s.t("Delete", "حذف"), tint = cs.error)
@@ -162,4 +165,22 @@ internal fun LinkText(text: String) {
         }
     }
     Text(annotated)
+}
+
+/** Shares an event as an .ics file, so it opens in Google Calendar, Outlook, or this app on another phone. */
+internal fun shareEvent(ctx: android.content.Context, e: EventEntity) {
+    runCatching {
+        val dir = java.io.File(ctx.cacheDir, "shared").apply { mkdirs() }
+        val name = e.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().take(40).ifBlank { "event" }
+        val f = java.io.File(dir, "$name.ics")
+        f.writeText(Ics.write(e))
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/calendar"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            putExtra(android.content.Intent.EXTRA_SUBJECT, e.title)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 }
