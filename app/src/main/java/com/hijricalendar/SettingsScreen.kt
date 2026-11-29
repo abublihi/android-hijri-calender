@@ -380,10 +380,10 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
         Group {
             if (file == null) {
                 Row56(Icons.Default.Add, s.t("Create a backup file", "إنشاء ملف نسخ احتياطي"), s.t("Choose Google Drive or any folder; it updates itself", "اختر Google Drive أو أي مجلد، ويتحدث تلقائيًا"), onClick = { creator.launch("ahilla-backup.json") }) {
-                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
                 }
                 Row56(Icons.Default.Refresh, s.t("Use an existing file", "استخدام ملف موجود"), s.t("Pick the file another phone already uses", "اختر الملف الذي يستخدمه هاتف آخر"), onClick = { linker.launch(arrayOf("application/json", "text/*", "*/*")) }) {
-                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
                 }
             } else {
                 val last = file!!.second
@@ -404,10 +404,10 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 Row56(Icons.Default.Close, s.t("Stop using this file", "إيقاف استخدام هذا الملف"), null, onClick = { vm.unlinkFile() }) {}
             }
             Row56(Icons.Default.Refresh, s.t("Run the setup guide again", "إعادة معالج البداية"), null, onClick = { vm.put(K.onboarded, false) }) {
-                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
             Row56(Icons.Default.Info, s.t("How backup and sync work", "كيف يعمل النسخ والمزامنة"), null, onClick = { guide = true }) {
-                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
         }
         if (guide) SyncGuide(s) { guide = false }
@@ -415,13 +415,13 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
         Section(s.t("Data", "البيانات"))
         Group {
             Row56(Icons.Default.Share, s.t("Save a copy to a file", "حفظ نسخة في ملف"), s.t("One-time JSON copy, you choose where", "نسخة JSON لمرة واحدة، تختار مكانها"), onClick = { exporter.launch("hijri-calendar-backup.json") }) {
-                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
             Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = { importer.launch(arrayOf("application/json", "text/*", "*/*")) }) {
-                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
             Row56(Icons.Default.Add, s.t("Import calendar events (.ics)", "استيراد أحداث تقويم (.ics)"), s.t("Events someone shared with you", "أحداث شاركها معك أحد"), onClick = { icsPicker.launch(arrayOf("text/calendar", "application/ics", "text/*", "*/*")) }) {
-                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
         }
         Text(
