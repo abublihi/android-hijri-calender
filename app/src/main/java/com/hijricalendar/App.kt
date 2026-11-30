@@ -21,6 +21,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
@@ -332,9 +339,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 title = {
-                    Crossfade(targetState = titleBlock, animationSpec = tween(220), label = "title") { t ->
-                        TitleBlock(t.first, t.second)
-                    }
+                    AnimatedContent(
+                        targetState = titleBlock,
+                        transitionSpec = { fadeIn(tween(160, delayMillis = 100)) togetherWith fadeOut(tween(90)) },
+                        label = "title",
+                    ) { t -> TitleBlock(t.first, t.second) }
                 },
                 navigationIcon = {
                     if (view == AppView.DAY || view == AppView.SETTINGS) {
@@ -355,7 +364,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                     if (view != AppView.SETTINGS) {
                         val todayLabel = s.t("Today", "اليوم")
                         val todayNum = if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth
-                        OutlinedButton(
+                        TodayButton(
+                            s.num(todayNum), todayLabel,
                             onClick = {
                                 showSel = true
                                 jumpTick++
@@ -363,10 +373,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 // From the year overview, Today opens the month of today.
                                 if (view == AppView.YEAR) view = AppView.MONTH
                             },
-                            modifier = Modifier.semantics { contentDescription = todayLabel },
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        ) { Text(s.num(todayNum), fontWeight = FontWeight.Bold) }
+                        )
                     }
                     if (view != AppView.SETTINGS && view != AppView.DAY) {
                         IconButton(onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
@@ -377,7 +384,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             )
         },
         bottomBar = {
-            if (view != AppView.DAY && view != AppView.SETTINGS) {
+            AnimatedVisibility(
+                visible = view != AppView.DAY && view != AppView.SETTINGS,
+                enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+                exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
+            ) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = view == AppView.MONTH,
@@ -401,8 +412,17 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             }
         },
         floatingActionButton = {
-            if (view != AppView.SETTINGS && view != AppView.YEAR) {
-                FloatingActionButton(onClick = { editing = newEvent(anchor) }) {
+            AnimatedVisibility(
+                visible = view != AppView.SETTINGS && view != AppView.YEAR,
+                enter = scaleIn(tween(220)) + fadeIn(tween(200)),
+                exit = scaleOut(tween(160)) + fadeOut(tween(120)),
+            ) {
+                FloatingActionButton(
+                    onClick = { editing = newEvent(anchor) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(6.dp, 6.dp, 8.dp, 8.dp),
+                ) {
                     Icon(Icons.Default.Add, contentDescription = s.t("New event", "حدث جديد"))
                 }
             }
@@ -429,6 +449,18 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                             targetContentEnter = slideInHorizontally(tween(300)) { it * dir } + fadeIn(tween(300)),
                             initialContentExit = slideOutHorizontally(tween(300)) { -it * dir } + fadeOut(tween(200)),
                         )
+                    } else if (from.view == AppView.SETTINGS || to.view == AppView.SETTINGS) {
+                        // Settings slides over the calendar like a page; the calendar stays still underneath.
+                        val opening = to.view == AppView.SETTINGS
+                        val dir = (if (opening) 1 else -1) * (if (rtl) -1 else 1)
+                        ContentTransform(
+                            targetContentEnter = if (opening) slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it * dir }
+                            else fadeIn(tween(300)),
+                            initialContentExit = if (opening) fadeOut(tween(300, delayMillis = 100))
+                            else slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it * dir },
+                            targetContentZIndex = if (opening) 1f else 0f,
+                            sizeTransform = null,
+                        )
                     } else if (depth(to.view) > depth(from.view)) {
                         // Going deeper (year > month > day): zoom in.
                         (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith
@@ -446,6 +478,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 val events = eventsH.value
                 val anchor = anchorH.value
                 val a = LocalDate.ofEpochDay(sc.anchorDay)
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 when (sc.view) {
                     AppView.YEAR -> YearScreen(
                         s, today, today, events,
@@ -486,6 +519,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         }
                     }
                     AppView.SETTINGS -> SettingsScreen(vm, s)
+                }
                 }
             }
         }
@@ -607,5 +641,27 @@ private fun YearIcon() {
                 cornerRadius = CornerRadius(cell * 0.25f),
             )
         }
+    }
+}
+
+/** Today shortcut: a little calendar page showing today's number. */
+@Composable
+private fun TodayButton(number: String, description: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .padding(horizontal = 6.dp)
+            .size(40.dp)
+            .semantics { contentDescription = description }
+            .clip(RoundedCornerShape(10.dp))
+            .border(2.dp, cs.primary, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Box(Modifier.fillMaxWidth().height(10.dp).background(cs.primary))
+        Text(
+            number,
+            modifier = Modifier.align(Alignment.Center).padding(top = 8.dp),
+            color = cs.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+        )
     }
 }
