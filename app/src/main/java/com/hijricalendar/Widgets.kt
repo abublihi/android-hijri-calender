@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.luminance
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
@@ -106,7 +107,7 @@ private class WPal(val card: Color, val tx: Color, val tx2: Color, val accent: C
 private fun palette(ctx: Context, c: WCfg): WPal {
     val custom = c.bg != 0
     val dark = when {
-        custom -> androidx.compose.ui.graphics.luminance(Color(c.bg)) < 0.45f
+        custom -> Color(c.bg).luminance() < 0.45f
         c.theme == 1 -> false
         c.theme == 2 -> true
         else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
