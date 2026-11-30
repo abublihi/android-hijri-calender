@@ -7,7 +7,7 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:previewLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/preview_month"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:description="@string/w_month"
     android:configure="com.hijricalendar.WidgetConfigActivity" />

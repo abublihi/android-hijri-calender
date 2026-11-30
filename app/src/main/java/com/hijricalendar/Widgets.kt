@@ -182,6 +182,7 @@ private fun PlusButton(ctx: Context, p: WPal, size: Int = 40) {
 }
 
 private abstract class BaseWidget : GlanceAppWidget() {
+    open val pad: Int = 16
     @Composable abstract fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -189,22 +190,23 @@ private abstract class BaseWidget : GlanceAppWidget() {
         val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val c = WidgetCfg.load(context, wid)
         val p = palette(context, c)
-        provideContent { Card(context, c, p) { Body(context, snap, c, p) } }
+        provideContent { Card(context, c, p, pad) { Body(context, snap, c, p) } }
     }
 }
 
 // ================================================================ the five widgets
 
 private class StripWidget : BaseWidget() {
+    override val pad = 8
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
-                if (c.greg) s.secondaryText(snap.today)?.let { Text(s.dowName(snap.today.dayOfWeek) + " · " + it, style = txt(c, 12f, p.tx2), maxLines = 1) }
-                Text(s.primaryText(snap.today), style = txt(c, 19f, p.tx, bold = true), maxLines = 1)
+                if (c.greg) s.secondaryText(snap.today)?.let { Text(s.dowName(snap.today.dayOfWeek) + " · " + it, style = txt(c, 11f, p.tx2), maxLines = 1) }
+                Text(s.primaryText(snap.today), style = txt(c, 16f, p.tx, bold = true), maxLines = 1)
             }
-            PlusButton(ctx, p)
+            PlusButton(ctx, p, 36)
         }
     }
 }
