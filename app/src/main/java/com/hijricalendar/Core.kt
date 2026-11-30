@@ -192,7 +192,7 @@ fun Settings.timeText(min: Int): String {
     if (hour24) return "${pad2(h)}:${pad2(m)}"
     val h12 = if (h % 12 == 0) 12 else h % 12
     val suffix = if (h < 12) t("AM", "ص") else t("PM", "م")
-    return "$h12:${pad2(m)} $suffix"
+    return "${num(h12)}:${pad2(m)} $suffix"
 }
 
 fun Settings.isWeekend(d: DayOfWeek) = when (weekend) {

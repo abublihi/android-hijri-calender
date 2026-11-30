@@ -27,6 +27,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -197,33 +198,36 @@ private abstract class BaseWidget : GlanceAppWidget() {
 // ================================================================ the five widgets
 
 private class StripWidget : BaseWidget() {
-    override val pad = 8
+    override val pad = 6
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
-                if (c.greg) s.secondaryText(snap.today)?.let { Text(s.dowName(snap.today.dayOfWeek) + " · " + it, style = txt(c, 11f, p.tx2), maxLines = 1) }
-                Text(s.primaryText(snap.today), style = txt(c, 16f, p.tx, bold = true), maxLines = 1)
+                if (c.greg) s.secondaryText(snap.today)?.let { Text(s.dowName(snap.today.dayOfWeek) + " · " + it, style = txt(c, 13f, p.tx2), maxLines = 1) }
+                Text(s.primaryText(snap.today), style = txt(c, 21f, p.tx, bold = true), maxLines = 1)
             }
-            PlusButton(ctx, p, 36)
+            PlusButton(ctx, p, 44)
         }
     }
 }
 
 private class TodayWidget : BaseWidget() {
+    override val pad = 12
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
         val today = snap.today
         val special = snap.itemsOf(today, c.copy(events = false)).firstOrNull()
+        val count = if (c.events) snap.byDay[today].orEmpty().size else 0
         Column(GlanceModifier.fillMaxSize()) {
-            Text(s.t("Today", "اليوم"), style = txt(c, 12f, p.tx2, bold = true))
-            Text(snap.dayNumber(today), style = txt(c, 60f, p.accent, bold = true))
-            Spacer(GlanceModifier.defaultWeight())
-            Text(snap.monthLabel(c, today), style = txt(c, if (c.label == 1) 26f else 15f, p.tx, bold = true), maxLines = 1)
+            Text(s.dowName(today.dayOfWeek), style = txt(c, 13f, p.tx2, bold = true), maxLines = 1)
+            Text(snap.dayNumber(today), style = txt(c, 44f, p.accent, bold = true), maxLines = 1)
+            Text(snap.monthLabel(c, today), style = txt(c, if (c.label == 1) 22f else 14f, p.tx, bold = true), maxLines = 1)
             if (special != null) Text(special.title, style = txt(c, 12f, p.accent, bold = true), maxLines = 1)
             else if (c.greg) s.secondaryText(today)?.let { Text(it, style = txt(c, 12f, p.tx2), maxLines = 1) }
+            Spacer(GlanceModifier.defaultWeight())
+            if (count > 0) Text(s.t("$count events today", "${s.num(count)} أحداث اليوم"), style = txt(c, 11f, p.tx2), maxLines = 1)
         }
     }
 }
@@ -236,12 +240,13 @@ private class NextWidget : BaseWidget() {
         val nowMin = now.hour * 60 + now.minute
         var found: EventEntity? = null
         var more = 0
+        var foundDay = snap.today
         for (i in 0..40) {
             val d = snap.today.plusDays(i.toLong())
             val list = snap.byDay[d].orEmpty()
                 .filter { i > 0 || it.allDay || it.endMin >= nowMin }
                 .sortedWith(compareBy({ !it.allDay }, { it.startMin }))
-            if (list.isNotEmpty()) { found = list.first(); more = list.size - 1; break }
+            if (list.isNotEmpty()) { found = list.first(); more = list.size - 1; foundDay = d; break }
         }
         Column(GlanceModifier.fillMaxSize()) {
             Text(s.t("Next event", "الحدث القادم"), style = txt(c, 12f, p.tx2, bold = true))
@@ -257,6 +262,7 @@ private class NextWidget : BaseWidget() {
                         Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, style = txt(c, 16f, p.tx, bold = true), maxLines = 2)
                         val time = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin)
                         Text(time, style = txt(c, 12f, p.tx2), maxLines = 1)
+                        if (foundDay != snap.today) Text(s.dowName(foundDay.dayOfWeek) + " · " + s.primaryText(foundDay), style = txt(c, 11f, p.accent, bold = true), maxLines = 1)
                     }
                 }
                 Spacer(GlanceModifier.defaultWeight())
@@ -271,11 +277,11 @@ private class AgendaWidget : BaseWidget() {
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
         val rows = ArrayList<Pair<String?, Item?>>()   // (day header, item)
-        for (i in 0..2) {
+        for (i in 0..14) {
             val d = snap.today.plusDays(i.toLong())
             val items = snap.itemsOf(d, c)
             if (items.isEmpty() && i > 0) continue
-            if (i > 0) rows += (if (i == 1) s.t("Tomorrow", "غدًا") else s.dowName(d.dayOfWeek)) to null
+            if (i > 0) rows += (if (i == 1) s.t("Tomorrow", "غدًا") else s.dowName(d.dayOfWeek) + " " + snap.dayNumber(d)) to null
             items.forEach { rows += null to it }
             if (rows.size >= 6) break
         }
@@ -335,7 +341,7 @@ private class MonthWidget : BaseWidget() {
                 Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                     for (col in 0..6) {
                         val cell = cells.getOrNull(r * 7 + col - off)
-                        Box(GlanceModifier.defaultWeight().fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(GlanceModifier.defaultWeight().fillMaxHeight(), contentAlignment = Alignment.Center) {
                             if (cell != null) {
                                 val isToday = cell.date == today
                                 val holiday = c.holidays && s.specialsOn(cell.date, cell.hijri).any { it.kind == SpecialKind.HOLIDAY }

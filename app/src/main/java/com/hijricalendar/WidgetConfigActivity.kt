@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
 /** Shown when a widget is added: lets the user choose how that widget looks. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 class WidgetConfigActivity : ComponentActivity() {
     private var wid = AppWidgetManager.INVALID_APPWIDGET_ID
 
@@ -52,9 +53,9 @@ class WidgetConfigActivity : ComponentActivity() {
                                 PickRow(null, s.t("Theme", "المظهر"), listOf(s.t("System", "النظام"), s.t("Light", "فاتح"), s.t("Dark", "داكن")), c.theme, s) { c = c.copy(theme = it) }
                                 PickRow(null, s.t("Text size", "حجم الخط"), listOf(s.t("Small", "صغير"), s.t("Normal", "عادي"), s.t("Large", "كبير")), c.textSize, s) { c = c.copy(textSize = it) }
                             }
-                            Text(s.t("Accent color", "اللون"), Modifier.padding(horizontal = 20.dp))
-                            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ACCENTS.forEach { col ->
+                            Text(s.t("Accent and + button color", "لون التمييز وزر +"), Modifier.padding(horizontal = 20.dp))
+                            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                (ACCENTS + listOf(Color(0xFF2E7D32), Color(0xFFC62828), Color(0xFF00838F), Color(0xFFF9A825), Color(0xFF455A64))).forEach { col ->
                                     val sel = c.accent == col.toArgb()
                                     Box(
                                         Modifier.size(40.dp).clip(CircleShape).background(col)
