@@ -48,6 +48,8 @@ data class Settings(
     val landing: Int = 1,
     /** small second-calendar month/year line under the title */
     val titleSub: Boolean = true,
+    /** false = 12-hour with AM/PM (ص/م) */
+    val hour24: Boolean = false,
     /** Reminders added to every new event (minutes before, comma-separated). */
     val defaultReminders: String = "10",
     /** 0 = dots, 1 = heat map, 2 = none */
@@ -184,7 +186,14 @@ fun Settings.secondaryText(d: LocalDate): String? = when (mode) {
 
 fun Settings.fullDate(d: LocalDate) = dowName(d.dayOfWeek) + "، " + primaryText(d)
 
-fun Settings.timeText(min: Int) = "${pad2(min / 60)}:${pad2(min % 60)}"
+fun Settings.timeText(min: Int): String {
+    val h = min / 60
+    val m = min % 60
+    if (hour24) return "${pad2(h)}:${pad2(m)}"
+    val h12 = if (h % 12 == 0) 12 else h % 12
+    val suffix = if (h < 12) t("AM", "ص") else t("PM", "م")
+    return "$h12:${pad2(m)} $suffix"
+}
 
 fun Settings.isWeekend(d: DayOfWeek) = when (weekend) {
     0 -> d == DayOfWeek.FRIDAY || d == DayOfWeek.SATURDAY

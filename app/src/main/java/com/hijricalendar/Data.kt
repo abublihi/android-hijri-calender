@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -201,6 +202,7 @@ object K {
     val landing = intPreferencesKey("landing")
     val markers = intPreferencesKey("markers")
     val titleSub = booleanPreferencesKey("titleSub")
+    val hour24 = booleanPreferencesKey("hour24")
     val defaultReminders = stringPreferencesKey("defaultReminders")
     val syncUri = stringPreferencesKey("syncUri")
     val syncName = stringPreferencesKey("syncName")
@@ -233,6 +235,7 @@ private fun Preferences.toSettings(): Settings {
         schoolCalendar = this[K.school] ?: false,
         landing = this[K.landing] ?: 1,
         titleSub = this[K.titleSub] ?: true,
+        hour24 = this[K.hour24] ?: false,
         defaultReminders = this[K.defaultReminders] ?: "10",
         markers = this[K.markers] ?: 0,
     )
@@ -402,12 +405,24 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** True when a change has not been written to the linked file yet. */
+    private var dirty = false
+
+    /** True when the last write to the linked file failed. */
+    val syncFailed = MutableStateFlow(false)
+
     @OptIn(FlowPreview::class)
     private val autoWrite = viewModelScope.launch {
-        dao.all().drop(1).debounce(3000).collect {
-            if (!remoteNewer.value && linkedUri() != null) writeLinked()
-        }
+        dao.all().drop(1).onEach { dirty = true }.debounce(1000).collect { saveIfDirty() }
     }
+
+    private suspend fun saveIfDirty() {
+        if (!dirty || remoteNewer.value || linkedUri() == null) return
+        if (writeLinked()) { dirty = false; syncFailed.value = false } else syncFailed.value = true
+    }
+
+    /** Called when the app goes to the background, so nothing waits for the timer. */
+    fun flushSync() { viewModelScope.launch { saveIfDirty() } }
 
     // ------------------------------------------------------------ importing shared .ics events
 

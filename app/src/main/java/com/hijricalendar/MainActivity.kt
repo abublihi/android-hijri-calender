@@ -29,6 +29,11 @@ class MainActivity : ComponentActivity() {
         handleShared(intent)
     }
 
+    override fun onStop() {
+        super.onStop()
+        ViewModelProvider(this)[AppViewModel::class.java].flushSync()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShared(intent)

@@ -261,6 +261,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 listOf(s.t("Fri–Sat", "الجمعة–السبت"), s.t("Sat–Sun", "السبت–الأحد"), s.t("Friday only", "الجمعة فقط"), s.t("Thu–Fri", "الخميس–الجمعة")),
                 s.weekend, s,
             ) { vm.put(K.weekend, it) }
+            SwitchRow(Icons.Default.DateRange, s.t("24-hour time", "نظام ٢٤ ساعة"), s.t("Off: 9:00 AM style", "عند الإيقاف: ٩:٠٠ ص"), s.hour24) { vm.put(K.hour24, it) }
             SwitchRow(Icons.Default.Info, s.t("Show secondary date", "إظهار التاريخ الثانوي"), s.t("The other calendar's day number", "رقم اليوم في التقويم الآخر"), s.showSecondary) { vm.put(K.showSecondary, it) }
             SwitchRow(Icons.Default.List, s.t("Show other calendar under the title", "إظهار التقويم الآخر تحت العنوان"), s.t("Small, beneath the month", "صغير تحت اسم الشهر"), s.titleSub) { vm.put(K.titleSub, it) }
             PickRow(
@@ -377,6 +378,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
 
         Section(s.t("Backup & sync", "النسخ الاحتياطي والمزامنة"))
         val file by vm.syncFile.collectAsState()
+        val failed by vm.syncFailed.collectAsState()
         var guide by remember { mutableStateOf(false) }
         Group {
             if (file == null) {
@@ -389,7 +391,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             } else {
                 val last = file!!.second
                 val lastText = if (last > 0) java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(last)) else "—"
-                Row56(Icons.Default.Share, file!!.first, s.t("Updates by itself · last saved $lastText", "يتحدث تلقائيًا · آخر حفظ $lastText"), onClick = null) {}
+                Row56(Icons.Default.Share, file!!.first, if (failed) s.t("Could not save to the file. Open the app again to retry.", "تعذّر الحفظ في الملف. افتح التطبيق مجددًا لإعادة المحاولة.") else s.t("Updates by itself · last saved $lastText", "يتحدث تلقائيًا · آخر حفظ $lastText"), onClick = null) {}
                 Row56(Icons.Default.Refresh, s.t("Back up now", "نسخ احتياطي الآن"), null, onClick = {
                     scope.launch {
                         val ok = vm.writeLinked()
