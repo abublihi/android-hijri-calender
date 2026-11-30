@@ -290,7 +290,14 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val today = LocalDate.now()
     val newReq by vm.newEventRequest.collectAsState()
 
-    fun newEvent(day: LocalDate) = EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay(), allDay = false, reminders = s.defaultReminders)
+    fun newEvent(day: LocalDate): EventEntity {
+        // Starts at the next half hour from now, lasts one hour, and never runs past midnight.
+        val n = java.time.LocalTime.now()
+        val start = ((n.hour * 60 + n.minute) / 30 + 1) * 30
+        val st = start.coerceAtMost(23 * 60)
+        val en = (st + 60).coerceAtMost(23 * 60 + 59)
+        return EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay(), startMin = st, endMin = en, allDay = false, reminders = s.defaultReminders)
+    }
     LaunchedEffect(newReq) { if (newReq > 0) editing = newEvent(LocalDate.now()) }
     fun openDay(d: LocalDate) {
         showSel = true
