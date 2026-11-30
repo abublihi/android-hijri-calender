@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +57,10 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
         if (uri != null) vm.linkFile(uri, writeNow = true)
     }
     val file by vm.syncFile.collectAsState()
+    var restored by remember { mutableStateOf<Int?>(null) }
+    val restorer = rememberLauncherForActivityResult(PersistableOpenDocument()) { uri ->
+        if (uri != null) vm.linkAndRestore(uri) { restored = it }
+    }
 
     fun finish() {
         vm.put(K.onboarded, true)
@@ -89,6 +94,19 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                             listOf(s.t("Hijri (Gregorian small)", "هجري (الميلادي صغير)"), s.t("Hijri only", "هجري فقط"), s.t("Gregorian (Hijri small)", "ميلادي (الهجري صغير)")),
                             CalMode.entries.indexOf(s.mode), s,
                         ) { vm.put(K.mode, CalMode.entries[it].name) }
+                    }
+                    Group {
+                        Row56(
+                            Icons.Default.Refresh, s.t("I already have a backup", "لدي نسخة احتياطية"),
+                            s.t("Restore my events from a file", "استرجاع أحداثي من ملف"),
+                            onClick = { restorer.launch(arrayOf("*/*")) },
+                        ) {}
+                    }
+                    restored?.let { n ->
+                        Hint(
+                            if (n >= 0) s.t("Restored $n events. Linked for automatic backup.", "تم استرجاع ${s.num(n)} حدث، والملف مربوط للنسخ التلقائي.")
+                            else s.t("Could not read that file. Pick a backup made by this app.", "تعذّرت قراءة الملف. اختر نسخة احتياطية من هذا التطبيق.")
+                        )
                     }
                 }
                 1 -> {
@@ -143,7 +161,12 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                     Group {
                         if (file == null) {
                             Row56(
-                                Icons.Default.Add, s.t("Create a backup file", "إنشاء ملف نسخ احتياطي"),
+                                Icons.Default.Refresh, s.t("Use an existing backup", "استخدام نسخة موجودة"),
+                                s.t("Pick the file you saved before and restore it", "اختر الملف الذي حفظته سابقًا وسنسترجع منه"),
+                                onClick = { restorer.launch(arrayOf("*/*")) },
+                            ) {}
+                            Row56(
+                                Icons.Default.Add, s.t("Create a new backup file", "إنشاء ملف نسخ جديد"),
                                 s.t("Pick Google Drive or any folder; it updates itself", "اختر Google Drive أو أي مجلد، ويتحدث تلقائيًا"),
                                 onClick = { creator.launch("ahilla-backup.json") },
                             ) {}

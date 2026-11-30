@@ -437,7 +437,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
 }
 
 /** Like OpenDocument, but asks for a permission that lasts, so the app can keep writing to the file. */
-private class PersistableOpenDocument : ActivityResultContracts.OpenDocument() {
+internal class PersistableOpenDocument : ActivityResultContracts.OpenDocument() {
     override fun createIntent(context: android.content.Context, input: Array<String>) =
         super.createIntent(context, input).addFlags(
             android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or

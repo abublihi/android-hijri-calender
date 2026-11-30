@@ -362,6 +362,19 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Links an existing backup file and loads its events right away (used by the first-run wizard). */
+    fun linkAndRestore(uri: Uri, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                app.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            app.ds.edit { it[K.syncUri] = uri.toString(); it[K.syncName] = displayName(uri) }
+            onDone(loadLinked())
+        }
+    }
+
     fun unlinkFile() {
         viewModelScope.launch {
             linkedUri()?.let { u -> runCatching {
