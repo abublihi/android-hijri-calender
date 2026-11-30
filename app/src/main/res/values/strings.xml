@@ -6,4 +6,18 @@
     <string name="w_next">Next event</string>
     <string name="w_agenda">Agenda</string>
     <string name="w_month">Month</string>
+    <string name="pv_strip_1">Monday · 30 Nov 2026</string>
+    <string name="pv_strip_2">20 Jumada II (6) 1448</string>
+    <string name="pv_today_1">Monday</string>
+    <string name="pv_today_2">20</string>
+    <string name="pv_today_3">Jumada II</string>
+    <string name="pv_next_1">Next event</string>
+    <string name="pv_next_2">Team meeting</string>
+    <string name="pv_next_3">&#8234;10:00 – 11:00&#8236;</string>
+    <string name="pv_agenda_1">Today · Monday 20</string>
+    <string name="pv_agenda_2">Team meeting</string>
+    <string name="pv_agenda_3">Lunch · 1:00 PM</string>
+    <string name="pv_month_1">Jumada II 1448</string>
+    <string name="pv_month_2">1   2   3   4   5   6   7</string>
+    <string name="pv_month_3">8   9   10   11   12   13   14</string>
 </resources>

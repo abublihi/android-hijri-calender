@@ -58,6 +58,8 @@ data class WCfg(
     val accent: Int = 0xFF0E7C66.toInt(),
     val opacity: Int = 90,         // background, percent
     val textSize: Int = 1,         // 0 small, 1 normal, 2 large
+    val bg: Int = 0,               // 0 = automatic, otherwise a custom background color
+    val action: Int = -1,          // corner button: -1 default of the widget, 0 none, 1 new event, 2 open app
 )
 
 object WidgetCfg {
@@ -75,6 +77,8 @@ object WidgetCfg {
             accent = sp.getInt("$id.accent", d.accent),
             opacity = sp.getInt("$id.opacity", d.opacity),
             textSize = sp.getInt("$id.textSize", d.textSize),
+            bg = sp.getInt("$id.bg", d.bg),
+            action = sp.getInt("$id.action", d.action),
         )
     }
 
@@ -84,6 +88,7 @@ object WidgetCfg {
             .putBoolean("$id.holidays", c.holidays).putBoolean("$id.events", c.events)
             .putInt("$id.theme", c.theme).putInt("$id.accent", c.accent)
             .putInt("$id.opacity", c.opacity).putInt("$id.textSize", c.textSize)
+            .putInt("$id.bg", c.bg).putInt("$id.action", c.action)
             .apply()
     }
 
@@ -99,16 +104,19 @@ object WidgetCfg {
 private class WPal(val card: Color, val tx: Color, val tx2: Color, val accent: Color, val onAccent: Color, val red: Color)
 
 private fun palette(ctx: Context, c: WCfg): WPal {
-    val dark = when (c.theme) {
-        1 -> false
-        2 -> true
+    val custom = c.bg != 0
+    val dark = when {
+        custom -> androidx.compose.ui.graphics.luminance(Color(c.bg)) < 0.45f
+        c.theme == 1 -> false
+        c.theme == 2 -> true
         else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
     val accent = Color(c.accent)
     // On a dark card, lighten the accent so it stays readable.
     val acc = if (dark) androidx.compose.ui.graphics.lerp(accent, Color.White, 0.35f) else accent
-    return if (dark) WPal(Color(0xFF1B2622), Color(0xFFE4EAE6), Color(0xFFA9B5AF), acc, Color(0xFF08201A), Color(0xFFF2897E))
-    else WPal(Color(0xFFF6F8F5), Color(0xFF1B1F1D), Color(0xFF4A524E), acc, Color.White, Color(0xFFC0392B))
+    val card = if (custom) Color(c.bg) else if (dark) Color(0xFF1B2622) else Color(0xFFF6F8F5)
+    return if (dark) WPal(card, Color(0xFFE4EAE6), Color(0xFFB4BFB9), acc, Color(0xFF08201A), Color(0xFFF2897E))
+    else WPal(card, Color(0xFF1B1F1D), Color(0xFF4A524E), acc, Color.White, Color(0xFFC0392B))
 }
 
 private class WSnap(val s: Settings, val today: LocalDate, val all: List<EventEntity>, val byDay: Map<LocalDate, List<EventEntity>>)
@@ -126,6 +134,17 @@ private fun WSnap.monthLabel(c: WCfg, d: LocalDate, withYear: Boolean = false): 
     val (n, name) = if (s.hijriPrimary) HijriEngine.toHijri(d).let { it.month to s.hijriMonthName(it.month) } else d.monthValue to s.gregMonthName(d.monthValue)
     val year = if (withYear) " " + s.num(if (s.hijriPrimary) HijriEngine.toHijri(d).year else d.year) else ""
     return when (c.label) { 0 -> "${s.num(n)} · $name"; 1 -> s.num(n); else -> name } + year
+}
+
+private fun WSnap.dateLine(c: WCfg, d: LocalDate, hijri: Boolean): String {
+    val dd: Int; val mm: Int; val yy: Int; val name: String
+    if (hijri) { val h = HijriEngine.toHijri(d); dd = h.day; mm = h.month; yy = h.year; name = s.hijriMonthName(h.month) }
+    else { dd = d.dayOfMonth; mm = d.monthValue; yy = d.year; name = s.gregMonthName(d.monthValue) }
+    return when (c.label) {
+        0 -> "${s.num(dd)} $name (${s.num(mm)}) ${s.num(yy)}"
+        1 -> "${s.num(dd)}/${s.num(mm)}/${s.num(yy)}"
+        else -> "${s.num(dd)} $name ${s.num(yy)}"
+    }
 }
 
 private fun WSnap.dayNumber(d: LocalDate) = s.num(if (s.hijriPrimary) HijriEngine.toHijri(d).day else d.dayOfMonth)
@@ -163,27 +182,34 @@ private fun txt(c: WCfg, size: Float, color: Color, bold: Boolean = false, align
     TextStyle(color = ColorProvider(color), fontSize = fs(c, size), fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align)
 
 @Composable
-private fun Card(ctx: Context, c: WCfg, p: WPal, pad: Int = 16, content: @Composable () -> Unit) {
+private fun Card(ctx: Context, c: WCfg, p: WPal, padH: Int, padV: Int, content: @Composable () -> Unit) {
     Box(
         GlanceModifier.fillMaxSize()
             .background(ColorProvider(p.card.copy(alpha = c.opacity / 100f)))
             .cornerRadius(28.dp)
-            .padding(pad.dp)
+            .padding(horizontal = padH.dp, vertical = padV.dp)
             .clickable(actionStartActivity(Intent(ctx, MainActivity::class.java).setAction(OPEN_APP))),
     ) { content() }
 }
 
+/** The small button in a corner: adds an event, opens the app, or is hidden, as chosen for the widget. */
 @Composable
-private fun PlusButton(ctx: Context, p: WPal, size: Int = 40) {
+private fun ActionButton(ctx: Context, c: WCfg, p: WPal, default: Int, size: Int = 40) {
+    val a = if (c.action < 0) default else c.action
+    if (a == 0) return
     Box(
         GlanceModifier.size(size.dp).background(ColorProvider(p.accent)).cornerRadius((size / 3).dp)
-            .clickable(actionStartActivity(Intent(ctx, MainActivity::class.java).setAction(NEW_EVENT))),
+            .clickable(actionStartActivity(Intent(ctx, MainActivity::class.java).setAction(if (a == 1) NEW_EVENT else OPEN_APP))),
         contentAlignment = Alignment.Center,
-    ) { Text("+", style = TextStyle(color = ColorProvider(p.onAccent), fontSize = (size * 0.6f).sp, fontWeight = FontWeight.Bold)) }
+    ) {
+        if (a == 1) Text("+", style = TextStyle(color = ColorProvider(p.onAccent), fontSize = (size * 0.6f).sp, fontWeight = FontWeight.Bold))
+        else Text("📅", style = TextStyle(fontSize = (size * 0.45f).sp))
+    }
 }
 
 private abstract class BaseWidget : GlanceAppWidget() {
     open val pad: Int = 16
+    open val padH: Int get() = pad
     @Composable abstract fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -191,7 +217,7 @@ private abstract class BaseWidget : GlanceAppWidget() {
         val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val c = WidgetCfg.load(context, wid)
         val p = palette(context, c)
-        provideContent { Card(context, c, p, pad) { Body(context, snap, c, p) } }
+        provideContent { Card(context, c, p, padH, pad) { Body(context, snap, c, p) } }
     }
 }
 
@@ -199,15 +225,21 @@ private abstract class BaseWidget : GlanceAppWidget() {
 
 private class StripWidget : BaseWidget() {
     override val pad = 6
+    override val padH get() = 20
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
+        val today = snap.today
+        val second = if (c.greg && s.secondaryText(today) != null) snap.dateLine(c, today, !s.hijriPrimary) else null
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
-                if (c.greg) s.secondaryText(snap.today)?.let { Text(s.dowName(snap.today.dayOfWeek) + " · " + it, style = txt(c, 13f, p.tx2), maxLines = 1) }
-                Text(s.primaryText(snap.today), style = txt(c, 21f, p.tx, bold = true), maxLines = 1)
+                Text(
+                    s.dowName(today.dayOfWeek) + (if (second != null) " · $second" else ""),
+                    style = txt(c, 13f, p.tx2), maxLines = 1,
+                )
+                Text(snap.dateLine(c, today, s.hijriPrimary), style = txt(c, 21f, p.tx, bold = true), maxLines = 1)
             }
-            PlusButton(ctx, p, 44)
+            ActionButton(ctx, c, p, 1, 44)
         }
     }
 }
@@ -221,7 +253,10 @@ private class TodayWidget : BaseWidget() {
         val special = snap.itemsOf(today, c.copy(events = false)).firstOrNull()
         val count = if (c.events) snap.byDay[today].orEmpty().size else 0
         Column(GlanceModifier.fillMaxSize()) {
-            Text(s.dowName(today.dayOfWeek), style = txt(c, 13f, p.tx2, bold = true), maxLines = 1)
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(s.dowName(today.dayOfWeek), style = txt(c, 13f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                ActionButton(ctx, c, p, 0, 30)
+            }
             Text(snap.dayNumber(today), style = txt(c, 44f, p.accent, bold = true), maxLines = 1)
             Text(snap.monthLabel(c, today), style = txt(c, if (c.label == 1) 22f else 14f, p.tx, bold = true), maxLines = 1)
             if (special != null) Text(special.title, style = txt(c, 12f, p.accent, bold = true), maxLines = 1)
@@ -249,7 +284,10 @@ private class NextWidget : BaseWidget() {
             if (list.isNotEmpty()) { found = list.first(); more = list.size - 1; foundDay = d; break }
         }
         Column(GlanceModifier.fillMaxSize()) {
-            Text(s.t("Next event", "الحدث القادم"), style = txt(c, 12f, p.tx2, bold = true))
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(s.t("Next event", "الحدث القادم"), style = txt(c, 12f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                ActionButton(ctx, c, p, 0, 30)
+            }
             Spacer(GlanceModifier.height(8.dp))
             if (found == null) {
                 Text(s.t("No upcoming events", "لا أحداث قادمة"), style = txt(c, 15f, p.tx2))
@@ -291,7 +329,7 @@ private class AgendaWidget : BaseWidget() {
                     s.t("Today · ", "اليوم · ") + s.dowName(snap.today.dayOfWeek) + " " + snap.dayNumber(snap.today),
                     style = txt(c, 15f, p.tx, bold = true), modifier = GlanceModifier.defaultWeight(), maxLines = 1,
                 )
-                PlusButton(ctx, p, 30)
+                ActionButton(ctx, c, p, 1, 30)
             }
             Spacer(GlanceModifier.height(4.dp))
             if (rows.isEmpty()) Text(s.t("No events", "لا توجد أحداث"), style = txt(c, 13f, p.tx2))

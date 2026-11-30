@@ -6,4 +6,18 @@
     <string name="w_next">الحدث القادم</string>
     <string name="w_agenda">الأجندة</string>
     <string name="w_month">الشهر</string>
+    <string name="pv_strip_1">الاثنين · ٣٠ نوفمبر ٢٠٢٦</string>
+    <string name="pv_strip_2">٢٠ جمادى الآخرة (٦) ١٤٤٨</string>
+    <string name="pv_today_1">الاثنين</string>
+    <string name="pv_today_2">٢٠</string>
+    <string name="pv_today_3">جمادى الآخرة</string>
+    <string name="pv_next_1">الحدث القادم</string>
+    <string name="pv_next_2">اجتماع الفريق</string>
+    <string name="pv_next_3">١٠:٠٠ – ١١:٠٠ ص</string>
+    <string name="pv_agenda_1">اليوم · الاثنين ٢٠</string>
+    <string name="pv_agenda_2">اجتماع الفريق</string>
+    <string name="pv_agenda_3">غداء · ١:٠٠ م</string>
+    <string name="pv_month_1">جمادى الآخرة ١٤٤٨</string>
+    <string name="pv_month_2">١   ٢   ٣   ٤   ٥   ٦   ٧</string>
+    <string name="pv_month_3">٨   ٩   ١٠   ١١   ١٢   ١٣   ١٤</string>
 </resources>
