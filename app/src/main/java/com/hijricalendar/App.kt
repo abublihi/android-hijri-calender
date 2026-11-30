@@ -288,8 +288,10 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val today = LocalDate.now()
+    val newReq by vm.newEventRequest.collectAsState()
 
     fun newEvent(day: LocalDate) = EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay(), allDay = false, reminders = s.defaultReminders)
+    LaunchedEffect(newReq) { if (newReq > 0) editing = newEvent(LocalDate.now()) }
     fun openDay(d: LocalDate) {
         showSel = true
         anchorDay = d.toEpochDay()

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">أهلّة</string>
+    <string name="w_strip">شريط التاريخ مع إضافة سريعة</string>
+    <string name="w_today">اليوم</string>
+    <string name="w_next">الحدث القادم</string>
+    <string name="w_agenda">الأجندة</string>
+    <string name="w_month">الشهر</string>
 </resources>

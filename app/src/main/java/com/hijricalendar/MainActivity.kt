@@ -41,6 +41,10 @@ class MainActivity : ComponentActivity() {
 
     /** A calendar (.ics) file opened with, or shared to, the app. */
     private fun handleShared(intent: Intent?) {
+        if (intent?.action == "com.hijricalendar.NEW_EVENT") {
+            ViewModelProvider(this)[AppViewModel::class.java].newEventRequest.value++
+            intent.action = null
+        }
         val uri: Uri? = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND ->

@@ -411,6 +411,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** True when the last write to the linked file failed. */
     val syncFailed = MutableStateFlow(false)
 
+    val newEventRequest = MutableStateFlow(0)
+
+    private val widgetRefresh = viewModelScope.launch {
+        dao.all().debounce(500).collect { WidgetUpdater.all(app) }
+    }
+
     @OptIn(FlowPreview::class)
     private val autoWrite = viewModelScope.launch {
         dao.all().drop(1).onEach { dirty = true }.debounce(1000).collect { saveIfDirty() }

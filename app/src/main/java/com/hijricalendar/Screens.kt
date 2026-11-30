@@ -402,10 +402,9 @@ private fun RowScope.MonthCell(
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(col.copy(alpha = 0.16f)),
+                        .border(1.dp, col.copy(alpha = 0.8f), RoundedCornerShape(4.dp)),
                 ) {
-                    Box(Modifier.width(2.5.dp).fillMaxHeight().background(col))
-                    Text(sp.label(s), fontSize = 9.sp, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.padding(horizontal = 3.dp))
+                    Text(sp.label(s), fontSize = 9.sp, color = col, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.padding(horizontal = 3.dp))
                 }
             }
             val room = (maxBars - shownSpecials.size).coerceAtLeast(0)
@@ -653,12 +652,14 @@ private fun AgendaChip(title: String, color: Color, time: String?, onClick: (() 
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(RoundedCornerShape(10.dp))
-            .background(color.copy(alpha = 0.16f))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (onClick == null) Modifier.border(1.dp, color.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+                else Modifier.background(color.copy(alpha = 0.16f)).clickable(onClick = onClick)
+            ),
     ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(color))
+        if (onClick != null) Box(Modifier.width(4.dp).fillMaxHeight().background(color))
         Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = cs.onSurface)
+            Text(title, fontSize = 14.sp, fontWeight = if (onClick == null) FontWeight.Normal else FontWeight.Medium, color = if (onClick == null) color else cs.onSurface)
             if (time != null) Text(time, fontSize = 12.sp, color = cs.onSurfaceVariant)
         }
     }

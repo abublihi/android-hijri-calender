@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Ahilla</string>
+    <string name="w_strip">Date strip with quick add</string>
+    <string name="w_today">Today</string>
+    <string name="w_next">Next event</string>
+    <string name="w_agenda">Agenda</string>
+    <string name="w_month">Month</string>
 </resources>

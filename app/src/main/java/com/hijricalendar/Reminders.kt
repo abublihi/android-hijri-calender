@@ -160,6 +160,7 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 if (intent.action == Reminders.ACTION) Reminders.fireDue(ctx)
                 Reminders.scheduleNext(ctx)
+                WidgetUpdater.all(ctx); WidgetTick.schedule(ctx)
             } finally {
                 result.finish()
             }
