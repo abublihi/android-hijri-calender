@@ -8,6 +8,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -214,12 +220,28 @@ private abstract class BaseWidget : GlanceAppWidget() {
     @Composable abstract fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snap = loadSnap(context)
         val wid = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val c = WidgetCfg.load(context, wid)
-        val p = palette(context, c)
-        provideContent { Card(context, c, p, padH, pad) { Body(context, snap, c, p) } }
+        val snap0 = loadSnap(context)
+        val c0 = WidgetCfg.load(context, wid)
+        provideContent {
+            // Glance keeps a session alive for a while and reuses it on update, so reload when the bus ticks.
+            val ver by WidgetBus.version.collectAsState()
+            val start = remember { ver }
+            var snap by remember { mutableStateOf(snap0) }
+            var c by remember { mutableStateOf(c0) }
+            LaunchedEffect(ver) {
+                if (ver != start) {
+                    snap = loadSnap(context)
+                    c = WidgetCfg.load(context, wid)
+                }
+            }
+            Card(context, c, palette(context, c), padH, pad) { Body(context, snap, c, palette(context, c)) }
+        }
     }
+}
+
+object WidgetBus {
+    val version = kotlinx.coroutines.flow.MutableStateFlow(0)
 }
 
 // ================================================================ the five widgets
@@ -439,6 +461,7 @@ class MonthReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWi
 
 object WidgetUpdater {
     suspend fun all(ctx: Context) {
+        WidgetBus.version.value++
         runCatching { StripWidget().updateAll(ctx) }
         runCatching { TodayWidget().updateAll(ctx) }
         runCatching { NextWidget().updateAll(ctx) }
@@ -448,6 +471,7 @@ object WidgetUpdater {
 
     /** Which widget class (by name) a widget id belongs to, then refresh just that kind. */
     suspend fun refreshKind(ctx: Context, appWidgetId: Int) {
+        WidgetBus.version.value++
         val cls = AppWidgetManager.getInstance(ctx).getAppWidgetInfo(appWidgetId)?.provider?.className ?: return all(ctx)
         when {
             cls.endsWith("StripReceiver") -> StripWidget().updateAll(ctx)
