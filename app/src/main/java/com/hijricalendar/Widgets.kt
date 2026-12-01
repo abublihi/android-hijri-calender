@@ -138,13 +138,13 @@ private fun palette(ctx: Context, c: WCfg, s: Settings): WPal {
     val acc = if (dark && !(dynAcc && sch != null)) androidx.compose.ui.graphics.lerp(base, Color.White, 0.35f) else base
     val onAcc = if (dynAcc && sch != null) sch.onPrimary else if (dark) Color(0xFF08201A) else Color.White
     val card = when {
-        dynBg && sch != null -> sch.surfaceContainerHigh
+        dynBg && sch != null -> sch.secondaryContainer
         isCustom(c.bg) -> Color(c.bg)
         dark -> Color(0xFF1B2622)
         else -> Color(0xFFF6F8F5)
     }
-    val tx = if (dynBg && sch != null) sch.onSurface else if (dark) Color(0xFFE4EAE6) else Color(0xFF1B1F1D)
-    val tx2 = if (dynBg && sch != null) sch.onSurfaceVariant else if (dark) Color(0xFFB4BFB9) else Color(0xFF4A524E)
+    val tx = if (dynBg && sch != null) sch.onSecondaryContainer else if (dark) Color(0xFFE4EAE6) else Color(0xFF1B1F1D)
+    val tx2 = if (dynBg && sch != null) sch.onSecondaryContainer.copy(alpha = 0.75f) else if (dark) Color(0xFFB4BFB9) else Color(0xFF4A524E)
     return WPal(card, tx, tx2, acc, onAcc, if (dark) Color(0xFFF2897E) else Color(0xFFC0392B))
 }
 
@@ -333,7 +333,8 @@ private class StripWidget : BaseWidget() {
 }
 
 private class TodayWidget : BaseWidget() {
-    override val pad = 12
+    override val pad = 10
+    override val padH get() = 14
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
@@ -341,22 +342,21 @@ private class TodayWidget : BaseWidget() {
         val special = snap.itemsOf(today, c.copy(events = false)).firstOrNull()
         val count = if (c.events) snap.byDay[today].orEmpty().size else 0
         Column(GlanceModifier.fillMaxSize()) {
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.dowName(today.dayOfWeek), style = txt(c, 13f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
-                ActionButton(ctx, c, p, 2, 30)
+                ActionButton(ctx, c, p, 2, 26)
             }
-            Text(snap.dayNumber(today), style = txt(c, 44f, p.accent, bold = true), maxLines = 1)
-            Text(snap.monthLabel(c, today), style = txt(c, if (c.label == 1) 22f else 14f, p.tx, bold = true), maxLines = 1)
-            if (special != null) Text(special.title, style = txt(c, 12f, p.accent, bold = true), maxLines = 1)
-            else if (c.greg) s.secondaryText(today)?.let { Text(it, style = txt(c, 12f, p.tx2), maxLines = 1) }
-            Spacer(GlanceModifier.defaultWeight())
+            Text(snap.dayNumber(today), style = txt(c, 38f, p.accent, bold = true), maxLines = 1)
+            Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (c.label == 1) 18f else 13f, p.tx, bold = true), maxLines = 1)
+            if (special != null) Text(special.title, style = txt(c, 11f, p.accent, bold = true), maxLines = 1)
+            else if (c.greg) s.secondaryText(today)?.let { Text(it, style = txt(c, 11f, p.tx2), maxLines = 1) }
             if (count > 0) Text(s.t("$count events today", "${s.num(count)} أحداث اليوم"), style = txt(c, 11f, p.tx2), maxLines = 1)
         }
     }
 }
 
 private class MoonWidget : BaseWidget() {
-    override val pad = 12
+    override val pad = 10
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
@@ -366,11 +366,12 @@ private class MoonWidget : BaseWidget() {
             Box(GlanceModifier.defaultWeight().fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Image(
                     provider = ImageProvider(moonBitmap(day, len, p.accent, p.tx2.copy(alpha = 0.3f))),
-                    contentDescription = null, modifier = GlanceModifier.size(72.dp),
+                    contentDescription = null, modifier = GlanceModifier.size(52.dp),
                 )
             }
-            Text(s.num(day) + " " + s.hijriMonthName(h.month), style = txt(c, 15f, p.tx, bold = true), maxLines = 1)
-            if (c.greg) s.secondaryText(snap.today)?.let { Text(it, style = txt(c, 11f, p.tx2), maxLines = 1) }
+            Text(s.num(day) + " " + s.hijriMonthName(h.month), style = txt(c, 18f, p.tx, bold = true), maxLines = 1)
+            val greg = if (c.greg) s.secondaryText(snap.today)?.let { " · $it" } ?: "" else ""
+            Text(s.num(h.year) + greg, style = txt(c, 12f, p.tx2), maxLines = 1)
         }
     }
 }
@@ -433,10 +434,14 @@ private class AgendaWidget : BaseWidget() {
         }
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    s.t("Today · ", "اليوم · ") + s.dowName(snap.today.dayOfWeek) + " " + snap.dayNumber(snap.today),
-                    style = txt(c, 15f, p.tx, bold = true), modifier = GlanceModifier.defaultWeight(), maxLines = 1,
-                )
+                Column(GlanceModifier.defaultWeight()) {
+                    Text(
+                        s.dowName(snap.today.dayOfWeek) + " " + snap.dateLine(c, snap.today, s.hijriPrimary),
+                        style = txt(c, 16f, p.tx, bold = true), maxLines = 1,
+                    )
+                    if (c.greg && s.secondaryText(snap.today) != null)
+                        Text(snap.dateLine(c, snap.today, !s.hijriPrimary), style = txt(c, 12f, p.tx2), maxLines = 1)
+                }
                 ActionButton(ctx, c, p, 1, 30)
             }
             Spacer(GlanceModifier.height(4.dp))
