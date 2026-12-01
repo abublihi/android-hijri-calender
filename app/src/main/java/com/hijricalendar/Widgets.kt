@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.luminance
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
+import androidx.glance.LocalSize
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.compose.ui.graphics.toArgb
@@ -471,64 +473,139 @@ private class AgendaWidget : BaseWidget() {
     }
 }
 
+/** Today and the next days with events, as colored rows; used beside the month grid on big screens. */
+@Composable
+private fun AgendaPanel(ctx: Context, snap: WSnap, c: WCfg, p: WPal, maxRows: Int, big: Boolean) {
+    val s = snap.s
+    val rows = ArrayList<Pair<String?, Item?>>()
+    for (i in 0..20) {
+        val d = snap.today.plusDays(i.toLong())
+        val items = snap.itemsOf(d, c)
+        if (items.isEmpty() && i > 0) continue
+        rows += (if (i == 0) s.t("Today", "اليوم") + " · " + s.dowName(d.dayOfWeek) + " " + snap.dayNumber(d)
+        else if (i == 1) s.t("Tomorrow", "غدًا") else s.dowName(d.dayOfWeek) + " " + snap.dayNumber(d)) to null
+        items.forEach { rows += null to it }
+        if (rows.size >= maxRows) break
+    }
+    Column(GlanceModifier.fillMaxSize()) {
+        var shownAny = false
+        rows.take(maxRows).forEach { (head, item) ->
+            if (head != null) {
+                Text(head, style = txt(c, if (big) 15f else 13f, p.accent, bold = true), maxLines = 1, modifier = GlanceModifier.padding(top = 6.dp, bottom = 2.dp))
+            } else if (item != null) {
+                shownAny = true
+                Row(
+                    GlanceModifier.fillMaxWidth().height(if (big) 34.dp else 28.dp).clickable(openDayAction(ctx, item.day)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(GlanceModifier.width(4.dp).height(if (big) 24.dp else 18.dp).background(ColorProvider(item.color)).cornerRadius(2.dp)) {}
+                    Spacer(GlanceModifier.width(8.dp))
+                    Text(
+                        (if (item.occasion) "✦ " else "") + item.title,
+                        style = txt(c, if (big) 15f else 13f, if (item.occasion) p.accent else p.tx, bold = !item.occasion),
+                        modifier = GlanceModifier.defaultWeight(), maxLines = 1,
+                    )
+                    if (item.time.isNotEmpty()) Text(item.time, style = txt(c, 12f, p.tx2), maxLines = 1)
+                }
+            }
+        }
+        if (!shownAny) Text(s.t("No events", "لا توجد أحداث"), style = txt(c, 14f, p.tx2), modifier = GlanceModifier.padding(top = 6.dp))
+    }
+}
+
+/**
+ * The month grid. It reads the real widget size: numbers grow with the cells, the day circle and dots scale,
+ * and on very wide sizes (foldables, tablets) an agenda panel appears beside the grid.
+ */
 private class MonthWidget : BaseWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+    override val pad = 12
+    override val padH get() = 14
+
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
         val today = snap.today
+        val size = LocalSize.current
+        val w = size.width.value - 28f
+        val hAll = size.height.value - 24f
+        val wide = w >= 380f
         val m = s.monthOf(today)
         val cells = s.cells(m)
         val off = s.offset(m.first)
-        val total = off + cells.size
-        val weeks = (total + 6) / 7
+        val weeks = (off + cells.size + 6) / 7
         val byDay = expand(snap.all, m.first, m.first.plusDays(m.len - 1L))
-        Column(GlanceModifier.fillMaxSize()) {
-            Text(snap.monthLabel(c, today, withYear = true), style = txt(c, 16f, p.tx, bold = true), maxLines = 1)
-            if (c.greg) s.monthSubtitle(m)?.let { Text(it, style = txt(c, 11f, p.tx2), maxLines = 1) }
-            Spacer(GlanceModifier.height(6.dp))
-            Row(GlanceModifier.fillMaxWidth()) {
-                s.weekdayOrder().forEach { d ->
-                    Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) {
-                        Text(s.dowName(d, narrow = true), style = txt(c, 11f, if (s.isWeekend(d)) p.red else p.tx2, bold = true))
+        val sub = if (c.greg) s.monthSubtitle(m) else null
+        val gridW = if (wide) w * 0.56f else w
+        val headerH = if (sub != null) 46f else 28f
+        val cell = minOf(gridW / 7f, (hAll - headerH - 22f) / weeks).coerceAtLeast(18f)
+        val numSize = (cell * 0.46f).coerceIn(12f, 28f)
+        val circle = (cell * 0.80f).coerceAtMost(44f)
+        val dot = (cell * 0.11f).coerceIn(4f, 8f)
+        val showTitles = cell >= 60f
+
+        Row(GlanceModifier.fillMaxSize()) {
+            Column(if (wide) GlanceModifier.width(gridW.dp).fillMaxHeight() else GlanceModifier.fillMaxSize()) {
+                Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (w >= 300f) 19f else 16f, p.tx, bold = true), maxLines = 1)
+                if (sub != null) Text(sub, style = txt(c, 12f, p.tx2), maxLines = 1)
+                Spacer(GlanceModifier.height(4.dp))
+                Row(GlanceModifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                    s.weekdayOrder().forEach { d ->
+                        Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) {
+                            Text(s.dowName(d, narrow = true), style = txt(c, (numSize * 0.72f).coerceIn(11f, 17f), if (s.isWeekend(d)) p.red else p.tx2, bold = true))
+                        }
                     }
                 }
-            }
-            for (r in 0 until weeks) {
-                Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    for (col in 0..6) {
-                        val cell = cells.getOrNull(r * 7 + col - off)
-                        Box(
-                            if (cell != null) GlanceModifier.defaultWeight().fillMaxHeight().clickable(openDayAction(ctx, cell.date)) else GlanceModifier.defaultWeight().fillMaxHeight(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (cell != null) {
-                                val isToday = cell.date == today
-                                val holiday = c.holidays && s.specialsOn(cell.date, cell.hijri).any { it.kind == SpecialKind.HOLIDAY }
-                                val hasEvent = c.events && byDay[cell.date].orEmpty().isNotEmpty()
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(
-                                        if (isToday) GlanceModifier.size(26.dp).background(ColorProvider(p.accent)).cornerRadius(13.dp) else GlanceModifier.size(26.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            s.num(cell.primary),
-                                            style = txt(
-                                                c, 12f,
-                                                when {
-                                                    isToday -> p.onAccent
-                                                    holiday -> p.accent
-                                                    s.isWeekend(cell.date.dayOfWeek) -> p.red
-                                                    else -> p.tx
-                                                },
-                                                bold = isToday || holiday, align = TextAlign.Center,
-                                            ),
-                                        )
+                for (r in 0 until weeks) {
+                    Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                        for (col in 0..6) {
+                            val cl = cells.getOrNull(r * 7 + col - off)
+                            Box(
+                                if (cl != null) GlanceModifier.defaultWeight().fillMaxHeight().clickable(openDayAction(ctx, cl.date)) else GlanceModifier.defaultWeight().fillMaxHeight(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (cl != null) {
+                                    val isToday = cl.date == today
+                                    val holiday = c.holidays && s.specialsOn(cl.date, cl.hijri).any { it.kind == SpecialKind.HOLIDAY }
+                                    val evs = if (c.events) byDay[cl.date].orEmpty() else emptyList()
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Box(
+                                            if (isToday) GlanceModifier.size(circle.dp).background(ColorProvider(p.accent)).cornerRadius((circle / 2).dp) else GlanceModifier.size(circle.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                s.num(cl.primary),
+                                                style = txt(
+                                                    c, numSize,
+                                                    when {
+                                                        isToday -> p.onAccent
+                                                        holiday -> p.accent
+                                                        s.isWeekend(cl.date.dayOfWeek) -> p.red
+                                                        else -> p.tx
+                                                    },
+                                                    bold = isToday || holiday, align = TextAlign.Center,
+                                                ),
+                                            )
+                                        }
+                                        if (evs.isNotEmpty()) {
+                                            if (showTitles) Text(
+                                                evs.first().title.ifBlank { "•" },
+                                                style = txt(c, 10f, eventColor(evs.first().color), bold = true), maxLines = 1,
+                                            ) else Box(GlanceModifier.size(dot.dp).background(ColorProvider(p.accent)).cornerRadius((dot / 2).dp)) {}
+                                        }
                                     }
-                                    Box(GlanceModifier.size(4.dp).background(ColorProvider(if (hasEvent) p.accent else Color.Transparent)).cornerRadius(2.dp)) {}
                                 }
                             }
                         }
                     }
+                }
+            }
+            if (wide) {
+                Spacer(GlanceModifier.width(14.dp))
+                Box(GlanceModifier.width(1.dp).fillMaxHeight().background(ColorProvider(p.tx2.copy(alpha = 0.25f)))) {}
+                Spacer(GlanceModifier.width(14.dp))
+                Box(GlanceModifier.defaultWeight().fillMaxHeight()) {
+                    AgendaPanel(ctx, snap, c, p, ((hAll - 20f) / 30f).toInt().coerceAtLeast(3), big = hAll >= 300f)
                 }
             }
         }
