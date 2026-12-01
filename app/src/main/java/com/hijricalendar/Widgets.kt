@@ -333,24 +333,23 @@ private class StripWidget : BaseWidget() {
 }
 
 private class TodayWidget : BaseWidget() {
-    override val pad = 10
-    override val padH get() = 14
+    override val pad = 12
+    override val padH get() = 16
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
         val today = snap.today
         val special = snap.itemsOf(today, c.copy(events = false)).firstOrNull()
-        val count = if (c.events) snap.byDay[today].orEmpty().size else 0
         Column(GlanceModifier.fillMaxSize()) {
-            Row(GlanceModifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.dowName(today.dayOfWeek), style = txt(c, 13f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
                 ActionButton(ctx, c, p, 2, 26)
             }
-            Text(snap.dayNumber(today), style = txt(c, 38f, p.accent, bold = true), maxLines = 1)
+            Text(snap.dayNumber(today), style = txt(c, 36f, p.accent, bold = true), maxLines = 1)
+            Spacer(GlanceModifier.defaultWeight())
             Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (c.label == 1) 18f else 13f, p.tx, bold = true), maxLines = 1)
             if (special != null) Text(special.title, style = txt(c, 11f, p.accent, bold = true), maxLines = 1)
             else if (c.greg) s.secondaryText(today)?.let { Text(it, style = txt(c, 11f, p.tx2), maxLines = 1) }
-            if (count > 0) Text(s.t("$count events today", "${s.num(count)} أحداث اليوم"), style = txt(c, 11f, p.tx2), maxLines = 1)
         }
     }
 }
