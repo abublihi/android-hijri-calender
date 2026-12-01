@@ -551,42 +551,13 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     SyncDialogs(vm, s)
 }
 
-/** Dialogs that can appear on top of any screen: a newer backup file, and events shared as .ics. */
+/** Dialogs that can appear on top of any screen: events shared as .ics. */
 @Composable
 private fun SyncDialogs(vm: AppViewModel, s: Settings) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val newer by vm.remoteNewer.collectAsState()
     val pending by vm.pendingImport.collectAsState()
     val file by vm.syncFile.collectAsState()
-
-    LaunchedEffect(file?.first) { if (file != null) vm.checkLinkedFile() }
-
-    if (newer && file != null) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(s.t("Newer backup found", "وُجدت نسخة أحدث")) },
-            text = {
-                Text(
-                    s.t(
-                        "\"${file!!.first}\" was changed after this device last saved it, probably from another phone. Load it here, or keep this device's events and overwrite the file?",
-                        "تم تغيير الملف «${file!!.first}» بعد آخر حفظ من هذا الجهاز، غالبًا من هاتف آخر. هل تريد تحميله هنا، أم الإبقاء على أحداث هذا الجهاز واستبدال الملف؟",
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch {
-                        val n = vm.loadLinked()
-                        Toast.makeText(ctx, if (n >= 0) s.t("Loaded $n events", "تم تحميل ${s.num(n)} حدث") else s.t("Could not read the file", "تعذّرت قراءة الملف"), Toast.LENGTH_LONG).show()
-                    }
-                }) { Text(s.t("Load the file", "تحميل الملف")) }
-            },
-            dismissButton = {
-                TextButton(onClick = { scope.launch { vm.writeLinked() } }) { Text(s.t("Keep this device", "إبقاء هذا الجهاز")) }
-            },
-        )
-    }
 
     pending?.let { list ->
         AlertDialog(

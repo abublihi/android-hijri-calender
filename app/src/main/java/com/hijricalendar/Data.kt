@@ -365,7 +365,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 )
             }
             app.ds.edit { it[K.syncUri] = uri.toString(); it[K.syncName] = displayName(uri) }
-            if (writeNow) writeLinked() else remoteNewer.value = withContext(Dispatchers.IO) { lastModified(uri) } > 0
+            if (writeNow) writeLinked()
         }
     }
 

@@ -199,7 +199,12 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
         if (uri != null) vm.linkFile(uri, writeNow = true)
     }
     val linker = rememberLauncherForActivityResult(PersistableOpenDocument()) { uri ->
-        if (uri != null) vm.linkFile(uri, writeNow = false)
+        if (uri != null) vm.linkAndRestore(uri) { n ->
+            android.widget.Toast.makeText(
+                ctx, if (n >= 0) s.t("Restored $n events", "تمت استعادة ${s.num(n)} حدث") else s.t("Could not read that file", "تعذّرت قراءة الملف"),
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
     }
     val icsPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.readIcs(uri)
@@ -462,8 +467,8 @@ private fun SyncGuide(s: Settings, onClose: () -> Unit) {
                 ))
                 Text(s.t("Use two phones", "استخدام هاتفين"), fontWeight = FontWeight.Bold)
                 Text(s.t(
-                    "1. On the first phone, create the backup file in Google Drive.\n2. On the second phone, install the app, tap \"Use an existing file\" and pick the same file from Google Drive.\n3. When you open the app, it checks the file. If another phone saved newer events, it asks whether to load them.",
-                    "١. على الهاتف الأول أنشئ ملف النسخ في Google Drive.\n٢. على الهاتف الثاني ثبّت التطبيق واضغط «استخدام ملف موجود» واختر الملف نفسه من Google Drive.\n٣. عند فتح التطبيق يفحص الملف، وإن حفظ هاتف آخر أحداثًا أحدث فسيسألك هل تريد تحميلها.",
+                    "1. On the first phone, create the backup file in Google Drive.\n2. On the second phone, install the app, tap \"Use an existing file\" and pick the same file from Google Drive.\n3. Each phone saves its changes to the file by itself. If two phones change events at the same time, the last one to save wins.",
+                    "١. على الهاتف الأول أنشئ ملف النسخ في Google Drive.\n٢. على الهاتف الثاني ثبّت التطبيق واضغط «استخدام ملف موجود» واختر الملف نفسه من Google Drive.\n٣. كل هاتف يحفظ تغييراته في الملف تلقائيًا. إذا عدّل هاتفان في الوقت نفسه فآخر حفظ هو الذي يبقى.",
                 ))
                 Text(s.t("Good to know", "مهم أن تعرف"), fontWeight = FontWeight.Bold)
                 Text(s.t(
