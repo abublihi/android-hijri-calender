@@ -66,10 +66,10 @@ data class WCfg(
     val holidays: Boolean = true,  // occasions and official holidays
     val events: Boolean = true,    // the user's own events
     val theme: Int = 0,            // 0 = system, 1 = light, 2 = dark
-    val accent: Int = 0,             // 0 = app color, 1 = system (Material You), otherwise custom
+    val accent: Int = 1,             // 1 = system (Material You), 0 = app color, otherwise custom
     val opacity: Int = 90,         // background, percent
     val textSize: Int = 1,         // 0 small, 1 normal, 2 large
-    val bg: Int = 0,               // 0 = automatic, 1 = system (Material You), otherwise custom
+    val bg: Int = 1,               // 1 = system (Material You), 0 = automatic, otherwise custom
     val action: Int = -1,          // corner button: -1 default of the widget, 0 none, 1 new event, 2 open app
 )
 

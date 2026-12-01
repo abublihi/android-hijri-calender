@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-private val ACCENT_CHOICES = ACCENTS + listOf(Color(0xFF2E7D32), Color(0xFFC62828), Color(0xFF00838F), Color(0xFFF9A825), Color(0xFF455A64))
-private val BG_CHOICES = listOf(0xFFFFFFFF, 0xFFEDE7DC, 0xFF1B2622, 0xFF000000, 0xFF0E3B30, 0xFF14213D, 0xFF4A1525, 0xFF3B2A5A).map { Color(it) }
+private val ACCENT_CHOICES = listOf(Color(0xFF0E7C66), Color(0xFF1E6FEB), Color(0xFFD35400), Color(0xFFC2185B))
+private val BG_CHOICES = listOf(0xFFFFFFFF, 0xFF1B2622, 0xFF000000, 0xFF14213D).map { Color(it) }
 
 /** Shown when a widget is added (and when it is reconfigured): each widget type offers only the options that apply to it. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -94,28 +94,26 @@ class WidgetConfigActivity : ComponentActivity() {
                             }
                             Group {
                                 PickRow(null, s.t("Text size", "حجم الخط"), listOf(s.t("Small", "صغير"), s.t("Normal", "عادي"), s.t("Large", "كبير")), c.textSize, s) { c = c.copy(textSize = it) }
-                                if (c.bg == 0) PickRow(null, s.t("Theme", "المظهر"), listOf(s.t("System", "النظام"), s.t("Light", "فاتح"), s.t("Dark", "داكن")), c.theme, s) { c = c.copy(theme = it) }
+                                if (c.bg == 1 || c.bg == 0) PickRow(null, s.t("Theme", "المظهر"), listOf(s.t("System", "النظام"), s.t("Light", "فاتح"), s.t("Dark", "داكن")), c.theme, s) { c = c.copy(theme = it) }
                             }
                             val sysOk = android.os.Build.VERSION.SDK_INT >= 31
                             var pick by remember { mutableStateOf<String?>(null) }
                             Text(s.t("Background color", "لون الخلفية"), Modifier.padding(horizontal = 20.dp))
                             FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Swatch(null, c.bg == 0, s.t("Auto", "تلقائي")) { c = c.copy(bg = 0) }
-                                if (sysOk) Swatch(null, c.bg == 1, s.t("System", "النظام")) { c = c.copy(bg = 1) }
+                                Swatch(null, c.bg == 1 || c.bg == 0, s.t("System", "النظام")) { c = c.copy(bg = 1) }
                                 BG_CHOICES.forEach { col -> Swatch(col, c.bg == col.toArgb(), null) { c = c.copy(bg = col.toArgb()) } }
                                 val customBg = c.bg != 0 && c.bg != 1 && BG_CHOICES.none { it.toArgb() == c.bg }
                                 Swatch(if (customBg) Color(c.bg) else null, customBg, if (customBg) null else s.t("Custom", "مخصص")) { pick = "bg" }
                             }
                             Text(s.t("Accent color", "لون التمييز") + if (showAction) s.t(" and button", " والزر") else "", Modifier.padding(horizontal = 20.dp))
                             FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Swatch(ACCENTS[s.accent.coerceIn(0, ACCENTS.lastIndex)], c.accent == 0, null) { c = c.copy(accent = 0) }
-                                if (sysOk) Swatch(null, c.accent == 1, s.t("System", "النظام")) { c = c.copy(accent = 1) }
+                                Swatch(null, c.accent == 1 || c.accent == 0, s.t("System", "النظام")) { c = c.copy(accent = 1) }
                                 ACCENT_CHOICES.forEach { col -> Swatch(col, c.accent == col.toArgb(), null) { c = c.copy(accent = col.toArgb()) } }
                                 val customAcc = c.accent != 0 && c.accent != 1 && ACCENT_CHOICES.none { it.toArgb() == c.accent }
                                 Swatch(if (customAcc) Color(c.accent) else null, customAcc, if (customAcc) null else s.t("Custom", "مخصص")) { pick = "accent" }
                             }
                             Text(
-                                s.t("First swatch = the app's color. System = your phone's wallpaper colors (Android 12+).", "أول لون = لون التطبيق. النظام = ألوان خلفية هاتفك (أندرويد ١٢ فما فوق)."),
+                                s.t("System follows your phone's colors (Android 12 and up).", "النظام يتبع ألوان هاتفك (أندرويد ١٢ فما فوق)."),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 20.dp),
                             )
