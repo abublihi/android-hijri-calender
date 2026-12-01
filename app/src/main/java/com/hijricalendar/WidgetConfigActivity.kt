@@ -92,9 +92,6 @@ class WidgetConfigActivity : ComponentActivity() {
                                     c.action.coerceIn(0, 2), s,
                                 ) { c = c.copy(action = it) }
                             }
-                            Group {
-                                PickRow(null, s.t("Text size", "حجم الخط"), listOf(s.t("Small", "صغير"), s.t("Normal", "عادي"), s.t("Large", "كبير")), c.textSize, s) { c = c.copy(textSize = it) }
-                            }
                             val sysOk = android.os.Build.VERSION.SDK_INT >= 31
                             var pick by remember { mutableStateOf<String?>(null) }
                             Text(s.t("Background color", "لون الخلفية"), Modifier.padding(horizontal = 20.dp))

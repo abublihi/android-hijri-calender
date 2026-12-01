@@ -540,7 +540,7 @@ private class MonthWidget : BaseWidget() {
         val headerH = if (sub != null) 46f else 28f
         val cell = minOf(gridW / 7f, (hAll - headerH - 22f) / weeks).coerceAtLeast(18f)
         val numSize = (cell * 0.46f).coerceIn(12f, 28f)
-        val circle = (cell * 0.80f).coerceAtMost(44f)
+        val circle = (cell * 0.72f).coerceAtMost(40f)
         val dot = (cell * 0.11f).coerceIn(4f, 8f)
         val showTitles = cell >= 60f
 
@@ -587,6 +587,7 @@ private class MonthWidget : BaseWidget() {
                                                 ),
                                             )
                                         }
+                                        Spacer(GlanceModifier.height(3.dp))
                                         if (evs.isNotEmpty()) {
                                             if (showTitles) Text(
                                                 evs.first().title.ifBlank { "•" },
