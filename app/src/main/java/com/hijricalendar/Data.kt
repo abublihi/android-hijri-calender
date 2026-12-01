@@ -207,6 +207,7 @@ object K {
     val syncUri = stringPreferencesKey("syncUri")
     val syncName = stringPreferencesKey("syncName")
     val lastSync = longPreferencesKey("lastSync")
+    val lastHash = stringPreferencesKey("lastHash")
 }
 
 private inline fun <reified E : Enum<E>> Preferences.enumOr(key: Preferences.Key<String>, def: E): E =
@@ -281,6 +282,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** Writes all events to a JSON file chosen by the user. Returns the event count, or -1 on failure. */
+    private fun sha(b: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
     suspend fun exportTo(uri: Uri): Int = withContext(Dispatchers.IO) {
         runCatching {
             val list = dao.snapshot()
@@ -295,7 +298,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 })
             }
             val root = JSONObject().put("app", "HijriCalendar").put("schema", 1).put("events", arr)
-            app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(root.toString(2).toByteArray()) }
+            val bytes = root.toString(2).toByteArray()
+            app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+            app.ds.edit { it[K.lastHash] = sha(bytes) }
             list.size
         }.getOrDefault(-1)
     }
@@ -303,7 +308,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Replaces all events with the ones in a backup file. Returns the event count, or -1 on failure. */
     suspend fun importFrom(uri: Uri): Int = withContext(Dispatchers.IO) {
         runCatching {
-            val text = app.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) }
+            val raw = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            val text = String(raw)
             val arr = JSONObject(text).getJSONArray("events")
             val list = (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
@@ -320,6 +326,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             }
             dao.clear()
             dao.upsertAll(list)
+            app.ds.edit { it[K.lastHash] = sha(raw) }
             Reminders.scheduleNext(app)
             list.size
         }.getOrDefault(-1)
@@ -414,7 +421,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             val p = app.ds.data.first()
             val uri = p[K.syncUri]?.takeIf { it.isNotBlank() }?.let(Uri::parse) ?: return@launch
             val t = withContext(Dispatchers.IO) { lastModified(uri) }
-            remoteNewer.value = t > (p[K.lastSync] ?: 0L) + 2000
+            var newer = t > (p[K.lastSync] ?: 0L) + 2000
+            if (newer) {
+                // The time can move without the content changing (Drive updates it after our own write). Compare content too.
+                val same = withContext(Dispatchers.IO) {
+                    runCatching { sha(app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }) == p[K.lastHash] }.getOrDefault(false)
+                }
+                if (same) { newer = false; app.ds.edit { it[K.lastSync] = t } }
+            }
+            remoteNewer.value = newer
         }
     }
 
