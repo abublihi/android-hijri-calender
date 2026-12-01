@@ -385,7 +385,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 Row56(Icons.Default.Add, s.t("Create a backup file", "إنشاء ملف نسخ احتياطي"), s.t("Choose Google Drive or any folder; it updates itself", "اختر Google Drive أو أي مجلد، ويتحدث تلقائيًا"), onClick = { creator.launch("ahilla-backup.json") }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
                 }
-                Row56(Icons.Default.Refresh, s.t("Use an existing file", "استخدام ملف موجود"), s.t("Pick the file another phone already uses", "اختر الملف الذي يستخدمه هاتف آخر"), onClick = { linker.launch(arrayOf("application/json")) }) {
+                Row56(Icons.Default.Refresh, s.t("Use an existing file", "استخدام ملف موجود"), s.t("Tip: type “ahilla” in the picker's search box", "نصيحة: اكتب «ahilla» في خانة البحث داخل نافذة الاختيار"), onClick = { linker.launch(arrayOf("application/json")) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
                 }
                 Row56(null, s.t("Can't see your file? Show all files", "لا يظهر ملفك؟ إظهار كل الملفات"), null, onClick = { linker.launch(arrayOf("*/*")) }) {}
@@ -399,7 +399,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                         Toast.makeText(ctx, if (ok) s.t("Saved", "تم الحفظ") else s.t("Could not save to the file", "تعذّر الحفظ في الملف"), Toast.LENGTH_LONG).show()
                     }
                 }) {}
-                Row56(Icons.Default.Close, s.t("Load from the file", "تحميل من الملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = {
+                Row56(Icons.Default.Close, s.t("Load from the file", "تحميل من الملف"), s.t("Replaces the events here. Tip: search “ahilla” in the picker", "يستبدل الأحداث هنا. نصيحة: ابحث عن «ahilla» في نافذة الاختيار"), onClick = {
                     scope.launch {
                         val n = vm.loadLinked()
                         Toast.makeText(ctx, if (n >= 0) s.t("Loaded $n events", "تم تحميل ${s.num(n)} حدث") else s.t("Could not read the file", "تعذّرت قراءة الملف"), Toast.LENGTH_LONG).show()
@@ -421,7 +421,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             Row56(Icons.Default.Share, s.t("Save a copy to a file", "حفظ نسخة في ملف"), s.t("One-time JSON copy, you choose where", "نسخة JSON لمرة واحدة، تختار مكانها"), onClick = { exporter.launch("hijri-calendar-backup.json") }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
-            Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = { importer.launch(arrayOf("application/json")) }) {
+            Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events here. Tip: search “ahilla” in the picker", "يستبدل الأحداث هنا. نصيحة: ابحث عن «ahilla» في نافذة الاختيار"), onClick = { importer.launch(arrayOf("application/json")) }) {
             Row56(null, s.t("Can't see your file? Show all files", "لا يظهر ملفك؟ إظهار كل الملفات"), null, onClick = { importer.launch(arrayOf("*/*")) }) {}
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }

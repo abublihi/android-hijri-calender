@@ -154,7 +154,7 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                             ) {}
                             Row56(
                                 Icons.Default.Refresh, s.t("Use an existing backup", "استخدام نسخة موجودة"),
-                                s.t("Pick the file you saved before and restore it", "اختر الملف الذي حفظته سابقًا وسنسترجع منه"),
+                                s.t("Tip: type “ahilla” in the picker's search box", "نصيحة: اكتب «ahilla» في خانة البحث داخل نافذة الاختيار"),
                                 onClick = { restorer.launch(arrayOf("application/json")) },
                             ) {}
                             Row56(
