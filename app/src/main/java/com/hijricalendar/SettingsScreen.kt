@@ -385,9 +385,10 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 Row56(Icons.Default.Add, s.t("Create a backup file", "إنشاء ملف نسخ احتياطي"), s.t("Choose Google Drive or any folder; it updates itself", "اختر Google Drive أو أي مجلد، ويتحدث تلقائيًا"), onClick = { creator.launch("ahilla-backup.json") }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
                 }
-                Row56(Icons.Default.Refresh, s.t("Use an existing file", "استخدام ملف موجود"), s.t("Pick the file another phone already uses", "اختر الملف الذي يستخدمه هاتف آخر"), onClick = { linker.launch(arrayOf("application/json", "text/*", "*/*")) }) {
+                Row56(Icons.Default.Refresh, s.t("Use an existing file", "استخدام ملف موجود"), s.t("Pick the file another phone already uses", "اختر الملف الذي يستخدمه هاتف آخر"), onClick = { linker.launch(arrayOf("application/json")) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
                 }
+                Row56(null, s.t("Can't see your file? Show all files", "لا يظهر ملفك؟ إظهار كل الملفات"), null, onClick = { linker.launch(arrayOf("*/*")) }) {}
             } else {
                 val last = file!!.second
                 val lastText = if (last > 0) java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(last)) else "—"
@@ -420,10 +421,11 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             Row56(Icons.Default.Share, s.t("Save a copy to a file", "حفظ نسخة في ملف"), s.t("One-time JSON copy, you choose where", "نسخة JSON لمرة واحدة، تختار مكانها"), onClick = { exporter.launch("hijri-calendar-backup.json") }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
-            Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = { importer.launch(arrayOf("application/json", "text/*", "*/*")) }) {
+            Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events on this device", "يستبدل الأحداث على هذا الجهاز"), onClick = { importer.launch(arrayOf("application/json")) }) {
+            Row56(null, s.t("Can't see your file? Show all files", "لا يظهر ملفك؟ إظهار كل الملفات"), null, onClick = { importer.launch(arrayOf("*/*")) }) {}
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
-            Row56(Icons.Default.Add, s.t("Import calendar events (.ics)", "استيراد أحداث تقويم (.ics)"), s.t("Events someone shared with you", "أحداث شاركها معك أحد"), onClick = { icsPicker.launch(arrayOf("text/calendar", "application/ics", "text/*", "*/*")) }) {
+            Row56(Icons.Default.Add, s.t("Import calendar events (.ics)", "استيراد أحداث تقويم (.ics)"), s.t("Events someone shared with you", "أحداث شاركها معك أحد"), onClick = { icsPicker.launch(arrayOf("text/calendar", "application/ics", "text/x-vcalendar")) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
         }

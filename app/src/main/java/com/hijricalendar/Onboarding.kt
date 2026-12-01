@@ -95,19 +95,6 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                             CalMode.entries.indexOf(s.mode), s,
                         ) { vm.put(K.mode, CalMode.entries[it].name) }
                     }
-                    Group {
-                        Row56(
-                            Icons.Default.Refresh, s.t("I already have a backup", "لدي نسخة احتياطية"),
-                            s.t("Restore my events from a file", "استرجاع أحداثي من ملف"),
-                            onClick = { restorer.launch(arrayOf("*/*")) },
-                        ) {}
-                    }
-                    restored?.let { n ->
-                        Hint(
-                            if (n >= 0) s.t("Restored $n events. Linked for automatic backup.", "تم استرجاع ${s.num(n)} حدث، والملف مربوط للنسخ التلقائي.")
-                            else s.t("Could not read that file. Pick a backup made by this app.", "تعذّرت قراءة الملف. اختر نسخة احتياطية من هذا التطبيق.")
-                        )
-                    }
                 }
                 1 -> {
                     Header(s.t("Your country", "بلدك"), s.t("Shows official holidays and sets your week.", "لإظهار العطل الرسمية وضبط أسبوعك."))
@@ -161,18 +148,28 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                     Group {
                         if (file == null) {
                             Row56(
-                                Icons.Default.Refresh, s.t("Use an existing backup", "استخدام نسخة موجودة"),
-                                s.t("Pick the file you saved before and restore it", "اختر الملف الذي حفظته سابقًا وسنسترجع منه"),
-                                onClick = { restorer.launch(arrayOf("*/*")) },
-                            ) {}
-                            Row56(
                                 Icons.Default.Add, s.t("Create a new backup file", "إنشاء ملف نسخ جديد"),
                                 s.t("Pick Google Drive or any folder; it updates itself", "اختر Google Drive أو أي مجلد، ويتحدث تلقائيًا"),
                                 onClick = { creator.launch("ahilla-backup.json") },
                             ) {}
+                            Row56(
+                                Icons.Default.Refresh, s.t("Use an existing backup", "استخدام نسخة موجودة"),
+                                s.t("Pick the file you saved before and restore it", "اختر الملف الذي حفظته سابقًا وسنسترجع منه"),
+                                onClick = { restorer.launch(arrayOf("application/json")) },
+                            ) {}
+                            Row56(
+                                null, s.t("Can't see your file? Show all files", "لا يظهر ملفك؟ إظهار كل الملفات"), null,
+                                onClick = { restorer.launch(arrayOf("*/*")) },
+                            ) {}
                         } else {
                             Row56(Icons.Default.Star, file?.first ?: "", s.t("Linked. It updates itself.", "تم الربط. يتحدث تلقائيًا."), onClick = null) {}
                         }
+                    }
+                    restored?.let { n ->
+                        Hint(
+                            if (n >= 0) s.t("Restored $n events. Linked for automatic backup.", "تم استرجاع ${s.num(n)} حدث، والملف مربوط للنسخ التلقائي.")
+                            else s.t("Could not read that file. Pick a backup made by this app.", "تعذّرت قراءة الملف. اختر نسخة احتياطية من هذا التطبيق.")
+                        )
                     }
                     Hint(s.t("Nothing leaves your phone unless you pick a file.", "لا يغادر شيء هاتفك إلا إذا اخترت ملفًا."))
                 }
