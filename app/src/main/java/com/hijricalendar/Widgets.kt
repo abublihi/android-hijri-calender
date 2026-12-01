@@ -162,7 +162,7 @@ private suspend fun loadSnap(ctx: Context): WSnap {
 private fun WSnap.monthLabel(c: WCfg, d: LocalDate, withYear: Boolean = false): String {
     val (n, name) = if (s.hijriPrimary) HijriEngine.toHijri(d).let { it.month to s.hijriMonthName(it.month) } else d.monthValue to s.gregMonthName(d.monthValue)
     val year = if (withYear) " " + s.num(if (s.hijriPrimary) HijriEngine.toHijri(d).year else d.year) else ""
-    return when (c.label) { 0 -> "${s.num(n)} · $name"; 1 -> s.num(n); else -> name } + year
+    return when (c.label) { 0 -> "$name (${s.num(n)})"; 1 -> s.num(n); else -> name } + year
 }
 
 private fun WSnap.dateLine(c: WCfg, d: LocalDate, hijri: Boolean): String {
