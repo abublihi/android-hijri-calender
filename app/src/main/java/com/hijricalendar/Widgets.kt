@@ -539,7 +539,7 @@ private class MonthWidget : BaseWidget() {
             s.dowName(today.dayOfWeek) + " · " + (if (s.hijriPrimary) s.gregText(today) else s.hijriText(HijriEngine.toHijri(today)))
         else null
         val gridW = if (wide) w * 0.56f else w
-        val headerH = if (sub != null) 46f else 28f
+        val headerH = if (sub != null) 50f else 34f
         val cellW = gridW / 7f
         val cellH = ((hAll - headerH - 22f) / weeks).coerceAtLeast(18f)
         val numSize = minOf(cellW * 0.36f, cellH * 0.3f).coerceIn(10f, 17f)
@@ -553,8 +553,13 @@ private class MonthWidget : BaseWidget() {
         Row(GlanceModifier.fillMaxSize()) {
             Column(if (wide) GlanceModifier.width(gridW.dp).fillMaxHeight() else GlanceModifier.fillMaxSize()) {
                 Column(GlanceModifier.fillMaxWidth()) {
-                Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (w >= 300f) 19f else 16f, p.tx, bold = true), maxLines = 1)
-                if (sub != null) Text(sub, style = txt(c, 12f, p.tx2), maxLines = 1)
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(GlanceModifier.defaultWeight()) {
+                        Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (w >= 300f) 19f else 16f, p.tx, bold = true), maxLines = 1)
+                        if (sub != null) Text(sub, style = txt(c, 12f, p.tx2), maxLines = 1)
+                    }
+                    ActionButton(ctx, c, p, 1, if (w >= 300f) 32 else 28)
+                }
                 Spacer(GlanceModifier.height(4.dp))
                 Row(GlanceModifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
                     s.weekdayOrder().forEach { d ->

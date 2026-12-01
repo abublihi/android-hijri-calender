@@ -49,7 +49,7 @@ class WidgetConfigActivity : ComponentActivity() {
             cls.endsWith("MoonReceiver") -> "moon"
             else -> "month"
         }
-        val defaultAction = if (kind == "agenda") 1 else 2
+        val defaultAction = if (kind == "agenda" || kind == "month") 1 else 2
         lifecycleScope.launch {
             val s = loadSettings(applicationContext)
             setContent {
@@ -58,7 +58,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 val showGreg = kind in listOf("strip", "today", "month", "moon")
                 val showHolidays = kind in listOf("today", "agenda", "month")
                 val showEvents = kind in listOf("today", "next", "agenda", "month")
-                val showAction = kind != "month" && kind != "moon"
+                val showAction = kind != "moon"
                 AppTheme(s) {
                     Surface(color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface) {
                         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
