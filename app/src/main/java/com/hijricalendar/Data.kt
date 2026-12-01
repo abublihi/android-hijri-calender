@@ -440,6 +440,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     val syncFailed = MutableStateFlow(false)
 
     val newEventRequest = MutableStateFlow(0)
+    val openDayRequest = MutableStateFlow<Long?>(null)
 
     private val widgetRefresh = viewModelScope.launch {
         dao.all().debounce(500).collect { WidgetUpdater.all(app) }

@@ -41,6 +41,10 @@ class MainActivity : ComponentActivity() {
 
     /** A calendar (.ics) file opened with, or shared to, the app. */
     private fun handleShared(intent: Intent?) {
+        if (intent?.action == "com.hijricalendar.OPEN_DAY") {
+            intent.data?.lastPathSegment?.toLongOrNull()?.let { ViewModelProvider(this)[AppViewModel::class.java].openDayRequest.value = it }
+            intent.action = null
+        }
         if (intent?.action == "com.hijricalendar.NEW_EVENT") {
             ViewModelProvider(this)[AppViewModel::class.java].newEventRequest.value++
             intent.action = null

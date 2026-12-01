@@ -311,12 +311,16 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         val en = (st + 60).coerceAtMost(23 * 60 + 59)
         return EventEntity(title = "", startDay = day.toEpochDay(), endDay = day.toEpochDay(), startMin = st, endMin = en, allDay = false, reminders = s.defaultReminders)
     }
+    val openReq by vm.openDayRequest.collectAsState()
     LaunchedEffect(newReq) { if (newReq > 0) editing = newEvent(LocalDate.now()) }
     fun openDay(d: LocalDate) {
         showSel = true
         anchorDay = d.toEpochDay()
         if (view != AppView.DAY) dayReturn = view
         view = AppView.DAY
+    }
+    LaunchedEffect(openReq) {
+        openReq?.let { openDay(LocalDate.ofEpochDay(it)); vm.openDayRequest.value = null }
     }
     fun periodOf(v: AppView, a: LocalDate): Long = when (v) {
         AppView.YEAR -> s.yearStart(a).toEpochDay()

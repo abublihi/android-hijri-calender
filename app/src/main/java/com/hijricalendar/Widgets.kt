@@ -178,22 +178,22 @@ private fun WSnap.dateLine(c: WCfg, d: LocalDate, hijri: Boolean): String {
 
 private fun WSnap.dayNumber(d: LocalDate) = s.num(if (s.hijriPrimary) HijriEngine.toHijri(d).day else d.dayOfMonth)
 
-private class Item(val title: String, val time: String, val color: Color, val occasion: Boolean)
+private class Item(val title: String, val time: String, val color: Color, val occasion: Boolean, val day: LocalDate)
 
 /** Occasions, holidays and the user's events of one day, in the order shown in the app. */
 private fun WSnap.itemsOf(d: LocalDate, c: WCfg): List<Item> {
     val out = ArrayList<Item>()
     val h = HijriEngine.toHijri(d)
     if (c.holidays) {
-        s.occasionOf(h)?.let { out += Item(if (s.arabic) it.ar else it.en, "", Color(0xFFBF4A00), true) }
-        s.specialsOn(d, h).forEach { out += Item(it.label(s), "", Color(0xFFBF4A00), true) }
+        s.occasionOf(h)?.let { out += Item(if (s.arabic) it.ar else it.en, "", Color(0xFFBF4A00), true, d) }
+        s.specialsOn(d, h).forEach { out += Item(it.label(s), "", Color(0xFFBF4A00), true, d) }
     }
     if (c.events) {
         byDay[d].orEmpty().sortedWith(compareBy({ !it.allDay }, { it.startMin })).forEach {
             out += Item(
                 it.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
                 if (it.allDay) s.t("All day", "طوال اليوم") else s.timeText(it.startMin),
-                eventColor(it.color), false,
+                eventColor(it.color), false, d,
             )
         }
     }
@@ -204,6 +204,12 @@ private fun WSnap.itemsOf(d: LocalDate, c: WCfg): List<Item> {
 
 private val OPEN_APP = "com.hijricalendar.OPEN"
 private val NEW_EVENT = "com.hijricalendar.NEW_EVENT"
+private val OPEN_DAY = "com.hijricalendar.OPEN_DAY"
+
+/** Opens the app on a given day. The day is in the data so each day gets its own pending intent. */
+private fun openDayAction(ctx: Context, d: LocalDate) = actionStartActivity(
+    Intent(ctx, MainActivity::class.java).setAction(OPEN_DAY).setData(android.net.Uri.parse("ahilla://day/${d.toEpochDay()}")),
+)
 
 private fun fs(c: WCfg, v: Float) = (v * when (c.textSize) { 0 -> 0.9f; 2 -> 1.15f; else -> 1f }).sp
 
@@ -401,7 +407,7 @@ private class NextWidget : BaseWidget() {
                 Text(s.t("No upcoming events", "لا أحداث قادمة"), style = txt(c, 15f, p.tx2))
             } else {
                 val e = found
-                Row(GlanceModifier.fillMaxWidth()) {
+                Row(GlanceModifier.fillMaxWidth().clickable(openDayAction(ctx, foundDay))) {
                     Box(GlanceModifier.width(5.dp).height(44.dp).background(ColorProvider(eventColor(e.color))).cornerRadius(3.dp)) {}
                     Spacer(GlanceModifier.width(10.dp))
                     Column {
@@ -449,7 +455,7 @@ private class AgendaWidget : BaseWidget() {
                 if (head != null) {
                     Text(head, style = txt(c, 12f, p.accent, bold = true), modifier = GlanceModifier.padding(top = 4.dp))
                 } else if (item != null) {
-                    Row(GlanceModifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(GlanceModifier.fillMaxWidth().height(28.dp).clickable(openDayAction(ctx, item.day)), verticalAlignment = Alignment.CenterVertically) {
                         Box(GlanceModifier.width(4.dp).height(20.dp).background(ColorProvider(item.color)).cornerRadius(2.dp)) {}
                         Spacer(GlanceModifier.width(10.dp))
                         Text(
@@ -491,7 +497,10 @@ private class MonthWidget : BaseWidget() {
                 Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                     for (col in 0..6) {
                         val cell = cells.getOrNull(r * 7 + col - off)
-                        Box(GlanceModifier.defaultWeight().fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Box(
+                            if (cell != null) GlanceModifier.defaultWeight().fillMaxHeight().clickable(openDayAction(ctx, cell.date)) else GlanceModifier.defaultWeight().fillMaxHeight(),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             if (cell != null) {
                                 val isToday = cell.date == today
                                 val holiday = c.holidays && s.specialsOn(cell.date, cell.hijri).any { it.kind == SpecialKind.HOLIDAY }
