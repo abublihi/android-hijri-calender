@@ -548,7 +548,7 @@ private class MonthWidget : BaseWidget() {
         val barText = (numSize * 0.62f).coerceIn(8f, 11f)
         val barH = barText * 1.45f
         val maxBars = if (cellW >= 40f) ((cellH - circle - 4f) / (barH + 1.5f)).toInt().coerceIn(0, 3) else 0
-        val line = ColorProvider(p.tx2.copy(alpha = 0.28f))
+        val line = ColorProvider(p.tx2.copy(alpha = 0.22f))
 
         Row(GlanceModifier.fillMaxSize()) {
             Column(if (wide) GlanceModifier.width(gridW.dp).fillMaxHeight() else GlanceModifier.fillMaxSize()) {
@@ -579,7 +579,7 @@ private class MonthWidget : BaseWidget() {
                             Row(GlanceModifier.defaultWeight().fillMaxHeight()) {
                                 Column(
                                     GlanceModifier.defaultWeight().fillMaxHeight()
-                                        .background(ColorProvider(if (cl == null) p.tx2.copy(alpha = 0.10f) else if (weekendCol) p.tx2.copy(alpha = 0.07f) else Color.Transparent))
+                                        
                                         .let { if (cl != null) it.clickable(openDayAction(ctx, cl.date)) else it },
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
@@ -614,7 +614,7 @@ private class MonthWidget : BaseWidget() {
                                                     Box(GlanceModifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 0.5.dp)) {
                                                         Text(
                                                             e.title.ifBlank { "•" },
-                                                            modifier = GlanceModifier.fillMaxWidth().background(ColorProvider(col2)).cornerRadius(3.dp).padding(horizontal = 2.dp),
+                                                            modifier = GlanceModifier.fillMaxWidth().background(ColorProvider(col2)).cornerRadius(6.dp).padding(horizontal = 2.dp),
                                                             style = txt(c, barText, if (col2.luminance() > 0.6f) Color.Black else Color.White, bold = true),
                                                             maxLines = 1,
                                                         )
@@ -628,11 +628,10 @@ private class MonthWidget : BaseWidget() {
                                         }
                                     }
                                 }
-                                Box(GlanceModifier.width(1.dp).fillMaxHeight().background(line)) {}
                             }
                         }
                     }
-                    Box(GlanceModifier.fillMaxWidth().height(1.dp).background(line)) {}
+                    if (r < weeks - 1) Box(GlanceModifier.fillMaxWidth().height(1.dp).background(line)) {}
                   }
                 }
             }
