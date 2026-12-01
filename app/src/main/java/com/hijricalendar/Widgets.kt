@@ -356,8 +356,8 @@ private class TodayWidget : BaseWidget() {
             Text(snap.dayNumber(today), style = txt(c, 36f, p.accent, bold = true), maxLines = 1)
             Spacer(GlanceModifier.defaultWeight())
             Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (c.label == 1) 18f else 13f, p.tx, bold = true), maxLines = 1)
+            if (c.greg) s.secondaryText(today)?.let { Text(it, style = txt(c, 11f, p.tx2), maxLines = 1) }
             if (special != null) Text(special.title, style = txt(c, 11f, p.accent, bold = true), maxLines = 1)
-            else if (c.greg) s.secondaryText(today)?.let { Text(it, style = txt(c, 11f, p.tx2), maxLines = 1) }
         }
     }
 }
@@ -535,7 +535,9 @@ private class MonthWidget : BaseWidget() {
         val off = s.offset(m.first)
         val weeks = (off + cells.size + 6) / 7
         val byDay = expand(snap.all, m.first, m.first.plusDays(m.len - 1L))
-        val sub = if (c.greg) s.monthSubtitle(m) else null
+        val sub = if (c.greg && s.mode != CalMode.HIJRI_ONLY)
+            s.dowName(today.dayOfWeek) + " · " + (if (s.hijriPrimary) s.gregText(today) else s.hijriText(HijriEngine.toHijri(today)))
+        else null
         val gridW = if (wide) w * 0.56f else w
         val headerH = if (sub != null) 46f else 28f
         val cell = minOf(gridW / 7f, (hAll - headerH - 22f) / weeks).coerceAtLeast(18f)
