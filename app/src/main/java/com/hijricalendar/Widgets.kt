@@ -547,7 +547,9 @@ private class MonthWidget : BaseWidget() {
         val dot = (cellW * 0.13f).coerceIn(4f, 7f)
         val barText = (numSize * 0.62f).coerceIn(8f, 11f)
         val barH = barText * 1.45f
-        val maxBars = if (cellW >= 40f) ((cellH - circle - 4f) / (barH + 1.5f)).toInt().coerceIn(0, 3) else 0
+        val showSec = c.greg && s.mode != CalMode.HIJRI_ONLY
+        val secSize = (numSize * 0.66f).coerceIn(8f, 11f)
+        val maxBars = if (cellW >= 40f) ((cellH - circle - 4f - (if (showSec) secSize * 1.3f else 0f)) / (barH + 1.5f)).toInt().coerceIn(0, 3) else 0
         val line = ColorProvider(p.tx2.copy(alpha = 0.22f))
 
         Row(GlanceModifier.fillMaxSize()) {
@@ -606,6 +608,7 @@ private class MonthWidget : BaseWidget() {
                                                 ),
                                             )
                                         }
+                                        if (showSec && cl.secondary != null) Text(s.num(cl.secondary), style = txt(c, secSize, p.tx2, align = TextAlign.Center), maxLines = 1)
                                         if (evs.isNotEmpty()) {
                                             if (maxBars > 0) {
                                                 val shown = if (evs.size > maxBars) maxBars - 1 else evs.size
