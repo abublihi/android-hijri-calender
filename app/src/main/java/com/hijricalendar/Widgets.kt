@@ -540,11 +540,15 @@ private class MonthWidget : BaseWidget() {
         else null
         val gridW = if (wide) w * 0.56f else w
         val headerH = if (sub != null) 46f else 28f
-        val cell = minOf(gridW / 7f, (hAll - headerH - 22f) / weeks).coerceAtLeast(18f)
-        val numSize = (cell * 0.46f).coerceIn(12f, 28f)
-        val circle = (cell * 0.72f).coerceAtMost(40f)
-        val dot = (cell * 0.11f).coerceIn(4f, 8f)
-        val showTitles = cell >= 60f
+        val cellW = gridW / 7f
+        val cellH = ((hAll - headerH - 22f) / weeks).coerceAtLeast(18f)
+        val numSize = minOf(cellW * 0.36f, cellH * 0.3f).coerceIn(10f, 17f)
+        val circle = (numSize * 1.75f)
+        val dot = (cellW * 0.13f).coerceIn(4f, 7f)
+        val barText = (numSize * 0.62f).coerceIn(8f, 11f)
+        val barH = barText * 1.45f
+        val maxBars = if (cellW >= 40f) ((cellH - circle - 4f) / (barH + 1.5f)).toInt().coerceIn(0, 3) else 0
+        val line = ColorProvider(p.tx2.copy(alpha = 0.28f))
 
         Row(GlanceModifier.fillMaxSize()) {
             Column(if (wide) GlanceModifier.width(gridW.dp).fillMaxHeight() else GlanceModifier.fillMaxSize()) {
@@ -558,19 +562,24 @@ private class MonthWidget : BaseWidget() {
                         }
                     }
                 }
+                Box(GlanceModifier.fillMaxWidth().height(1.dp).background(line)) {}
                 for (r in 0 until weeks) {
                     Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                         for (col in 0..6) {
                             val cl = cells.getOrNull(r * 7 + col - off)
-                            Box(
-                                if (cl != null) GlanceModifier.defaultWeight().fillMaxHeight().clickable(openDayAction(ctx, cl.date)) else GlanceModifier.defaultWeight().fillMaxHeight(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (cl != null) {
-                                    val isToday = cl.date == today
-                                    val holiday = c.holidays && s.specialsOn(cl.date, cl.hijri).any { it.kind == SpecialKind.HOLIDAY }
-                                    val evs = if (c.events) byDay[cl.date].orEmpty() else emptyList()
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val weekendCol = s.isWeekend(s.weekdayOrder()[col])
+                            Row(GlanceModifier.defaultWeight().fillMaxHeight()) {
+                                Column(
+                                    GlanceModifier.defaultWeight().fillMaxHeight()
+                                        .background(ColorProvider(if (cl == null) p.tx2.copy(alpha = 0.10f) else if (weekendCol) p.tx2.copy(alpha = 0.07f) else Color.Transparent))
+                                        .let { if (cl != null) it.clickable(openDayAction(ctx, cl.date)) else it },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    if (cl != null) {
+                                        val isToday = cl.date == today
+                                        val holiday = c.holidays && s.specialsOn(cl.date, cl.hijri).any { it.kind == SpecialKind.HOLIDAY }
+                                        val evs = if (c.events) byDay[cl.date].orEmpty() else emptyList()
+                                        Spacer(GlanceModifier.height(1.dp))
                                         Box(
                                             if (isToday) GlanceModifier.size(circle.dp).background(ColorProvider(p.accent)).cornerRadius((circle / 2).dp) else GlanceModifier.size(circle.dp),
                                             contentAlignment = Alignment.Center,
@@ -589,18 +598,33 @@ private class MonthWidget : BaseWidget() {
                                                 ),
                                             )
                                         }
-                                        Spacer(GlanceModifier.height(3.dp))
                                         if (evs.isNotEmpty()) {
-                                            if (showTitles) Text(
-                                                evs.first().title.ifBlank { "•" },
-                                                style = txt(c, 10f, eventColor(evs.first().color), bold = true), maxLines = 1,
-                                            ) else Box(GlanceModifier.size(dot.dp).background(ColorProvider(p.accent)).cornerRadius((dot / 2).dp)) {}
+                                            if (maxBars > 0) {
+                                                val shown = if (evs.size > maxBars) maxBars - 1 else evs.size
+                                                evs.take(shown).forEach { e ->
+                                                    val col2 = eventColor(e.color)
+                                                    Box(GlanceModifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 0.5.dp)) {
+                                                        Text(
+                                                            e.title.ifBlank { "•" },
+                                                            modifier = GlanceModifier.fillMaxWidth().background(ColorProvider(col2)).cornerRadius(3.dp).padding(horizontal = 2.dp),
+                                                            style = txt(c, barText, if (col2.luminance() > 0.6f) Color.Black else Color.White, bold = true),
+                                                            maxLines = 1,
+                                                        )
+                                                    }
+                                                }
+                                                if (evs.size > maxBars) Text("+" + s.num(evs.size - shown), style = txt(c, barText, p.tx2, bold = true), maxLines = 1)
+                                            } else {
+                                                Spacer(GlanceModifier.height(2.dp))
+                                                Box(GlanceModifier.size(dot.dp).background(ColorProvider(eventColor(evs.first().color))).cornerRadius((dot / 2).dp)) {}
+                                            }
                                         }
                                     }
                                 }
+                                Box(GlanceModifier.width(1.dp).fillMaxHeight().background(line)) {}
                             }
                         }
                     }
+                    Box(GlanceModifier.fillMaxWidth().height(1.dp).background(line)) {}
                 }
             }
             if (wide) {
