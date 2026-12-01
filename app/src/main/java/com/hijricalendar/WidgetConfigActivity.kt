@@ -94,7 +94,6 @@ class WidgetConfigActivity : ComponentActivity() {
                             }
                             Group {
                                 PickRow(null, s.t("Text size", "حجم الخط"), listOf(s.t("Small", "صغير"), s.t("Normal", "عادي"), s.t("Large", "كبير")), c.textSize, s) { c = c.copy(textSize = it) }
-                                if (c.bg == 1 || c.bg == 0) PickRow(null, s.t("Theme", "المظهر"), listOf(s.t("System", "النظام"), s.t("Light", "فاتح"), s.t("Dark", "داكن")), c.theme, s) { c = c.copy(theme = it) }
                             }
                             val sysOk = android.os.Build.VERSION.SDK_INT >= 31
                             var pick by remember { mutableStateOf<String?>(null) }
