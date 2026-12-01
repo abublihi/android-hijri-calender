@@ -18,7 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.luminance
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.compose.ui.graphics.toArgb
 import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -62,10 +66,10 @@ data class WCfg(
     val holidays: Boolean = true,  // occasions and official holidays
     val events: Boolean = true,    // the user's own events
     val theme: Int = 0,            // 0 = system, 1 = light, 2 = dark
-    val accent: Int = 0xFF0E7C66.toInt(),
+    val accent: Int = 0,             // 0 = app color, 1 = system (Material You), otherwise custom
     val opacity: Int = 90,         // background, percent
     val textSize: Int = 1,         // 0 small, 1 normal, 2 large
-    val bg: Int = 0,               // 0 = automatic, otherwise a custom background color
+    val bg: Int = 0,               // 0 = automatic, 1 = system (Material You), otherwise custom
     val action: Int = -1,          // corner button: -1 default of the widget, 0 none, 1 new event, 2 open app
 )
 
@@ -110,20 +114,38 @@ object WidgetCfg {
 
 private class WPal(val card: Color, val tx: Color, val tx2: Color, val accent: Color, val onAccent: Color, val red: Color)
 
-private fun palette(ctx: Context, c: WCfg): WPal {
-    val custom = c.bg != 0
+private fun isCustom(v: Int) = v != 0 && v != 1
+
+private fun palette(ctx: Context, c: WCfg, s: Settings): WPal {
+    val canDyn = android.os.Build.VERSION.SDK_INT >= 31
     val dark = when {
-        custom -> Color(c.bg).luminance() < 0.45f
+        isCustom(c.bg) -> Color(c.bg).luminance() < 0.45f
         c.theme == 1 -> false
         c.theme == 2 -> true
         else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
-    val accent = Color(c.accent)
-    // On a dark card, lighten the accent so it stays readable.
-    val acc = if (dark) androidx.compose.ui.graphics.lerp(accent, Color.White, 0.35f) else accent
-    val card = if (custom) Color(c.bg) else if (dark) Color(0xFF1B2622) else Color(0xFFF6F8F5)
-    return if (dark) WPal(card, Color(0xFFE4EAE6), Color(0xFFB4BFB9), acc, Color(0xFF08201A), Color(0xFFF2897E))
-    else WPal(card, Color(0xFF1B1F1D), Color(0xFF4A524E), acc, Color.White, Color(0xFFC0392B))
+    val dynBg = canDyn && c.bg == 1
+    val dynAcc = canDyn && c.accent == 1
+    val sch = if (dynBg || dynAcc) {
+        if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else androidx.compose.material3.dynamicLightColorScheme(ctx)
+    } else null
+    val base = when {
+        dynAcc && sch != null -> sch.primary
+        isCustom(c.accent) -> Color(c.accent)
+        else -> ACCENTS[s.accent.coerceIn(0, ACCENTS.lastIndex)]
+    }
+    // On a dark card, lighten a fixed accent so it stays readable.
+    val acc = if (dark && !(dynAcc && sch != null)) androidx.compose.ui.graphics.lerp(base, Color.White, 0.35f) else base
+    val onAcc = if (dynAcc && sch != null) sch.onPrimary else if (dark) Color(0xFF08201A) else Color.White
+    val card = when {
+        dynBg && sch != null -> sch.surfaceContainerHigh
+        isCustom(c.bg) -> Color(c.bg)
+        dark -> Color(0xFF1B2622)
+        else -> Color(0xFFF6F8F5)
+    }
+    val tx = if (dynBg && sch != null) sch.onSurface else if (dark) Color(0xFFE4EAE6) else Color(0xFF1B1F1D)
+    val tx2 = if (dynBg && sch != null) sch.onSurfaceVariant else if (dark) Color(0xFFB4BFB9) else Color(0xFF4A524E)
+    return WPal(card, tx, tx2, acc, onAcc, if (dark) Color(0xFFF2897E) else Color(0xFFC0392B))
 }
 
 private class WSnap(val s: Settings, val today: LocalDate, val all: List<EventEntity>, val byDay: Map<LocalDate, List<EventEntity>>)
@@ -199,18 +221,60 @@ private fun Card(ctx: Context, c: WCfg, p: WPal, padH: Int, padV: Int, content: 
     ) { content() }
 }
 
-/** The small button in a corner: adds an event, opens the app, or is hidden, as chosen for the widget. */
+/** Moon drawn for a Hijri day: new on the 1st, full around the 15th, new again at the end of the month. */
+private fun moonBitmap(day: Int, len: Int, lit: Color, dark: Color, px: Int = 256): android.graphics.Bitmap {
+    val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+    val cv = android.graphics.Canvas(bmp)
+    val cx = px / 2f; val r = px / 2f - 6f
+    val d = day.coerceIn(1, len)
+    val p = if (d <= 15) (d - 1) / 14f * 0.5f else 0.5f + (d - 15) / (len - 15).coerceAtLeast(1).toFloat() * 0.5f
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    paint.color = dark.toArgb(); cv.drawCircle(cx, cx, r, paint)
+    val rx = r * kotlin.math.abs(kotlin.math.cos(2 * Math.PI * p)).toFloat()
+    val circle = android.graphics.RectF(cx - r, cx - r, cx + r, cx + r)
+    val ell = android.graphics.RectF(cx - rx, cx - r, cx + rx, cx + r)
+    val path = android.graphics.Path()
+    val waxing = p < 0.5f
+    val crescent = (p < 0.25f) || (p > 0.75f)
+    path.arcTo(circle, -90f, 180f)                       // right half of the disc, top to bottom
+    if (crescent) path.arcTo(ell, 90f, -180f) else path.arcTo(ell, 90f, 180f)
+    path.close()
+    paint.color = lit.toArgb()
+    cv.save()
+    if (!waxing) cv.scale(-1f, 1f, cx, cx)               // waning: lit side on the left
+    if (p in 0.03f..0.97f) cv.drawPath(path, paint)
+    cv.restore()
+    return bmp
+}
+
+private fun moonFor(d: LocalDate): Pair<Int, Int> {
+    val h = HijriEngine.toHijri(d)
+    return h.day to HijriEngine.monthLength(h.year, h.month)
+}
+
+/** The small button in a corner: adds an event, shows the moon, or is hidden, as chosen for the widget. */
 @Composable
 private fun ActionButton(ctx: Context, c: WCfg, p: WPal, default: Int, size: Int = 40) {
     val a = if (c.action < 0) default else c.action
     if (a == 0) return
+    if (a == 2) {
+        val (day, len) = moonFor(LocalDate.now())
+        Image(
+            provider = ImageProvider(moonBitmap(day, len, p.accent, p.tx2.copy(alpha = 0.3f))),
+            contentDescription = null, modifier = GlanceModifier.size(size.dp),
+        )
+        return
+    }
     Box(
         GlanceModifier.size(size.dp).background(ColorProvider(p.accent)).cornerRadius((size / 3).dp)
-            .clickable(actionStartActivity(Intent(ctx, MainActivity::class.java).setAction(if (a == 1) NEW_EVENT else OPEN_APP))),
+            .clickable(actionStartActivity(Intent(ctx, MainActivity::class.java).setAction(NEW_EVENT))),
         contentAlignment = Alignment.Center,
     ) {
-        if (a == 1) Text("+", style = TextStyle(color = ColorProvider(p.onAccent), fontSize = (size * 0.6f).sp, fontWeight = FontWeight.Bold))
-        else Text("📅", style = TextStyle(fontSize = (size * 0.45f).sp))
+        Image(
+            provider = ImageProvider(R.drawable.ic_plus), contentDescription = null,
+            colorFilter = ColorFilter.tint(ColorProvider(p.onAccent)),
+            modifier = GlanceModifier.size((size * 0.55f).dp),
+        )
     }
 }
 
@@ -235,7 +299,8 @@ private abstract class BaseWidget : GlanceAppWidget() {
                     c = WidgetCfg.load(context, wid)
                 }
             }
-            Card(context, c, palette(context, c), padH, pad) { Body(context, snap, c, palette(context, c)) }
+            val p = palette(context, c, snap.s)
+            Card(context, c, p, padH, pad) { Body(context, snap, c, p) }
         }
     }
 }
@@ -286,6 +351,26 @@ private class TodayWidget : BaseWidget() {
             else if (c.greg) s.secondaryText(today)?.let { Text(it, style = txt(c, 12f, p.tx2), maxLines = 1) }
             Spacer(GlanceModifier.defaultWeight())
             if (count > 0) Text(s.t("$count events today", "${s.num(count)} أحداث اليوم"), style = txt(c, 11f, p.tx2), maxLines = 1)
+        }
+    }
+}
+
+private class MoonWidget : BaseWidget() {
+    override val pad = 12
+    @Composable
+    override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
+        val s = snap.s
+        val (day, len) = moonFor(snap.today)
+        val h = HijriEngine.toHijri(snap.today)
+        Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(GlanceModifier.defaultWeight().fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Image(
+                    provider = ImageProvider(moonBitmap(day, len, p.accent, p.tx2.copy(alpha = 0.3f))),
+                    contentDescription = null, modifier = GlanceModifier.size(72.dp),
+                )
+            }
+            Text(s.num(day) + " " + s.hijriMonthName(h.month), style = txt(c, 15f, p.tx, bold = true), maxLines = 1)
+            if (c.greg) s.secondaryText(snap.today)?.let { Text(it, style = txt(c, 11f, p.tx2), maxLines = 1) }
         }
     }
 }
@@ -455,6 +540,7 @@ class StripReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWi
 class TodayReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = TodayWidget() }
 class NextReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = NextWidget() }
 class AgendaReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = AgendaWidget() }
+class MoonReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = MoonWidget() }
 class MonthReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = MonthWidget() }
 
 // ================================================================ keeping them current
@@ -467,6 +553,7 @@ object WidgetUpdater {
         runCatching { NextWidget().updateAll(ctx) }
         runCatching { AgendaWidget().updateAll(ctx) }
         runCatching { MonthWidget().updateAll(ctx) }
+        runCatching { MoonWidget().updateAll(ctx) }
     }
 
     /** Which widget class (by name) a widget id belongs to, then refresh just that kind. */
@@ -479,6 +566,7 @@ object WidgetUpdater {
             cls.endsWith("NextReceiver") -> NextWidget().updateAll(ctx)
             cls.endsWith("AgendaReceiver") -> AgendaWidget().updateAll(ctx)
             cls.endsWith("MonthReceiver") -> MonthWidget().updateAll(ctx)
+            cls.endsWith("MoonReceiver") -> MoonWidget().updateAll(ctx)
             else -> all(ctx)
         }
     }

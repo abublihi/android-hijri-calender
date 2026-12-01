@@ -59,4 +59,6 @@
     <string name="pv_t1">١٠:٠٠ ص</string>
     <string name="pv_t2">١:٠٠ م</string>
     <string name="pv_agenda_3">غداء</string>
+    <string name="w_moon">أطوار القمر</string>
+    <string name="pv_moon_1">١٢ جمادى الآخرة</string>
 </resources>

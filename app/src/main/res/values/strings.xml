@@ -59,4 +59,6 @@
     <string name="pv_t1">10:00 AM</string>
     <string name="pv_t2">1:00 PM</string>
     <string name="pv_agenda_3">Lunch</string>
+    <string name="w_moon">Moon phase</string>
+    <string name="pv_moon_1">12 Jumada II</string>
 </resources>
