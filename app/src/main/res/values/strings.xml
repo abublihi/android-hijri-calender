@@ -61,4 +61,6 @@
     <string name="pv_agenda_3">Lunch</string>
     <string name="w_moon">Moon phase</string>
     <string name="pv_moon_1">12 Jumada II</string>
+    <string name="pv_ev1">Team meeting</string>
+    <string name="pv_ev2">Lunch</string>
 </resources>

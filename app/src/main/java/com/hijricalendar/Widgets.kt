@@ -552,6 +552,7 @@ private class MonthWidget : BaseWidget() {
 
         Row(GlanceModifier.fillMaxSize()) {
             Column(if (wide) GlanceModifier.width(gridW.dp).fillMaxHeight() else GlanceModifier.fillMaxSize()) {
+                Column(GlanceModifier.fillMaxWidth()) {
                 Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (w >= 300f) 19f else 16f, p.tx, bold = true), maxLines = 1)
                 if (sub != null) Text(sub, style = txt(c, 12f, p.tx2), maxLines = 1)
                 Spacer(GlanceModifier.height(4.dp))
@@ -562,8 +563,10 @@ private class MonthWidget : BaseWidget() {
                         }
                     }
                 }
+                }
                 Box(GlanceModifier.fillMaxWidth().height(1.dp).background(line)) {}
                 for (r in 0 until weeks) {
+                  Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
                     Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                         for (col in 0..6) {
                             val cl = cells.getOrNull(r * 7 + col - off)
@@ -625,6 +628,7 @@ private class MonthWidget : BaseWidget() {
                         }
                     }
                     Box(GlanceModifier.fillMaxWidth().height(1.dp).background(line)) {}
+                  }
                 }
             }
             if (wide) {
