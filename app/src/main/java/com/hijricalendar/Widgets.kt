@@ -327,7 +327,7 @@ private class StripWidget : BaseWidget() {
                 )
                 Text(snap.dateLine(c, today, s.hijriPrimary), style = txt(c, 21f, p.tx, bold = true), maxLines = 1)
             }
-            ActionButton(ctx, c, p, 1, 44)
+            ActionButton(ctx, c, p, 2, 44)
         }
     }
 }
@@ -343,7 +343,7 @@ private class TodayWidget : BaseWidget() {
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.dowName(today.dayOfWeek), style = txt(c, 13f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
-                ActionButton(ctx, c, p, 0, 30)
+                ActionButton(ctx, c, p, 2, 30)
             }
             Text(snap.dayNumber(today), style = txt(c, 44f, p.accent, bold = true), maxLines = 1)
             Text(snap.monthLabel(c, today), style = txt(c, if (c.label == 1) 22f else 14f, p.tx, bold = true), maxLines = 1)
@@ -394,7 +394,7 @@ private class NextWidget : BaseWidget() {
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.t("Next event", "الحدث القادم"), style = txt(c, 12f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
-                ActionButton(ctx, c, p, 0, 30)
+                ActionButton(ctx, c, p, 2, 30)
             }
             Spacer(GlanceModifier.height(8.dp))
             if (found == null) {

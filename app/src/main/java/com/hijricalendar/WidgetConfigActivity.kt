@@ -49,7 +49,7 @@ class WidgetConfigActivity : ComponentActivity() {
             cls.endsWith("MoonReceiver") -> "moon"
             else -> "month"
         }
-        val defaultAction = if (kind == "strip" || kind == "agenda") 1 else 0
+        val defaultAction = if (kind == "agenda") 1 else 2
         lifecycleScope.launch {
             val s = loadSettings(applicationContext)
             setContent {
