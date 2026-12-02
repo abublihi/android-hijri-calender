@@ -591,7 +591,7 @@ private class MonthWidget : BaseWidget() {
                                         val evs = if (c.events) byDay[cl.date].orEmpty() else emptyList()
                                         Spacer(GlanceModifier.height(1.dp))
                                         Box(
-                                            if (isToday) GlanceModifier.size(circle.dp).background(ColorProvider(p.accent)).cornerRadius((circle / 2).dp) else GlanceModifier.size(circle.dp),
+                                            GlanceModifier.size(circle.dp).background(ColorProvider(if (isToday) p.accent else Color.Transparent)).cornerRadius((circle / 2).dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
