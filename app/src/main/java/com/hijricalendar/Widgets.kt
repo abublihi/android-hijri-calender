@@ -229,13 +229,14 @@ private fun Card(ctx: Context, c: WCfg, p: WPal, padH: Int, padV: Int, content: 
     ) { content() }
 }
 
-/** Moon drawn for a Hijri day: new on the 1st, full around the 15th, new again at the end of the month. */
+/** Moon drawn for a Hijri day from its approximate age: thin crescent on the 1st, full on the 14th to 15th, thin again by the 28th. */
 private fun moonBitmap(day: Int, len: Int, lit: Color, dark: Color, px: Int = 256): android.graphics.Bitmap {
     val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
     val cv = android.graphics.Canvas(bmp)
     val cx = px / 2f; val r = px / 2f - 6f
     val d = day.coerceIn(1, len)
-    val p = if (d <= 15) (d - 1) / 14f * 0.5f else 0.5f + (d - 15) / (len - 15).coerceAtLeast(1).toFloat() * 0.5f
+    // A Hijri day starts about a day or two after the new moon; the moon's age at midday is roughly day + 0.8.
+    val p = ((d + 0.8f) / 29.53f).coerceIn(0f, 1f)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     paint.color = dark.toArgb(); cv.drawCircle(cx, cx, r, paint)
     val rx = r * kotlin.math.abs(kotlin.math.cos(2 * Math.PI * p)).toFloat()
@@ -250,7 +251,7 @@ private fun moonBitmap(day: Int, len: Int, lit: Color, dark: Color, px: Int = 25
     paint.color = lit.toArgb()
     cv.save()
     if (!waxing) cv.scale(-1f, 1f, cx, cx)               // waning: lit side on the left
-    if (p in 0.03f..0.97f) cv.drawPath(path, paint)
+    if (p in 0.02f..0.985f) cv.drawPath(path, paint)
     cv.restore()
     return bmp
 }
