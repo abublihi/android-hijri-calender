@@ -354,8 +354,9 @@ private class TodayWidget : BaseWidget() {
                 Text(s.dowName(today.dayOfWeek), style = txt(c, 13f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
                 ActionButton(ctx, c, p, 2, 26)
             }
-            Text(snap.dayNumber(today), style = txt(c, 36f, p.accent, bold = true), maxLines = 1)
-            Spacer(GlanceModifier.defaultWeight())
+            Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.CenterStart) {
+                Text(snap.dayNumber(today), style = txt(c, 54f, p.accent, bold = true), maxLines = 1)
+            }
             Text(snap.monthLabel(c, today, withYear = true), style = txt(c, if (c.label == 1) 18f else 13f, p.tx, bold = true), maxLines = 1)
             if (c.greg && s.secondaryText(today) != null) Text(snap.dateLine(c, today, !s.hijriPrimary), style = txt(c, 11f, p.tx2), maxLines = 1)
             if (special != null) Text(special.title, style = txt(c, 11f, p.accent, bold = true), maxLines = 1)
