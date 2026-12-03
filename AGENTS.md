@@ -36,6 +36,20 @@ gradle :app:assembleRelease
 
 Pushing to `main` runs `.github/workflows/build.yml`, which builds the APK and publishes it as a GitHub release named `build-N`.
 
+## Read these first
+
+- [docs/PRINCIPLES.md](docs/PRINCIPLES.md): how the owner thinks about the product, what matters to them, and how precise to be.
+- [docs/WIDGETS.md](docs/WIDGETS.md): the widget system in detail (kinds, settings, sizing, pitfalls).
+- [docs/DECISIONS.md](docs/DECISIONS.md): what was tried, changed or removed, and why. Check it before reintroducing anything.
+
+## How to work with the owner
+
+- The owner writes in Arabic and tests every build on a real phone, then sends screenshots or short videos. Reply in Arabic unless they write English. Keep replies short and concrete: what changed, and what is not yet verified.
+- For anything visual, show the design first and agree on it, then build. They compare the phone screenshot with the design and notice spacing, size and proportion differences, so match the design, not just its idea.
+- Say plainly when something was not tested on a device. Never claim a visual result you have not seen.
+- After each change: commit, push, wait for the CI build, and report if it failed. A green build is not proof the screen looks right.
+- When something is unclear, offer a recommendation with the reason instead of an open question.
+
 ## Conventions
 
 - The app is bilingual. Every user-visible string needs an Arabic and an English version: `values/strings.xml` and `values-ar/strings.xml`, or `s.t("English", "عربي")` in code.

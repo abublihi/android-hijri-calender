@@ -90,7 +90,7 @@ gradle :app:assembleRelease
 Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance للودجت · حساب التاريخ الهجري عبر ICU في أندرويد.
 
 ### خارطة الطريق والمساهمة
-انظر [ROADMAP.md](ROADMAP.md). وتعليمات العمل على الكود في [AGENTS.md](AGENTS.md).
+انظر [ROADMAP.md](ROADMAP.md). وتعليمات العمل على الكود في [AGENTS.md](AGENTS.md)، ومبادئ المنتج في [docs/PRINCIPLES.md](docs/PRINCIPLES.md).
 
 ---
 
@@ -165,4 +165,4 @@ gradle :app:assembleRelease
 Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance for widgets · Android ICU for Hijri math.
 
 ### Roadmap and contributing
-See [ROADMAP.md](ROADMAP.md). Notes for working on the code are in [AGENTS.md](AGENTS.md).
+See [ROADMAP.md](ROADMAP.md). Notes for working on the code are in [AGENTS.md](AGENTS.md), and the product principles are in [docs/PRINCIPLES.md](docs/PRINCIPLES.md).
