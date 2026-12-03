@@ -1,20 +1,168 @@
-# Hijri Calendar (Android)
+<div align="center">
 
-Hijri-first calendar for Android: Hijri year overview, month/agenda views, Hijri-aware events and repeats,
-adjustable fonts and themes, Arabic/English with RTL, works fully offline.
+# أهلّة · Ahilla
 
-Built from the product specification. Kotlin, Jetpack Compose, Room, DataStore, Android ICU for Hijri math.
+**تقويم هجري أولًا لنظام أندرويد · A Hijri-first calendar for Android**
 
-## Build
+[العربية](#العربية) · [English](#english) · [Screenshots / لقطات الشاشة](#screenshots--لقطات-الشاشة)
 
-Pushing to `main` runs the **Build APK** GitHub Action. The finished APK is attached to a new
-GitHub Release (`Releases` on the repo page); open it on the phone and install it.
+</div>
 
-## Status
+---
 
-Done: Hijri-first modes, Umm al-Qura / tabular / astronomical + day adjustment, year overview,
-month view, agenda, event editor with Hijri repeats, Islamic occasions, themes, font settings,
-backup/restore to a file.
+## Screenshots / لقطات الشاشة
 
-Not yet: week/day views, widgets, reminders, Google Calendar sync, Google Drive backup, .ics import/export,
-bundled Arabic fonts.
+| | | | |
+|:--:|:--:|:--:|:--:|
+| <img src="docs/screenshots/year.jpg" width="190"><br>السنة · Year | <img src="docs/screenshots/month-dark.jpg" width="190"><br>الشهر (داكن) · Month (dark) | <img src="docs/screenshots/month-light.jpg" width="190"><br>الشهر (فاتح) · Month (light) | <img src="docs/screenshots/event.jpg" width="190"><br>حدث جديد · New event |
+| <img src="docs/screenshots/reminders.jpg" width="190"><br>التذكيرات · Reminders | <img src="docs/screenshots/settings.jpg" width="190"><br>الإعدادات · Settings | <img src="docs/screenshots/welcome.jpg" width="190"><br>الإعداد الأول · First-run setup | <img src="docs/screenshots/widgets.jpg" width="190"><br>التطبيقات المصغرة · Widgets |
+
+---
+
+## العربية
+
+**أهلّة** تقويم لأندرويد يجعل التاريخ الهجري هو الأساس، ويعرض الميلادي بجانبه عند الحاجة. يعمل بالكامل دون اتصال، ولا يحتاج حسابًا ولا خدمات جوجل.
+
+### الخصائص
+
+**التقويم الهجري**
+- ثلاثة أوضاع: هجري أولًا (مع الميلادي صغيرًا)، هجري فقط، أو ميلادي أولًا.
+- طرق حساب متعددة: أم القرى، والمدني (الحسابي)، والفلكي.
+- تعديل يدوي لجميع التواريخ الهجرية بيوم أو يومين.
+- تحديد بداية الأسبوع ويوم العطلة الأسبوعية.
+- عرض رقم يوم التقويم الآخر في كل خانة.
+
+**العروض**
+- **السنة:** كل أشهر السنة الهجرية في شاشة واحدة مع علامات للمناسبات.
+- **الشهر:** شبكة الشهر مع شرائط الأحداث الملونة، والضغط على اليوم يفتحه.
+- **الأجندة:** قائمة بالأحداث القادمة.
+- **اليوم:** جدول اليوم بالساعات.
+- يمكن اختيار شاشة البداية.
+
+**الأحداث**
+- إنشاء حدث بعنوان ولون وموقع وملاحظات، ليوم كامل أو بوقت محدد.
+- تكرار حسب التاريخ **الهجري**: شهريًا أو سنويًا، إضافة إلى اليومي والأسبوعي والميلادي الشهري والسنوي.
+- إذا كان اليوم 30 والشهر 29 يوميًا ينتقل التكرار إلى آخر يوم في الشهر.
+- استيراد أحداث من ملفات `.ics`.
+
+**التذكيرات**
+- عدة تذكيرات لكل حدث: وقت الحدث، أو قبله بدقائق أو ساعات أو أيام أو أسابيع.
+- تذكيرات افتراضية تُضاف تلقائيًا إلى كل حدث جديد.
+- تعمل بعد إعادة تشغيل الجهاز.
+
+**المناسبات والعطل**
+- المناسبات الإسلامية: رمضان، والعيدان، وعشر ذي الحجة، والأيام البيض وغيرها.
+- العطل الرسمية والأيام الوطنية لـ: السعودية، الإمارات، الكويت، قطر، البحرين، عُمان، مصر، الأردن.
+- التقويم الدراسي السعودي 1448–1449 (قد تتغير التواريخ بإعلان رسمي).
+
+**التطبيقات المصغرة (الودجت)**
+- ستة أنواع: شريط التاريخ (4×1)، اليوم (2×2)، الحدث القادم (2×2)، الأجندة (4×2)، الشهر (4×3)، وطور القمر (2×2).
+- ودجت الشهر بشبكة وشرائط أحداث، ويتجاوب مع حجمه، وفي المساحات الواسعة يضيف قائمة أحداث.
+- إعدادات مستقلة لكل ودجت: صيغة الشهر، والتقويم الآخر، والعطل، والأحداث، وزر الزاوية (حدث جديد أو طور القمر)، والألوان، والشفافية.
+- ألوان النظام (Material You) افتراضيًا، أو ألوان مخصصة.
+- الضغط على حدث أو يوم يفتح ذلك اليوم في التطبيق.
+
+**المظهر**
+- فاتح أو داكن أو حسب النظام، مع وضع أسود كامل.
+- لون أساسي (ألوان النظام الديناميكية على أندرويد 12 فأحدث، أو لون تختاره).
+- حجم الخط ونوعه، وأرقام عربية أو لاتينية.
+- عربي وإنجليزي مع دعم كامل لاتجاه الكتابة من اليمين إلى اليسار.
+
+**النسخ الاحتياطي**
+- ربط ملف نسخ احتياطي في جوجل درايف أو دروب بوكس أو أي مجلد، ويُحدَّث تلقائيًا عند تغيّر الأحداث.
+- استعادة من ملف موجود، أو حفظ نسخة JSON لمرة واحدة.
+- معالج إعداد أولي يساعد على اختيار اللغة والتقويم والاستعادة.
+
+### التثبيت
+1. افتح صفحة [الإصدارات (Releases)](../../releases) ونزّل أحدث ملف `HijriCalendar.apk`.
+2. افتحه على الجهاز واسمح بالتثبيت من هذا المصدر إذا طُلب منك.
+
+الحد الأدنى: أندرويد 8.0 (API 26).
+
+### البناء من المصدر
+يبني GitHub Actions الملف تلقائيًا عند كل دفع إلى `main` ويرفقه بإصدار جديد. للبناء محليًا:
+
+```bash
+gradle :app:assembleRelease
+```
+
+### التقنيات
+Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance للودجت · حساب التاريخ الهجري عبر ICU في أندرويد.
+
+### خارطة الطريق والمساهمة
+انظر [ROADMAP.md](ROADMAP.md). وتعليمات العمل على الكود في [AGENTS.md](AGENTS.md).
+
+---
+
+## English
+
+**Ahilla** is an Android calendar that puts the Hijri date first and shows the Gregorian one alongside when you want it. It works fully offline, with no account and no Google services.
+
+### Features
+
+**Hijri calendar**
+- Three modes: Hijri first (small Gregorian beside it), Hijri only, or Gregorian first.
+- Several calculation methods: Umm al-Qura, civil (tabular), and astronomical.
+- Shift every Hijri date by a day or two to match local moon sighting.
+- Choose the first day of the week and the weekend days.
+- Optionally show the other calendar's day number in every cell.
+
+**Views**
+- **Year:** all months of the Hijri year on one screen, with occasion markers.
+- **Month:** a month grid with colored event bars; tap a day to open it.
+- **Agenda:** a list of upcoming events.
+- **Day:** an hourly timeline.
+- Pick which screen opens first.
+
+**Events**
+- Title, color, location and notes; all-day or timed.
+- Repeat by the **Hijri** date, monthly or yearly, as well as daily, weekly, and Gregorian monthly or yearly.
+- When the event is on day 30 and the month has 29, it moves to the last day of that month.
+- Import events from `.ics` files.
+
+**Reminders**
+- Several reminders per event: at the start, or minutes, hours, days or weeks before.
+- Default reminders added automatically to every new event.
+- They survive a device restart.
+
+**Occasions and holidays**
+- Islamic occasions: Ramadan, both Eids, the first ten days of Dhu al-Hijjah, the white days, and more.
+- Official holidays and national days for Saudi Arabia, UAE, Kuwait, Qatar, Bahrain, Oman, Egypt and Jordan.
+- Saudi school calendar 1448–1449 (dates may change with official announcements).
+
+**Home-screen widgets**
+- Six kinds: Date strip (4×1), Today (2×2), Next event (2×2), Agenda (4×2), Month (4×3), and Moon phase (2×2).
+- The Month widget has a grid with event bars, adapts to its size, and adds an agenda panel when it is wide.
+- Per-widget settings: month format, other calendar, holidays, events, corner button (new event or moon phase), colors and opacity.
+- System colors (Material You) by default, or your own colors.
+- Tapping an event or a day opens that day in the app.
+
+**Appearance**
+- Light, dark or follow the system, plus pure-black dark mode.
+- Accent color (dynamic colors on Android 12+, or your own).
+- Text size and font, Arabic-Indic or Latin digits.
+- Arabic and English, with full right-to-left support.
+
+**Backup**
+- Link a backup file in Google Drive, Dropbox or any folder; it updates itself when events change.
+- Restore from an existing file, or save a one-time JSON copy.
+- A first-run wizard helps you choose language, calendar and restore.
+
+### Install
+1. Open the [Releases](../../releases) page and download the latest `HijriCalendar.apk`.
+2. Open it on your phone and allow installs from this source if asked.
+
+Requires Android 8.0 (API 26) or newer.
+
+### Build from source
+GitHub Actions builds the APK on every push to `main` and attaches it to a new release. To build locally:
+
+```bash
+gradle :app:assembleRelease
+```
+
+### Tech stack
+Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance for widgets · Android ICU for Hijri math.
+
+### Roadmap and contributing
+See [ROADMAP.md](ROADMAP.md). Notes for working on the code are in [AGENTS.md](AGENTS.md).
