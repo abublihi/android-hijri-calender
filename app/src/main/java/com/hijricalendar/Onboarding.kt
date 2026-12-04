@@ -43,7 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 
-private const val STEPS = 4
+private const val STEPS = 5
 
 /** Shown on the first launch: the few choices that matter, with good defaults already selected. */
 @Composable
@@ -142,6 +142,15 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                         ) {}
                     }
                     Hint(s.t("You can set several reminders per event later.", "يمكنك لاحقًا إضافة عدة تذكيرات لكل حدث."))
+                }
+                3 -> {
+                    Header(s.t("Star calendar", "تقويم النجوم"), s.t("Seasons and stars of the Arabian year, from the Umm al-Qura reference.", "مواسم وأنواء السنة العربية، من مرجع أم القرى."))
+                    Group {
+                        SwitchRow(Icons.Default.Star, s.t("Show the season", "إظهار الموسم"), s.t("A small line under the day in the agenda and day view, like “Al-Wasm · 50 of 52”.", "سطر صغير تحت اليوم في الأجندة وعرض اليوم، مثل «الوسم · ٥٠ من ٥٢»."), s.starsSeason) { vm.put(K.starsSeason, it) }
+                        SwitchRow(Icons.Default.Star, s.t("Show the star", "إظهار النوء"), s.t("Adds the star of the day to that line.", "يضيف نوء اليوم إلى السطر نفسه."), s.starsNawh) { vm.put(K.starsNawh, it) }
+                        SwitchRow(Icons.Default.Star, s.t("Season start card", "بطاقة دخول الموسم"), s.t("Shown on the first day of each season.", "تظهر في أول يوم من كل موسم."), s.starsCard) { vm.put(K.starsCard, it) }
+                    }
+                    Hint(s.t("The Stars tab is always there. You can change this later in Settings.", "تبويب النجوم موجود دائمًا. ويمكنك تغيير هذا لاحقًا من الإعدادات."))
                 }
                 else -> {
                     Header(s.t("Keep your events safe", "احفظ أحداثك"), s.t("Optional. You can do this later in Settings.", "اختياري. يمكنك فعله لاحقًا من الإعدادات."))
