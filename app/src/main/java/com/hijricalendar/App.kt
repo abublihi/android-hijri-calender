@@ -3,6 +3,7 @@
 package com.hijricalendar
 
 import android.content.Context
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.text.font.FontWeight
 import android.widget.Toast
@@ -631,20 +632,21 @@ private fun TitleBlock(title: String, subtitle: String?) {
     }
 }
 
-/** A 3 x 4 grid of small squares: twelve months. */
+/** Four outlined rounded squares in a 2 x 2 grid, as in the design. */
 @Composable
 private fun YearIcon() {
     val c = LocalContentColor.current
     Canvas(Modifier.size(24.dp)) {
-        val cell = size.width / 4.4f
-        val gap = (size.width - cell * 3) / 2f
-        val rowGap = (size.height - cell * 4) / 3f
-        for (r in 0 until 4) for (col in 0 until 3) {
+        val u = size.width / 24f
+        val side = 7f * u
+        val line = Stroke(width = 1.8f * u)
+        for (r in 0 until 2) for (col in 0 until 2) {
             drawRoundRect(
                 color = c,
-                topLeft = Offset(col * (cell + gap), r * (cell + rowGap)),
-                size = Size(cell, cell),
-                cornerRadius = CornerRadius(cell * 0.25f),
+                topLeft = Offset((3f + col * 11f) * u, (3f + r * 11f) * u),
+                size = Size(side, side),
+                cornerRadius = CornerRadius(1.5f * u),
+                style = line,
             )
         }
     }
