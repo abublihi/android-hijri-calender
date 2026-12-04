@@ -101,7 +101,7 @@ private fun Tag(icon: ImageVector?, text: String, color: Color) {
 
 /** The star calendar tab: today's season and star, then the list of seasons or stars. */
 @Composable
-fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onChangeReference: () -> Unit) {
+fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpenSettings: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val k = remember(today) { Stars.at(today) }
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -257,7 +257,7 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onChan
                 Text(s.t("Source: Umm al-Qura calendar", "المرجع: تقويم أم القرى"), fontSize = 12.sp, color = cs.onSurfaceVariant)
                 Text(
                     s.t("Settings", "الإعدادات"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.primary,
-                    modifier = Modifier.clickable(onClick = onChangeReference),
+                    modifier = Modifier.clickable(onClick = onOpenSettings),
                 )
             }
         }
@@ -364,49 +364,5 @@ fun NawhScreen(s: Settings, today: LocalDate, idx: Int) {
             fontSize = 12.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )
         Spacer(Modifier.height(16.dp))
-    }
-}
-
-/** Settings of the star calendar: what to show in the agenda. */
-@Composable
-fun StarsSettingsScreen(vm: AppViewModel, s: Settings) {
-    val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().background(cs.surfaceContainer).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        StarsSectionTitle(s.t("Source", "المرجع"))
-        Group {
-            Row56(
-                Icons.Default.Star, s.t("Umm al-Qura calendar", "تقويم أم القرى"),
-                s.t("28 stars and 12 seasons, from the official annual reference.", "٢٨ نوءًا و١٢ موسمًا، من المرجع السنوي الرسمي."),
-            )
-        }
-        StarsSectionTitle(s.t("Agenda and calendar", "الأجندة والتقويم"))
-        Group {
-            SwitchRow(Icons.Default.Star, s.t("Show the season", "إظهار الموسم"), s.t("A small line under the day, like “Al-Wasm · 50 of 52”.", "سطر صغير تحت اليوم، مثل «الوسم · ٥٠ من ٥٢»."), s.starsSeason) { vm.put(K.starsSeason, it) }
-            SwitchRow(Icons.Default.Star, s.t("Show the star", "إظهار النوء"), s.t("Adds the star of the day to that line.", "يضيف نوء اليوم إلى السطر نفسه."), s.starsNawh) { vm.put(K.starsNawh, it) }
-            SwitchRow(Icons.Default.Star, s.t("Season start card", "بطاقة دخول الموسم"), s.t("Shown on the first day of each season.", "تظهر في أول يوم من كل موسم."), s.starsCard) { vm.put(K.starsCard, it) }
-        }
-    }
-}
-
-@Composable
-private fun StarsSectionTitle(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 6.dp),
-    )
-}
-
-/** The row in the general settings that opens the star calendar settings. */
-@Composable
-internal fun StarsEntryRow(s: Settings, onClick: () -> Unit) {
-    Row56(
-        Icons.Default.Star, s.t("Star calendar", "تقويم النجوم"),
-        s.t("Seasons and stars · Umm al-Qura", "المواسم والأنواء · أم القرى"),
-        onClick = onClick,
-    ) {
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -16,7 +16,7 @@ data class HijriDate(val year: Int, val month: Int, val day: Int)
 
 enum class HijriMethod { UMM_AL_QURA, CIVIL, ASTRONOMICAL }
 enum class CalMode { HIJRI_PRIMARY, HIJRI_ONLY, GREGORIAN_PRIMARY }
-enum class AppView { YEAR, MONTH, AGENDA, STARS, NAWH, STARS_SETTINGS, DAY, SETTINGS }
+enum class AppView { YEAR, MONTH, AGENDA, STARS, NAWH, DAY, SETTINGS }
 
 data class Settings(
     val mode: CalMode = CalMode.HIJRI_PRIMARY,

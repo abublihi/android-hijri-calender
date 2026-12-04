@@ -280,11 +280,11 @@ private fun depth(v: AppView) = when (v) {
     AppView.YEAR -> 0
     AppView.MONTH, AppView.AGENDA -> 1
     AppView.DAY -> 2
-    AppView.SETTINGS, AppView.STARS, AppView.NAWH, AppView.STARS_SETTINGS -> 0
+    AppView.SETTINGS, AppView.STARS, AppView.NAWH -> 0
 }
 
 /** Screens that open over the tabs like a page: settings and the star details. */
-private fun isPage(v: AppView) = v == AppView.SETTINGS || v == AppView.NAWH || v == AppView.STARS_SETTINGS
+private fun isPage(v: AppView) = v == AppView.SETTINGS || v == AppView.NAWH
 
 @Composable
 private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
@@ -303,7 +303,6 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     var editing by remember { mutableStateOf<EventEntity?>(null) }
     var settingsReturn by rememberSaveable { mutableStateOf(AppView.MONTH) }
     var nawhIdx by rememberSaveable { mutableStateOf(0) }
-    var starsSetReturn by rememberSaveable { mutableStateOf(AppView.SETTINGS) }
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val today = LocalDate.now()
@@ -332,7 +331,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         AppView.YEAR -> s.yearStart(a).toEpochDay()
         AppView.MONTH, AppView.AGENDA -> s.monthOf(a).first.toEpochDay()
         AppView.DAY -> a.toEpochDay()
-        AppView.SETTINGS, AppView.STARS, AppView.NAWH, AppView.STARS_SETTINGS -> 0L
+        AppView.SETTINGS, AppView.STARS, AppView.NAWH -> 0L
     }
 
     val isSub = isPage(view)
@@ -340,7 +339,6 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         view = when (view) {
             AppView.DAY -> dayReturn
             AppView.NAWH -> AppView.STARS
-            AppView.STARS_SETTINGS -> starsSetReturn
             else -> settingsReturn
         }
     }
@@ -357,7 +355,6 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         AppView.SETTINGS -> s.t("Settings", "الإعدادات") to null
         AppView.STARS -> s.t("Stars", "النجوم") to s.t("The traditional star calendar", "التقويم التراثي · السنة السهيلية")
         AppView.NAWH -> NAWHS[nawhIdx].name(s) to SEASONS[NAWHS[nawhIdx].season].name(s)
-        AppView.STARS_SETTINGS -> s.t("Star calendar", "تقويم النجوم") to null
     }
 
     Scaffold(
@@ -550,14 +547,13 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                             DayScreen(s, LocalDate.ofEpochDay(dayBase + p), today, events, onEvent = { viewing = it })
                         }
                     }
-                    AppView.SETTINGS -> SettingsScreen(vm, s, onOpenStars = { starsSetReturn = AppView.SETTINGS; view = AppView.STARS_SETTINGS })
+                    AppView.SETTINGS -> SettingsScreen(vm, s)
                     AppView.STARS -> StarsScreen(
                         s, today,
                         onOpenNawh = { nawhIdx = it; view = AppView.NAWH },
-                        onChangeReference = { starsSetReturn = AppView.STARS; view = AppView.STARS_SETTINGS },
+                        onOpenSettings = { settingsReturn = AppView.STARS; view = AppView.SETTINGS },
                     )
                     AppView.NAWH -> NawhScreen(s, today, nawhIdx)
-                    AppView.STARS_SETTINGS -> StarsSettingsScreen(vm, s)
                 }
                 }
             }

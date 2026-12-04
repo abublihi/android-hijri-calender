@@ -175,7 +175,7 @@ private fun SegRow(icon: ImageVector?, title: String, options: List<String>, sel
 }
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, s: Settings, onOpenStars: () -> Unit = {}) {
+fun SettingsScreen(vm: AppViewModel, s: Settings) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
@@ -293,7 +293,17 @@ fun SettingsScreen(vm: AppViewModel, s: Settings, onOpenStars: () -> Unit = {}) 
                 ) { vm.put(K.school, it) }
             }
             SwitchRow(Icons.Default.Star, s.t("White days (13–15)", "الأيام البيض (١٣–١٥)"), null, s.whiteDays) { vm.put(K.whiteDays, it) }
-            StarsEntryRow(s, onOpenStars)
+        }
+
+        Section(s.t("Star calendar", "تقويم النجوم"))
+        Group {
+            Row56(
+                Icons.Default.Star, s.t("Source: Umm al-Qura calendar", "المرجع: تقويم أم القرى"),
+                s.t("28 stars and 12 seasons, from the official annual reference.", "٢٨ نوءًا و١٢ موسمًا، من المرجع السنوي الرسمي."),
+            )
+            SwitchRow(Icons.Default.Star, s.t("Show the season", "إظهار الموسم"), s.t("A small line under the day, like “Al-Wasm · 50 of 52”.", "سطر صغير تحت اليوم، مثل «الوسم · ٥٠ من ٥٢»."), s.starsSeason) { vm.put(K.starsSeason, it) }
+            SwitchRow(Icons.Default.Star, s.t("Show the star", "إظهار النوء"), s.t("Adds the star of the day to that line.", "يضيف نوء اليوم إلى السطر نفسه."), s.starsNawh) { vm.put(K.starsNawh, it) }
+            SwitchRow(Icons.Default.Star, s.t("Season start card", "بطاقة دخول الموسم"), s.t("Shown on the first day of each season.", "تظهر في أول يوم من كل موسم."), s.starsCard) { vm.put(K.starsCard, it) }
         }
 
         Section(s.t("Appearance", "المظهر"))
@@ -428,9 +438,9 @@ fun SettingsScreen(vm: AppViewModel, s: Settings, onOpenStars: () -> Unit = {}) 
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
             Row56(Icons.Default.Refresh, s.t("Restore from a file", "استعادة من ملف"), s.t("Replaces the events here. Tip: search “ahilla” in the picker", "يستبدل الأحداث هنا. نصيحة: ابحث عن «ahilla» في نافذة الاختيار"), onClick = { importer.launch(arrayOf("application/json")) }) {
-            Row56(null, s.t("Can't see your file? Show all files", "لا يظهر ملفك؟ إظهار كل الملفات"), null, onClick = { importer.launch(arrayOf("*/*")) }) {}
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
+            Row56(null, s.t("Can't see your file? Show all files", "لا يظهر ملفك؟ إظهار كل الملفات"), null, onClick = { importer.launch(arrayOf("*/*")) }) {}
             Row56(Icons.Default.Add, s.t("Import calendar events (.ics)", "استيراد أحداث تقويم (.ics)"), s.t("Events someone shared with you", "أحداث شاركها معك أحد"), onClick = { icsPicker.launch(arrayOf("text/calendar", "application/ics", "text/x-vcalendar")) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = cs.onSurfaceVariant)
             }
