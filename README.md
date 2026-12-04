@@ -55,6 +55,11 @@
 - العطل الرسمية والأيام الوطنية لـ: السعودية، الإمارات، الكويت، قطر، البحرين، عُمان، مصر، الأردن.
 - التقويم الدراسي السعودي 1448–1449 (قد تتغير التواريخ بإعلان رسمي).
 
+**تقويم النجوم**
+- تبويب «النجوم»: الموسم والنوء الحاليان، وقائمة بالمواسم الاثني عشر والأنواء الثمانية والعشرين مع تواريخها.
+- المرجع: تقويم أم القرى (المرجع السنوي الرسمي). المواعيد ثابتة بالتاريخ الميلادي مع تعديل يوم واحد في السنة الكبيسة.
+- في الأجندة وشاشة اليوم سطر صغير بالموسم (والنوء اختياريًا)، وبطاقة في أول يوم من كل موسم. من الإعدادات يمكن إخفاؤها.
+
 **التطبيقات المصغرة (الودجت)**
 - ستة أنواع: شريط التاريخ (4×1)، اليوم (2×2)، الحدث القادم (2×2)، الأجندة (4×2)، الشهر (4×3)، وطور القمر (2×2).
 - ودجت الشهر بشبكة وشرائط أحداث، ويتجاوب مع حجمه، وفي المساحات الواسعة يضيف قائمة أحداث.
@@ -129,6 +134,11 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance ل
 - Islamic occasions: Ramadan, both Eids, the first ten days of Dhu al-Hijjah, the white days, and more.
 - Official holidays and national days for Saudi Arabia, UAE, Kuwait, Qatar, Bahrain, Oman, Egypt and Jordan.
 - Saudi school calendar 1448–1449 (dates may change with official announcements).
+
+**Star calendar**
+- A "Stars" tab: the current season and star, and the lists of the 12 seasons and 28 stars with their dates.
+- Source: the Umm al-Qura calendar (its official annual reference). Dates are fixed Gregorian days, with one day of change in a leap year.
+- A small season line in the agenda and day view (the star is optional), and a card on the first day of each season. All can be hidden in settings.
 
 **Home-screen widgets**
 - Six kinds: Date strip (4×1), Today (2×2), Next event (2×2), Agenda (4×2), Month (4×3), and Moon phase (2×2).

@@ -33,6 +33,15 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 - The Today widget day number was too small and too far from the month. It is now large and centred in the free space.
 - Foldable and tablet sizes: only the Month widget is responsive today. Making Today, Moon, Next event and Agenda responsive is open work.
 
+## Star calendar
+
+- Its own bottom tab, not mixed with holidays: some people care about it much more than others.
+- Source is the Umm al-Qura annual reference (ummulqura.org.sa/ar/annual-reference, years 1448 and 1449). There is no public API for it, so the 28-star table is stored in `Stars.kt`.
+- A season is a group of stars (Al-Wasm is four, Al-Murabba'aniya is three), so there is one list of 28 stars and the seasons are derived from it. Separate tracks were dropped.
+- Start dates are fixed Gregorian days. Only Saad al-Suud moves in a leap year (7 March instead of 8 March). Al-Jabha is 14 days every year.
+- The reference page shows Al-Wasm on "day 40 of 52" on 4 December, which does not match its own table (Al-Wasm starts 16 October, so it is day 50). The app follows the table.
+- Not done yet: other references (Al-Zaaq, Kuwait Ajairi centre), the sky diagram and rise/set of stars, and per-star descriptions. Only Al-Murabba'aniya has a description (from Al-Zaaq).
+
 ## Not supported, on purpose or for now
 
 - Wear OS: needs its own app.
