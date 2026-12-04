@@ -2,6 +2,12 @@
 
 package com.hijricalendar
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -282,6 +288,77 @@ private fun FactRow(label: String, value: String) {
     }
 }
 
+/** The sky at dawn or after sunset on [day], with the stars that rise and set near the horizon. */
+@Composable
+private fun SkySection(s: Settings, day: LocalDate, focus: String) {
+    val cs = MaterialTheme.colorScheme
+    var dawn by rememberSaveable { mutableStateOf(true) }
+    val place = remember(s.country) { Sky.placeFor(s) }
+    val view = remember(day, place, dawn) { Sky.view(day, place, dawn) }
+    val measurer = rememberTextMeasurer()
+    val labelColor = Color(0xFFDCE6F2)
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(s.t("Sky", "السماء"), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+        val labels = listOf(s.t("Dawn", "الفجر"), s.t("After sunset", "بعد المغرب"))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            labels.forEachIndexed { i, label ->
+                SegmentedButton(
+                    selected = (i == 0) == dawn,
+                    onClick = { dawn = i == 0 },
+                    shape = SegmentedButtonDefaults.itemShape(i, labels.size),
+                ) { Text(label, maxLines = 1) }
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(14.dp))) {
+            val w = size.width
+            val h = size.height
+            val horizon = h * 0.84f
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0xFF0F2540), Color(0xFF2F4F7A), Color(0xFFE8B58A)),
+                    startY = 0f, endY = horizon,
+                ),
+                size = Size(w, horizon),
+            )
+            drawRect(Color(0xFF1B1F1D), topLeft = Offset(0f, horizon), size = Size(w, h - horizon))
+            val small = androidx.compose.ui.text.TextStyle(color = labelColor, fontSize = 10.sp)
+            val big = androidx.compose.ui.text.TextStyle(color = Color(0xFFFFE9B8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            view.forEach { st ->
+                if (st.alt < 1.0 || st.az < 50.0 || st.az > 310.0) return@forEach
+                val x = ((st.az - 50.0) / 260.0 * w).toFloat()
+                val y = (horizon - (st.alt / 75.0) * (horizon - 24.dp.toPx())).toFloat()
+                val isFocus = st.def.ar == focus
+                drawCircle(if (isFocus) Color(0xFFFFE9B8) else Color.White, radius = (if (isFocus) 3.5f else 2.2f).dp.toPx(), center = Offset(x, y))
+                if (isFocus) drawCircle(Color(0xFFFFD58A), radius = 11.dp.toPx(), center = Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                val layout = measurer.measure(st.def.name(s), if (isFocus) big else small)
+                val lx = (x - layout.size.width / 2f).coerceIn(2.dp.toPx(), w - layout.size.width - 2.dp.toPx())
+                drawText(layout, topLeft = Offset(lx, y - layout.size.height - 7.dp.toPx()))
+            }
+            val edge = measurer.measure(s.t("East", "شرق"), big.copy(color = Color.White))
+            drawText(edge, topLeft = Offset(8.dp.toPx(), h - edge.size.height - 4.dp.toPx()))
+            val west = measurer.measure(s.t("West", "غرب"), big.copy(color = Color.White))
+            drawText(west, topLeft = Offset(w - west.size.width - 8.dp.toPx(), h - west.size.height - 4.dp.toPx()))
+            val south = measurer.measure(s.t("South", "جنوب"), small)
+            drawText(south, topLeft = Offset((w - south.size.width) / 2f, h - south.size.height - 4.dp.toPx()))
+        }
+        val rising = Sky.nearHorizon(view, east = true).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
+        val setting = Sky.nearHorizon(view, east = false).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLowest)) {
+            FactRow(s.t("Rising in the east", "يطلع في الشرق"), rising.ifBlank { "—" })
+            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
+            FactRow(s.t("Setting in the west", "يغيب في الغرب"), setting.ifBlank { "—" })
+        }
+        Text(
+            s.t(
+                "A rough view of the sky of ${place.name(s)} on ${s.dayMonth(day)}, worked out from the stars' positions.",
+                "رسم تقريبي لسماء ${place.name(s)} يوم ${s.dayMonth(day)}، يُحسب من مواقع النجوم.",
+            ),
+            fontSize = 12.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
 /** One star: its dates, its season and where the sun is when it begins. */
 @Composable
 fun NawhScreen(s: Settings, today: LocalDate, idx: Int) {
@@ -336,6 +413,8 @@ fun NawhScreen(s: Settings, today: LocalDate, idx: Int) {
                 s.num(n.signDay) + " " + s.t(SIGNS[n.sign].second, SIGNS[n.sign].first),
             )
         }
+
+        SkySection(s, if (inside) today else from.plusDays(6), n.ar)
 
         if (idx <= 2) {
             InfoCard(
