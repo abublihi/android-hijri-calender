@@ -136,9 +136,13 @@ object Stars {
         )
     }
 
-    /** First and last day of a star in the cycle that contains [around]. */
+    /**
+     * First and last day of a star as the list shows it: the list starts at Al-Thurayya (7 June) and ends
+     * with Al-Sharatan and Al-Butain, so those two belong to May of the following year.
+     */
     fun nawhRange(i: Int, around: LocalDate): Pair<LocalDate, LocalDate> {
-        val b = base(around)
+        val y = if (around.isBefore(LocalDate.of(around.year, 6, 7))) around.year - 1 else around.year
+        val b = if (i < 2) y + 1 else y
         return start(i, b) to end(i, b)
     }
 
