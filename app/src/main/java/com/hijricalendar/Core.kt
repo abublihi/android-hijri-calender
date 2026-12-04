@@ -16,7 +16,7 @@ data class HijriDate(val year: Int, val month: Int, val day: Int)
 
 enum class HijriMethod { UMM_AL_QURA, CIVIL, ASTRONOMICAL }
 enum class CalMode { HIJRI_PRIMARY, HIJRI_ONLY, GREGORIAN_PRIMARY }
-enum class AppView { YEAR, MONTH, AGENDA, DAY, SETTINGS }
+enum class AppView { YEAR, MONTH, AGENDA, STARS, NAWH, STARS_SETTINGS, DAY, SETTINGS }
 
 data class Settings(
     val mode: CalMode = CalMode.HIJRI_PRIMARY,
@@ -54,6 +54,12 @@ data class Settings(
     val defaultReminders: String = "10",
     /** 0 = dots, 1 = heat map, 2 = none */
     val markers: Int = 0,
+    /** Star calendar: the season line under each agenda day */
+    val starsSeason: Boolean = true,
+    /** Star calendar: also the star (nawh) of the day */
+    val starsNawh: Boolean = false,
+    /** Star calendar: a card on the first day of each season */
+    val starsCard: Boolean = true,
 )
 
 // ---------------------------------------------------------------- Hijri engine (ICU)

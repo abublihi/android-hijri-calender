@@ -535,7 +535,7 @@ fun AgendaScreen(
     val from = today.minusDays(365)
     val to = today.plusDays(forwardDays.toLong())
 
-    class DayItem(val date: LocalDate, val events: List<EventEntity>, val specials: List<Special>, val occ: Occasion?)
+    class DayItem(val date: LocalDate, val events: List<EventEntity>, val specials: List<Special>, val occ: Occasion?, val starLine: String?, val entry: Pair<StarDay, SeasonDef>?)
     val rows: List<Any> = remember(events, s, forwardDays, today) {
         val byDay = expand(events, from, to)
         val out = ArrayList<Any>()
@@ -546,10 +546,11 @@ fun AgendaScreen(
             val evs = byDay[d].orEmpty()
             val sp = s.specialsOn(d, h)
             val oc = s.occasionOf(h)
-            if (evs.isNotEmpty() || sp.isNotEmpty() || oc != null || d == today) {
+            val entry = s.seasonEntry(d)
+            if (evs.isNotEmpty() || sp.isNotEmpty() || oc != null || entry != null || d == today) {
                 val mi = s.monthIndex(d)
                 if (mi != lastMonth) { out.add(mi); lastMonth = mi }
-                out.add(DayItem(d, evs.sortedWith(compareBy({ !it.allDay }, { it.startMin })), sp, oc))
+                out.add(DayItem(d, evs.sortedWith(compareBy({ !it.allDay }, { it.startMin })), sp, oc, s.starLine(d), entry))
             }
             d = d.plusDays(1)
         }
@@ -626,6 +627,14 @@ fun AgendaScreen(
                         }
                     }
                     Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        r.starLine?.let { Text(it, fontSize = 12.sp, color = SEASON_COLOR) }
+                        r.entry?.let { (k, def) ->
+                            AgendaChip(
+                                s.t("Season begins: ${def.name(s)}", "دخول ${def.name(s)}"),
+                                SEASON_COLOR,
+                                s.t("${s.num(k.seasonLen)} days", "${s.num(k.seasonLen)} يومًا"),
+                            )
+                        }
                         r.occ?.let { AgendaChip(it.label(s), cs.tertiary, null) }
                         r.specials.forEach { sp ->
                             AgendaChip(sp.label(s), if (sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary, null)
@@ -634,7 +643,7 @@ fun AgendaScreen(
                             val time = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin)
                             AgendaChip(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, eventColor(e.color), time) { onEvent(e) }
                         }
-                        if (r.events.isEmpty() && r.specials.isEmpty() && r.occ == null) {
+                        if (r.events.isEmpty() && r.specials.isEmpty() && r.occ == null && r.entry == null) {
                             Text(s.t("No events", "لا توجد أحداث"), color = cs.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
                         }
                     }

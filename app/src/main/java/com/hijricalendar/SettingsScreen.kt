@@ -175,7 +175,7 @@ private fun SegRow(icon: ImageVector?, title: String, options: List<String>, sel
 }
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, s: Settings) {
+fun SettingsScreen(vm: AppViewModel, s: Settings, onOpenStars: () -> Unit = {}) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
@@ -293,6 +293,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 ) { vm.put(K.school, it) }
             }
             SwitchRow(Icons.Default.Star, s.t("White days (13–15)", "الأيام البيض (١٣–١٥)"), null, s.whiteDays) { vm.put(K.whiteDays, it) }
+            StarsEntryRow(s, onOpenStars)
         }
 
         Section(s.t("Appearance", "المظهر"))

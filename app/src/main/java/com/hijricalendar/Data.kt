@@ -201,6 +201,9 @@ object K {
     val onboarded = booleanPreferencesKey("onboarded")
     val landing = intPreferencesKey("landing")
     val markers = intPreferencesKey("markers")
+    val starsSeason = booleanPreferencesKey("starsSeason")
+    val starsNawh = booleanPreferencesKey("starsNawh")
+    val starsCard = booleanPreferencesKey("starsCard")
     val titleSub = booleanPreferencesKey("titleSub")
     val hour24 = booleanPreferencesKey("hour24")
     val defaultReminders = stringPreferencesKey("defaultReminders")
@@ -239,6 +242,9 @@ private fun Preferences.toSettings(): Settings {
         hour24 = this[K.hour24] ?: false,
         defaultReminders = this[K.defaultReminders] ?: "10",
         markers = this[K.markers] ?: 0,
+        starsSeason = this[K.starsSeason] ?: true,
+        starsNawh = this[K.starsNawh] ?: false,
+        starsCard = this[K.starsCard] ?: true,
     )
 }
 

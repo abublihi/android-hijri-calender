@@ -96,6 +96,8 @@ fun DayScreen(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             s.secondaryText(day)?.let { Text(it, fontSize = 13.sp, color = cs.onSurfaceVariant) }
             occ?.let { Text(it.label(s), color = cs.tertiary, fontSize = 14.sp) }
+            s.starLine(day)?.let { Text(it, color = SEASON_COLOR, fontSize = 13.sp) }
+            s.seasonEntry(day)?.let { (_, def) -> Text(s.t("Season begins: ${def.name(s)}", "دخول ${def.name(s)}"), color = SEASON_COLOR, fontSize = 14.sp) }
             s.specialsOn(day, HijriEngine.toHijri(day)).forEach {
                 Text(it.label(s), color = if (it.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary, fontSize = 14.sp)
             }

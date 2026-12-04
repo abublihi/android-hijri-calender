@@ -3,6 +3,7 @@
 package com.hijricalendar
 
 import android.content.Context
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.text.font.FontWeight
 import android.widget.Toast
 import androidx.compose.material3.AlertDialog
@@ -279,8 +280,11 @@ private fun depth(v: AppView) = when (v) {
     AppView.YEAR -> 0
     AppView.MONTH, AppView.AGENDA -> 1
     AppView.DAY -> 2
-    AppView.SETTINGS -> 0
+    AppView.SETTINGS, AppView.STARS, AppView.NAWH, AppView.STARS_SETTINGS -> 0
 }
+
+/** Screens that open over the tabs like a page: settings and the star details. */
+private fun isPage(v: AppView) = v == AppView.SETTINGS || v == AppView.NAWH || v == AppView.STARS_SETTINGS
 
 @Composable
 private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
@@ -298,6 +302,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     var viewing by remember { mutableStateOf<EventEntity?>(null) }
     var editing by remember { mutableStateOf<EventEntity?>(null) }
     var settingsReturn by rememberSaveable { mutableStateOf(AppView.MONTH) }
+    var nawhIdx by rememberSaveable { mutableStateOf(0) }
+    var starsSetReturn by rememberSaveable { mutableStateOf(AppView.SETTINGS) }
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val today = LocalDate.now()
@@ -326,12 +332,19 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         AppView.YEAR -> s.yearStart(a).toEpochDay()
         AppView.MONTH, AppView.AGENDA -> s.monthOf(a).first.toEpochDay()
         AppView.DAY -> a.toEpochDay()
-        AppView.SETTINGS -> 0L
+        AppView.SETTINGS, AppView.STARS, AppView.NAWH, AppView.STARS_SETTINGS -> 0L
     }
 
-    BackHandler(enabled = view == AppView.DAY || view == AppView.SETTINGS) {
-        view = if (view == AppView.DAY) dayReturn else settingsReturn
+    val isSub = isPage(view)
+    fun goBack() {
+        view = when (view) {
+            AppView.DAY -> dayReturn
+            AppView.NAWH -> AppView.STARS
+            AppView.STARS_SETTINGS -> starsSetReturn
+            else -> settingsReturn
+        }
     }
+    BackHandler(enabled = view == AppView.DAY || isSub) { goBack() }
 
     val sH = rememberUpdatedState(s)
     val eventsH = rememberUpdatedState(events)
@@ -342,6 +355,9 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         AppView.MONTH, AppView.AGENDA -> s.monthOf(anchor).let { it.title to s.monthSubtitle(it) }
         AppView.DAY -> s.primaryText(anchor) to (s.dowName(anchor.dayOfWeek) + (s.secondaryText(anchor)?.let { " · $it" } ?: ""))
         AppView.SETTINGS -> s.t("Settings", "الإعدادات") to null
+        AppView.STARS -> s.t("Stars", "النجوم") to s.t("The traditional star calendar", "التقويم التراثي · السنة السهيلية")
+        AppView.NAWH -> NAWHS[nawhIdx].name(s) to SEASONS[NAWHS[nawhIdx].season].name(s)
+        AppView.STARS_SETTINGS -> s.t("Star calendar", "تقويم النجوم") to null
     }
 
     Scaffold(
@@ -356,8 +372,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                     ) { t -> TitleBlock(t.first, t.second) }
                 },
                 navigationIcon = {
-                    if (view == AppView.DAY || view == AppView.SETTINGS) {
-                        IconButton(onClick = { view = if (view == AppView.DAY) dayReturn else settingsReturn }) {
+                    if (view == AppView.DAY || isSub) {
+                        IconButton(onClick = { goBack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.t("Back", "رجوع"))
                         }
                     }
@@ -371,7 +387,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = s.t("Next day", "اليوم التالي"))
                         }
                     }
-                    if (view != AppView.SETTINGS) {
+                    if (!isSub && view != AppView.STARS) {
                         val todayLabel = s.t("Today", "اليوم")
                         val todayNum = if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth
                         TodayButton(
@@ -385,7 +401,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                             },
                         )
                     }
-                    if (view != AppView.SETTINGS && view != AppView.DAY) {
+                    if (!isSub && view != AppView.DAY) {
                         IconButton(onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
                             Icon(Icons.Default.SettingsIcon, contentDescription = s.t("Settings", "الإعدادات"))
                         }
@@ -395,7 +411,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         },
         bottomBar = {
             AnimatedVisibility(
-                visible = view != AppView.DAY && view != AppView.SETTINGS,
+                visible = view != AppView.DAY && !isSub,
                 enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
                 exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
             ) {
@@ -418,12 +434,18 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                         label = { Text(s.t("Agenda", "الأجندة")) },
                     )
+                    NavigationBarItem(
+                        selected = view == AppView.STARS,
+                        onClick = { view = AppView.STARS },
+                        icon = { Icon(Icons.Default.Star, contentDescription = null) },
+                        label = { Text(s.t("Stars", "النجوم")) },
+                    )
                 }
             }
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = view != AppView.SETTINGS && view != AppView.YEAR,
+                visible = !isSub && view != AppView.YEAR && view != AppView.STARS,
                 enter = scaleIn(tween(220)) + fadeIn(tween(200)),
                 exit = scaleOut(tween(160)) + fadeOut(tween(120)),
             ) {
@@ -459,9 +481,9 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                             targetContentEnter = slideInHorizontally(tween(300)) { it * dir } + fadeIn(tween(300)),
                             initialContentExit = slideOutHorizontally(tween(300)) { -it * dir } + fadeOut(tween(200)),
                         )
-                    } else if (from.view == AppView.SETTINGS || to.view == AppView.SETTINGS) {
+                    } else if (isPage(from.view) || isPage(to.view)) {
                         // Settings slides over the calendar like a page; the calendar stays still underneath.
-                        val opening = to.view == AppView.SETTINGS
+                        val opening = isPage(to.view)
                         val dir = (if (opening) 1 else -1) * (if (rtl) -1 else 1)
                         ContentTransform(
                             targetContentEnter = if (opening) slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it * dir }
@@ -528,7 +550,14 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                             DayScreen(s, LocalDate.ofEpochDay(dayBase + p), today, events, onEvent = { viewing = it })
                         }
                     }
-                    AppView.SETTINGS -> SettingsScreen(vm, s)
+                    AppView.SETTINGS -> SettingsScreen(vm, s, onOpenStars = { starsSetReturn = AppView.SETTINGS; view = AppView.STARS_SETTINGS })
+                    AppView.STARS -> StarsScreen(
+                        s, today,
+                        onOpenNawh = { nawhIdx = it; view = AppView.NAWH },
+                        onChangeReference = { starsSetReturn = AppView.STARS; view = AppView.STARS_SETTINGS },
+                    )
+                    AppView.NAWH -> NawhScreen(s, today, nawhIdx)
+                    AppView.STARS_SETTINGS -> StarsSettingsScreen(vm, s)
                 }
                 }
             }
