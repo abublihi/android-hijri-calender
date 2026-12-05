@@ -385,6 +385,41 @@ private class MoonWidget : BaseWidget() {
     }
 }
 
+private class SeasonWidget : BaseWidget() {
+    override val pad = 12
+    override val padH get() = 16
+    @Composable
+    override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
+        val s = snap.s
+        val k = Stars.at(snap.today)
+        Column(GlanceModifier.fillMaxSize()) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(s.t("Season", "الموسم"), style = txt(c, 12f, p.tx2, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                ActionButton(ctx, c, p, 2, 26)
+            }
+            Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.CenterStart) {
+                Text(SEASONS[k.season].name(s), style = txt(c, 26f, SEASON_COLOR, bold = true), maxLines = 1)
+            }
+            Text(
+                s.t("Day ${s.num(k.seasonDay)} of ${s.num(k.seasonLen)}", "اليوم ${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"),
+                style = txt(c, 12f, p.tx2), maxLines = 1,
+            )
+            Spacer(GlanceModifier.height(6.dp))
+            androidx.glance.appwidget.LinearProgressIndicator(
+                progress = k.seasonDay.toFloat() / k.seasonLen.coerceAtLeast(1),
+                modifier = GlanceModifier.fillMaxWidth().height(6.dp),
+                color = ColorProvider(SEASON_COLOR),
+                backgroundColor = ColorProvider(SEASON_COLOR.copy(alpha = 0.2f)),
+            )
+            Spacer(GlanceModifier.height(6.dp))
+            Text(
+                s.t("Star ", "نوء ") + NAWHS[k.nawh].name(s) + " · " + s.num(k.nawhDay) + "/" + s.num(k.nawhLen),
+                style = txt(c, 12f, p.tx, bold = true), maxLines = 1,
+            )
+        }
+    }
+}
+
 private class NextWidget : BaseWidget() {
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
@@ -670,6 +705,7 @@ class StripReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWi
 class TodayReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = TodayWidget() }
 class NextReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = NextWidget() }
 class AgendaReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = AgendaWidget() }
+class SeasonReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = SeasonWidget() }
 class MoonReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = MoonWidget() }
 class MonthReceiver : BaseReceiver() { override val glanceAppWidget: GlanceAppWidget = MonthWidget() }
 
@@ -684,6 +720,7 @@ object WidgetUpdater {
         runCatching { AgendaWidget().updateAll(ctx) }
         runCatching { MonthWidget().updateAll(ctx) }
         runCatching { MoonWidget().updateAll(ctx) }
+        runCatching { SeasonWidget().updateAll(ctx) }
     }
 
     /** Which widget class (by name) a widget id belongs to, then refresh just that kind. */
@@ -697,6 +734,7 @@ object WidgetUpdater {
             cls.endsWith("AgendaReceiver") -> AgendaWidget().updateAll(ctx)
             cls.endsWith("MonthReceiver") -> MonthWidget().updateAll(ctx)
             cls.endsWith("MoonReceiver") -> MoonWidget().updateAll(ctx)
+            cls.endsWith("SeasonReceiver") -> SeasonWidget().updateAll(ctx)
             else -> all(ctx)
         }
     }

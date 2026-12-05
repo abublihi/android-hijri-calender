@@ -63,4 +63,8 @@
     <string name="pv_moon_1">١٢ جمادى الآخرة</string>
     <string name="pv_ev1">اجتماع</string>
     <string name="pv_ev2">غداء</string>
+    <string name="w_season">الموسم</string>
+    <string name="pv_season_1">الوسم</string>
+    <string name="pv_season_2">اليوم ٥٠ من ٥٢</string>
+    <string name="pv_season_3">نوء الزبانا · ٦/١٣</string>
 </resources>

@@ -47,6 +47,7 @@ class WidgetConfigActivity : ComponentActivity() {
             cls.endsWith("NextReceiver") -> "next"
             cls.endsWith("AgendaReceiver") -> "agenda"
             cls.endsWith("MoonReceiver") -> "moon"
+            cls.endsWith("SeasonReceiver") -> "season"
             else -> "month"
         }
         val defaultAction = if (kind == "agenda" || kind == "month") 1 else 2
@@ -69,6 +70,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                     "next" -> s.t("Next event", "الحدث القادم")
                                     "agenda" -> s.t("Agenda", "الأجندة")
                                     "moon" -> s.t("Moon phase", "أطوار القمر")
+                                    "season" -> s.t("Season", "الموسم")
                                     else -> s.t("Month", "الشهر")
                                 },
                                 style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 20.dp),
