@@ -95,11 +95,11 @@ fun DayScreen(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             s.secondaryText(day)?.let { Text(it, fontSize = 13.sp, color = cs.onSurfaceVariant) }
-            occ?.let { Text(it.label(s), color = cs.tertiary, fontSize = 14.sp) }
-            s.starLine(day)?.let { Text(it, color = SEASON_COLOR, fontSize = 13.sp) }
-            s.seasonEntry(day)?.let { (_, def) -> Text(s.t("Season begins: ${def.name(s)}", "دخول ${def.name(s)}"), color = SEASON_COLOR, fontSize = 14.sp) }
+            occ?.let { DayBanner(it.label(s), cs.tertiary) }
+            s.starLine(day)?.let { DayBanner(it, SEASON_COLOR) }
+            s.seasonEntry(day)?.let { (_, def) -> DayBanner(s.t("Season begins: ${def.name(s)}", "دخول ${def.name(s)}"), SEASON_COLOR) }
             s.specialsOn(day, HijriEngine.toHijri(day)).forEach {
-                Text(it.label(s), color = if (it.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary, fontSize = 14.sp)
+                DayBanner(it.label(s), if (it.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary)
             }
             allDay.forEach { e ->
                 Text(
@@ -167,4 +167,22 @@ fun DayScreen(
             }
         }
     }
+}
+
+/** A rounded tinted band for a general event, season or star on the day. */
+@Composable
+private fun DayBanner(text: String, col: Color) {
+    Text(
+        text,
+        color = col,
+        fontSize = 13.sp,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .fillMaxWidth()
+            .background(col.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }

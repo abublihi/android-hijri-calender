@@ -137,7 +137,7 @@ private fun MiniMonth(
     val cs = MaterialTheme.colorScheme
     val cells = remember(s, m) { s.cells(m) }
     val off = s.offset(m.first)
-    val shape = RoundedCornerShape(if (fill) 8.dp else 10.dp)
+    val shape = RoundedCornerShape(if (fill) 14.dp else 18.dp)
     val titleSize = if (fill) 11.sp else 13.sp
 
     Column(
@@ -764,9 +764,9 @@ private fun AgendaChip(title: String, color: Color, time: String?, onClick: (() 
         Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .then(
-                if (onClick == null) Modifier.border(1.dp, color.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+                if (onClick == null) Modifier.background(color.copy(alpha = 0.16f))
                 else Modifier.background(color.copy(alpha = 0.16f)).clickable(onClick = onClick)
             ),
     ) {
