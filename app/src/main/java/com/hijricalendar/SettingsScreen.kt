@@ -134,17 +134,18 @@ internal fun PickSheet(title: String, options: List<String>, selected: Int, onDi
 @Composable
 private fun AccentDots(s: Settings, onPick: (Int) -> Unit) {
     val dynamicOk = android.os.Build.VERSION.SDK_INT >= 31
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Small enough to sit at the end of the row, so the setting takes one line (design: Settings2).
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         ACCENTS.forEachIndexed { i, c ->
             Box(
-                Modifier.size(34.dp).clip(CircleShape).background(c).clickable { onPick(i) },
+                Modifier.size(22.dp).clip(CircleShape).background(c).clickable { onPick(i) },
                 contentAlignment = Alignment.Center,
-            ) { if (s.accent == i) Icon(Ic.check, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(18.dp)) }
+            ) { if (s.accent == i) Icon(Ic.check, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(13.dp)) }
         }
         if (dynamicOk) {
             Box(
                 Modifier
-                    .size(34.dp)
+                    .size(22.dp)
                     .clip(CircleShape)
                     .background(
                         androidx.compose.ui.graphics.Brush.sweepGradient(
@@ -153,7 +154,7 @@ private fun AccentDots(s: Settings, onPick: (Int) -> Unit) {
                     )
                     .clickable { onPick(5) },
                 contentAlignment = Alignment.Center,
-            ) { if (s.accent == 5) Icon(Ic.check, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(18.dp)) }
+            ) { if (s.accent == 5) Icon(Ic.check, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(13.dp)) }
         }
     }
 }
@@ -296,8 +297,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                 Seg(listOf(s.t("System", "النظام"), s.t("Light", "فاتح"), s.t("Dark", "داكن")), s.theme) { vm.put(K.theme, it) }
             }
             DSwitchRow(Ic.theme, s.t("Pure black dark mode", "الوضع الداكن الأسود"), null, s.amoled) { vm.put(K.amoled, it) }
-            DRow(Ic.sun, s.t("Main colour", "اللون الرئيسي"))
-            Box(Modifier.padding(start = 70.dp, end = 16.dp, bottom = 14.dp)) { AccentDots(s) { vm.put(K.accent, it) } }
+            DRow(Ic.sun, s.t("Colour", "اللون"), trailing = { AccentDots(s) { vm.put(K.accent, it) } })
             var font by remember { mutableStateOf(false) }
             val fonts = listOf(s.t("Default", "الافتراضي"), "Sans", "Serif", "Mono", "Cursive")
             DRow(
