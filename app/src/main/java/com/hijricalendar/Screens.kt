@@ -105,6 +105,7 @@ fun YearScreen(
                         }
                     }
                 }
+                YearLegend(s)
             }
         } else {
             LazyVerticalGrid(
@@ -117,6 +118,24 @@ fun YearScreen(
                 items(months) { m ->
                     MiniMonth(s, m, today, m.first == currentMonth, byDay, false, onDay, onMonth, Modifier)
                 }
+            }
+        }
+    }
+}
+
+/** Colour key under the year overview. */
+@Composable
+private fun YearLegend(s: Settings) {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
+        listOf(
+            cs.primary to s.t("Today", "اليوم"),
+            cs.tertiary to s.t("Holidays", "الإجازات"),
+            cs.secondary to s.t("School", "الدراسة"),
+        ).forEach { (c, label) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(8.dp).background(c, CircleShape))
+                Text(label, fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 1)
             }
         }
     }
@@ -212,8 +231,8 @@ private fun RowScope.MiniDay(
         if (inRamadan) bg = cs.primary.copy(alpha = 0.14f)
         if (white) bg = cs.secondary.copy(alpha = 0.18f)
         if (s.markers == 1 && list.isNotEmpty()) bg = cs.primary.copy(alpha = (0.15f * list.size + 0.1f).coerceAtMost(0.75f))
-        if (school && !major) bg = cs.secondary.copy(alpha = 0.28f)
-        if (major) { bg = cs.tertiary; fg = cs.onTertiary }
+        if (school && !major) bg = cs.secondary.copy(alpha = 0.24f)
+        if (major) { bg = cs.tertiary.copy(alpha = 0.26f); fg = cs.tertiary }
         if (isToday) { bg = cs.primary; fg = cs.onPrimary; shape = RoundedCornerShape(50) }
     }
 
