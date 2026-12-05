@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.OutlinedButton
 import android.content.ContextWrapper
 import android.os.Build
@@ -389,24 +391,29 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     Scaffold(
         topBar = {
             // The star page draws its own night header with the back button.
-            if (view != AppView.NAWH) TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                title = {
+            // Design app bar: title and subtitle on the start side, 44 dp tiles on the end (padding 16/16/6).
+            if (view != AppView.NAWH) Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(start = if (view == AppView.DAY || isSub) 4.dp else 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (view == AppView.DAY || isSub) {
+                    IconButton(onClick = { goBack() }) {
+                        Icon(Ic.back, contentDescription = s.t("Back", "رجوع"))
+                    }
+                }
+                Box(Modifier.weight(1f)) {
                     AnimatedContent(
                         targetState = titleBlock,
                         transitionSpec = { fadeIn(tween(160, delayMillis = 100)) togetherWith fadeOut(tween(90)) },
                         label = "title",
                     ) { t -> TitleBlock(t.first, t.second) }
-                },
-                navigationIcon = {
-                    if (view == AppView.DAY || isSub) {
-                        IconButton(onClick = { goBack() }) {
-                            Icon(Ic.back, contentDescription = s.t("Back", "رجوع"))
-                        }
-                    }
-                },
-                actions = {
-                    Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (view == AppView.DAY) {
                             BarTile(s.t("Previous day", "اليوم السابق"), onClick = { anchorDay = s.shift(anchor, view, -1).toEpochDay() }) {
                                 Icon(Ic.chevBack, contentDescription = null, modifier = Modifier.size(22.dp))
@@ -435,9 +442,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 Icon(Ic.gear, contentDescription = null, modifier = Modifier.size(22.dp))
                             }
                         }
-                    }
-                },
-            )
+                }
+            }
         },
         bottomBar = {
             AnimatedVisibility(
@@ -547,43 +553,52 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         s, today, today, events,
                         // The year overview always shows the current year. Tapping a day or month opens that month.
                         onDay = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
-                        onMonth = { showSel = false; anchorDay = it.toEpochDay(); view = AppView.MONTH },
+                        onMonth = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
                     AppView.MONTH -> Row(Modifier.fillMaxSize()) {
-                      androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxSize()) {
+                      Column(Modifier.weight(1f).fillMaxSize()) {
                         val base = remember(s.mode, s.method, s.adjust) { s.monthIndex(today) - 1800 }
-                        AbsPager(
-                            resetKey = Triple(s.mode, s.method, s.adjust),
-                            count = 3600,
-                            targetPage = s.monthIndex(anchor) - base,
-                            onPage = { p ->
-                                val first = s.monthStartOf(base + p)
-                                showSel = false
-                                anchorDay = (if (s.monthIndex(today) == base + p) today else first).toEpochDay()
-                            },
-                        ) { p ->
-                            MonthScreen(
-                                s, s.monthStartOf(base + p), today, events, selectedDay = if (showSel) anchor else null,
-                                onDay = { d -> if (showSel && d == anchor) openDay(d) else { showSel = true; anchorDay = d.toEpochDay() } },
-                            )
+                        // The grid keeps its natural height (68 dp days); the day card fills the rest below it.
+                        val first = s.monthOf(anchor).first
+                        val rowsShown = (s.offset(first) + s.monthOf(anchor).len + 6) / 7
+                        val gridH by androidx.compose.animation.core.animateDpAsState(
+                            28.dp + (MONTH_CELL + 2.dp) * rowsShown, tween(220), label = "gridH",
+                        )
+                        Box(Modifier.fillMaxWidth().height(gridH)) {
+                            AbsPager(
+                                resetKey = Triple(s.mode, s.method, s.adjust),
+                                count = 3600,
+                                targetPage = s.monthIndex(anchor) - base,
+                                onPage = { p ->
+                                    val first = s.monthStartOf(base + p)
+                                    // A month always has a chosen day: today in this month, otherwise the 1st.
+                                    showSel = true
+                                    anchorDay = (if (s.monthIndex(today) == base + p) today else first).toEpochDay()
+                                },
+                            ) { p ->
+                                MonthScreen(
+                                    s, s.monthStartOf(base + p), today, events, selectedDay = if (showSel) anchor else null,
+                                    onDay = { d -> if (showSel && d == anchor) openDay(d) else { showSel = true; anchorDay = d.toEpochDay() } },
+                                )
+                            }
                         }
-                        if (showSel && !wide) {
+                        if (!wide) {
                             DaySheet(
                                 s, anchor, today, events,
                                 onOpen = { openDay(anchor) },
                                 onEvent = { viewing = it },
-                                modifier = Modifier.align(Alignment.BottomCenter),
+                                modifier = Modifier.weight(1f).padding(top = 4.dp),
                                 onToday = { jumpTick++; anchorDay = today.toEpochDay() },
                             )
                         }
                       }
                       // Foldables and tablets: the day sits in a pane beside the month.
-                      if (wide && showSel) {
+                      if (wide) {
                           DaySheet(
                               s, anchor, today, events,
                               onOpen = { openDay(anchor) },
                               onEvent = { viewing = it },
-                              modifier = Modifier.width(360.dp),
+                              modifier = Modifier.width(360.dp).fillMaxHeight(),
                               onToday = { jumpTick++; anchorDay = today.toEpochDay() },
                           )
                       }
@@ -687,11 +702,11 @@ private fun TitleBlock(title: String, subtitle: String?) {
     if (title.isEmpty()) return
     Column {
         Text(
-            title, fontFamily = Amiri, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+            title, fontFamily = Amiri, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         if (subtitle != null) {
-            Text(subtitle, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(subtitle, fontSize = 12.5.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
