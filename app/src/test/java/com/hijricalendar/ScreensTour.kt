@@ -15,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +45,12 @@ class ScreensTour {
         rule.waitForIdle()
         runCatching { captureScreenRoboImage(File(out, "$name.png").path) }
             .onFailure { log.append("$name: capture failed: ${it.message}\n") }
+        // Sheets opened from a dialog can be hidden in the full-screen picture; save the top window too.
+        runCatching {
+            val roots = rule.onAllNodes(isRoot())
+            val n = roots.fetchSemanticsNodes().size
+            if (n > 2) roots[n - 1].captureRoboImage(File(out, "$name-top.png").path)
+        }
     }
 
     private fun step(name: String, block: () -> Unit) {
