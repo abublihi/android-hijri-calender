@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, redesign]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk HijriCalendar.apk
-          gh release create "build-${{ github.run_number }}" HijriCalendar.apk \
-            --title "Build ${{ github.run_number }}" \
-            --notes "Build from commit ${{ github.sha }}"
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            gh release create "build-${{ github.run_number }}" HijriCalendar.apk \
+              --title "Build ${{ github.run_number }}" \
+              --notes "Build from commit ${{ github.sha }}"
+          else
+            gh release create "${{ github.ref_name }}-${{ github.run_number }}" HijriCalendar.apk \
+              --prerelease \
+              --title "${{ github.ref_name }} build ${{ github.run_number }}" \
+              --notes "Test build of the ${{ github.ref_name }} branch, commit ${{ github.sha }}"
+          fi
