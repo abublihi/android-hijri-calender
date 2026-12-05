@@ -118,7 +118,7 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLowest)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainerLowest)) {
                 Column(
                     Modifier.fillMaxWidth().clickable { onOpenNawh(NAWHS.indexOfFirst { it.season == k.season }) }.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp),
                 ) {
@@ -129,7 +129,7 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
                             fontSize = 12.sp, color = cs.onSurfaceVariant,
                         )
                     }
-                    Text(SEASONS[k.season].name(s), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text(SEASONS[k.season].name(s), fontFamily = Amiri, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     Bar(k.seasonDay.toFloat() / k.seasonLen, SEASON_COLOR)
                     val next = (k.season + 1) % SEASONS.size
@@ -154,7 +154,7 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
                             fontSize = 12.sp, color = cs.onSurfaceVariant,
                         )
                     }
-                    Text(NAWHS[k.nawh].name(s), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(NAWHS[k.nawh].name(s), fontFamily = Amiri, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Text(
                         s.range(k.nawhStart, k.nawhEnd),
                         fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp),
@@ -180,7 +180,7 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
         }
 
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLowest)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest)) {
                 if (tab == 0) {
                     SEASONS.forEachIndexed { i, def ->
                         val (from, to) = Stars.seasonRange(i, today)
@@ -273,7 +273,7 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
 @Composable
 private fun InfoCard(title: String, body: String) {
     val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLowest).padding(horizontal = 18.dp, vertical = 14.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest).padding(horizontal = 18.dp, vertical = 14.dp)) {
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.primary)
         Text(body, fontSize = 14.sp, lineHeight = 24.sp, color = cs.onSurface, modifier = Modifier.padding(top = 4.dp))
     }
@@ -344,7 +344,7 @@ private fun SkySection(s: Settings, day: LocalDate, focus: String) {
         }
         val rising = Sky.nearHorizon(view, east = true).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
         val setting = Sky.nearHorizon(view, east = false).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLowest)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest)) {
             FactRow(s.t("Rising in the east", "يطلع في الشرق"), rising.ifBlank { "—" })
             HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
             FactRow(s.t("Setting in the west", "يغيب في الغرب"), setting.ifBlank { "—" })
@@ -377,9 +377,9 @@ fun NawhScreen(s: Settings, today: LocalDate, idx: Int) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(NAWH_COLOR.copy(alpha = 0.10f)).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(NAWH_COLOR.copy(alpha = 0.10f)).padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text(s.t("Star ${s.num(number)} of ${s.num(NAWHS.size)}", "النوء ${s.num(number)} من ${s.num(NAWHS.size)}"), fontSize = 13.sp, color = NAWH_COLOR, fontWeight = FontWeight.SemiBold)
-            Text(n.name(s), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(n.name(s), fontFamily = Amiri, fontSize = 32.sp, fontWeight = FontWeight.Bold)
             Text(s.range(from, to), fontSize = 14.sp, color = cs.onSurfaceVariant)
             if (inside) {
                 val d = java.time.temporal.ChronoUnit.DAYS.between(from, today).toInt() + 1
@@ -393,7 +393,7 @@ fun NawhScreen(s: Settings, today: LocalDate, idx: Int) {
             }
         }
 
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLowest)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest)) {
             FactRow(s.t("Season", "الموسم"), season.name(s))
             HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
             FactRow(

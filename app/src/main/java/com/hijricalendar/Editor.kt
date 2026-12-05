@@ -335,7 +335,7 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
     val m = remember(ps, shown) { ps.monthOf(shown) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 6.dp) {
+        Surface(shape = RoundedCornerShape(32.dp), tonalElevation = 6.dp) {
             Column(Modifier.padding(vertical = 12.dp)) {
                 if (canToggle) {
                     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -368,7 +368,7 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
 private fun PickTimeDialog(s: Settings, minutes: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60, is24Hour = s.hour24)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 6.dp, modifier = Modifier.padding(16.dp)) {
+        Surface(shape = RoundedCornerShape(32.dp), tonalElevation = 6.dp, modifier = Modifier.padding(16.dp)) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 TimePicker(state = state)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

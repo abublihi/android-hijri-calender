@@ -87,7 +87,7 @@ internal fun Group(content: @Composable () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(20.dp)),
+            .clip(RoundedCornerShape(26.dp)),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) { content() }
 }
@@ -222,7 +222,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             Modifier
                 .padding(horizontal = 12.dp, vertical = 4.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(26.dp))
                 .background(cs.surfaceContainerLowest)
                 .padding(16.dp)
         ) {
