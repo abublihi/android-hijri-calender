@@ -320,6 +320,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     // The selected-day highlight only shows after the user picked a day (or pressed Today), not after swiping.
     var showSel by remember { mutableStateOf(true) }
     var showLayers by remember { mutableStateOf(false) }
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     var jumpTick by remember { mutableStateOf(0) }
     val anchor = LocalDate.ofEpochDay(anchorDay)
     var viewing by remember { mutableStateOf<EventEntity?>(null) }
@@ -436,7 +437,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         },
         bottomBar = {
             AnimatedVisibility(
-                visible = view != AppView.DAY && !isSub,
+                visible = view != AppView.DAY && !isSub && !wide,
                 enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
                 exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
             ) {
@@ -468,9 +469,27 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             }
         },
     ) { pad ->
+      Row(Modifier.padding(pad).fillMaxSize()) {
+        if (wide && view != AppView.DAY && !isSub) {
+            androidx.compose.material3.NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
+                listOf(
+                    Triple(AppView.MONTH, s.t("Month", "الشهر"), Icons.Default.DateRange),
+                    Triple(AppView.YEAR, s.t("Year", "السنة"), null),
+                    Triple(AppView.AGENDA, s.t("Agenda", "الأجندة"), Icons.AutoMirrored.Filled.List),
+                    Triple(AppView.STARS, s.t("Stars", "النجوم"), Icons.Default.Star),
+                ).forEach { (v, label, icon) ->
+                    androidx.compose.material3.NavigationRailItem(
+                        selected = view == v,
+                        onClick = { view = v },
+                        icon = { if (icon != null) Icon(icon, contentDescription = null) else YearIcon() },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
         Box(
             Modifier
-                .padding(pad)
+                .weight(1f)
                 .fillMaxSize()
         ) {
             AnimatedContent(
@@ -580,6 +599,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 }
             }
         }
+      }
     }
 
     if (showLayers) LayersSheet(vm, s) { showLayers = false }
