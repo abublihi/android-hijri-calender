@@ -114,7 +114,7 @@ class Tones(
     val dark: Boolean,
 )
 
-private val LIGHT_TONES = Tones(
+internal val LIGHT_TONES = Tones(
     sea = Color(0xFF9A5300), seaC = Color(0xFFFBE9CF),
     st = Color(0xFF255F9E), stC = Color(0xFFDDEAF7),
     gold = Color(0xFF8F6410), goldC = Color(0xFFF6E8C7),
@@ -123,7 +123,7 @@ private val LIGHT_TONES = Tones(
     rose = Color(0xFFA3285A), roseC = Color(0xFFFBE0EA),
     dark = false,
 )
-private val DARK_TONES = Tones(
+internal val DARK_TONES = Tones(
     sea = Color(0xFFF2B661), seaC = Color(0xFF3A2A12),
     st = Color(0xFF8DBBEA), stC = Color(0xFF17304A),
     gold = Color(0xFFE9B65A), goldC = Color(0xFF3A2E12),

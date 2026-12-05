@@ -50,12 +50,12 @@ class WidgetConfigActivity : ComponentActivity() {
             cls.endsWith("SeasonReceiver") -> "season"
             else -> "month"
         }
-        val defaultAction = if (kind == "agenda" || kind == "month") 1 else 2
+        val defaultAction = when (kind) { "agenda", "month" -> 1; "next", "season" -> 0; else -> 2 }
         lifecycleScope.launch {
             val s = loadSettings(applicationContext)
             setContent {
                 var c by remember { mutableStateOf(WidgetCfg.load(this@WidgetConfigActivity, wid).let { if (it.action < 0) it.copy(action = defaultAction) else it }) }
-                val showLabel = kind in listOf("strip", "today", "month")
+                val showLabel = kind in listOf("strip", "today", "month", "moon")
                 val showGreg = kind in listOf("strip", "today", "month", "moon")
                 val showHolidays = kind in listOf("today", "agenda", "month")
                 val showEvents = kind in listOf("today", "next", "agenda", "month")
@@ -98,20 +98,22 @@ class WidgetConfigActivity : ComponentActivity() {
                             var pick by remember { mutableStateOf<String?>(null) }
                             Text(s.t("Background color", "لون الخلفية"), Modifier.padding(horizontal = 20.dp))
                             FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Swatch(null, c.bg == 1 || c.bg == 0, s.t("System", "النظام")) { c = c.copy(bg = 1) }
+                                Swatch(null, c.bg == 0, s.t("App", "التطبيق")) { c = c.copy(bg = 0) }
+                                if (sysOk) Swatch(null, c.bg == 1, s.t("System", "النظام")) { c = c.copy(bg = 1) }
                                 BG_CHOICES.forEach { col -> Swatch(col, c.bg == col.toArgb(), null) { c = c.copy(bg = col.toArgb()) } }
                                 val customBg = c.bg != 0 && c.bg != 1 && BG_CHOICES.none { it.toArgb() == c.bg }
                                 Swatch(if (customBg) Color(c.bg) else null, customBg, if (customBg) null else s.t("Custom", "مخصص")) { pick = "bg" }
                             }
                             Text(s.t("Accent color", "لون التمييز") + if (showAction) s.t(" and button", " والزر") else "", Modifier.padding(horizontal = 20.dp))
                             FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Swatch(null, c.accent == 1 || c.accent == 0, s.t("System", "النظام")) { c = c.copy(accent = 1) }
+                                Swatch(null, c.accent == 0, s.t("App", "التطبيق")) { c = c.copy(accent = 0) }
+                                if (sysOk) Swatch(null, c.accent == 1, s.t("System", "النظام")) { c = c.copy(accent = 1) }
                                 ACCENT_CHOICES.forEach { col -> Swatch(col, c.accent == col.toArgb(), null) { c = c.copy(accent = col.toArgb()) } }
                                 val customAcc = c.accent != 0 && c.accent != 1 && ACCENT_CHOICES.none { it.toArgb() == c.accent }
                                 Swatch(if (customAcc) Color(c.accent) else null, customAcc, if (customAcc) null else s.t("Custom", "مخصص")) { pick = "accent" }
                             }
                             Text(
-                                s.t("System follows your phone's colors (Android 12 and up).", "النظام يتبع ألوان هاتفك (أندرويد ١٢ فما فوق)."),
+                                s.t("App uses the app's colors. System follows your phone's colors (Android 12 and up).", "التطبيق يستخدم ألوان التطبيق، والنظام يتبع ألوان هاتفك (أندرويد ١٢ فما فوق)."),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 20.dp),
                             )
