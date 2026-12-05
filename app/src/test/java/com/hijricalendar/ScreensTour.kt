@@ -50,10 +50,16 @@ class ScreensTour {
         runCatching { block(); shot(name) }.onFailure { log.append("$name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
     }
 
-    private fun desc(d: String) = rule.onAllNodesWithContentDescription(d)[0].performClick()
-    private fun text(t: String, sub: Boolean = false) = rule.onAllNodesWithText(t, substring = sub)[0].performClick()
+    /** Clicks the first match that is on screen (the pagers keep neighbouring pages laid out off screen). */
+    private fun clickVisible(all: androidx.compose.ui.test.SemanticsNodeInteractionCollection) {
+        val nodes = all.fetchSemanticsNodes()
+        val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.left >= 0f && b.right <= 1179f + 1f && b.top >= 0f && b.bottom <= 2553f + 1f }
+        all[if (i >= 0) i else 0].performClick()
+    }
+    private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
+    private fun text(t: String, sub: Boolean = false) = clickVisible(rule.onAllNodesWithText(t, substring = sub))
     private fun back() { runCatching { Espresso.pressBackUnconditionally() }; rule.waitForIdle() }
-    private fun scroll() = rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp(durationMillis = 400) }
+    private fun scroll() = rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.35f, durationMillis = 600) }
     private fun prefs(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) =
         runBlocking { ctx.ds.edit { block(it) } }
 
@@ -105,7 +111,6 @@ class ScreensTour {
             text("اجتماع الفريق")
             rule.waitForIdle()
             log.append("after event click: roots=${rule.onAllNodes(isRoot()).fetchSemanticsNodes().size}, edit=${rule.onAllNodesWithContentDescription("تعديل").fetchSemanticsNodes().size}\n")
-            if (mode == "light") log.append(rule.onAllNodes(isRoot())[0].printToString(maxDepth = 40).take(6000) + "\n")
         }
         step("$mode-03-event-scrolled") { scroll() }
         step("$mode-04-editor") { desc("تعديل") }

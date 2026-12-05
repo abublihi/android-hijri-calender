@@ -39,6 +39,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.Crossfade
@@ -173,12 +174,14 @@ private fun Context.findActivity(): ComponentActivity? {
 }
 
 /** A calm green-tinted palette built around the accent color. */
-private fun buildScheme(dark: Boolean, accent: Color, amoled: Boolean): ColorScheme =
-    if (!dark) lightColorScheme(
+private fun buildScheme(dark: Boolean, accent: Color, amoled: Boolean): ColorScheme {
+    // The default green uses the exact tokens of docs/design/tokens.json; other accents are derived.
+    val green = accent == ACCENTS[0]
+    return if (!dark) lightColorScheme(
         primary = accent,
         onPrimary = Color.White,
-        primaryContainer = lerp(accent, Color.White, 0.82f),
-        onPrimaryContainer = lerp(accent, Color.Black, 0.55f),
+        primaryContainer = if (green) Color(0xFFD3EEE4) else lerp(accent, Color.White, 0.82f),
+        onPrimaryContainer = if (green) Color(0xFF05382D) else lerp(accent, Color.Black, 0.55f),
         secondary = Color(0xFF0F8F9E),
         secondaryContainer = Color(0xFFD2EEF1),
         onSecondaryContainer = Color(0xFF0A5C66),
@@ -198,10 +201,10 @@ private fun buildScheme(dark: Boolean, accent: Color, amoled: Boolean): ColorSch
         error = Color(0xFFB3261E),
         surfaceContainer = Color(0xFFEFF1EA),
     ) else darkColorScheme(
-        primary = lerp(accent, Color.White, 0.45f),
+        primary = if (green) Color(0xFF5FD0B4) else lerp(accent, Color.White, 0.45f),
         onPrimary = Color(0xFF04281F),
-        primaryContainer = lerp(accent, Color.Black, 0.55f),
-        onPrimaryContainer = lerp(accent, Color.White, 0.8f),
+        primaryContainer = if (green) Color(0xFF174D40) else lerp(accent, Color.Black, 0.55f),
+        onPrimaryContainer = if (green) Color(0xFFC4F3E4) else lerp(accent, Color.White, 0.8f),
         secondary = Color(0xFF5CC8D6),
         secondaryContainer = Color(0xFF0F3E45),
         onSecondaryContainer = Color(0xFFC4EEF3),
@@ -221,6 +224,7 @@ private fun buildScheme(dark: Boolean, accent: Color, amoled: Boolean): ColorSch
         error = Color(0xFFF28B82),
         surfaceContainer = if (amoled) Color(0xFF0A0C0B) else Color(0xFF161C19),
     )
+}
 
 @Composable
 fun AppTheme(s: Settings, content: @Composable () -> Unit) {
@@ -700,10 +704,15 @@ private fun SyncDialogs(vm: AppViewModel, s: Settings) {
 @Composable
 private fun TitleBlock(title: String, subtitle: String?) {
     if (title.isEmpty()) return
+    // Long month names shrink to fit beside the buttons instead of being cut ("جمادى الآخرة ١٤٤٨").
+    var size by remember(title) { mutableStateOf(30f) }
+    var ready by remember(title) { mutableStateOf(false) }
     Column {
         Text(
-            title, fontFamily = Amiri, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            title, fontFamily = Amiri, fontSize = size.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false,
+            modifier = Modifier.drawWithContent { if (ready) drawContent() },
+            onTextLayout = { r -> if (r.didOverflowWidth && size > 18f) size -= 1.5f else ready = true },
         )
         if (subtitle != null) {
             Text(subtitle, fontSize = 12.5.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)

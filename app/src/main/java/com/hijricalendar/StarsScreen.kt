@@ -368,7 +368,7 @@ private fun SkySection(s: Settings, day: LocalDate, focus: String) {
         ) {
             Icon(Ic.loc, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(14.dp))
             Text(
-                s.t("Worked out for ${place.name(s)} · ${s.dayMonth(day)}", "حسابًا لـ${place.name(s)} · ${s.dayMonth(day)}"),
+                s.t("Worked out for ${place.name(s)} · ${s.dayMonth(day)}", "حسابًا " + place.name(s).let { if (it.startsWith("ال")) "لل" + it.drop(2) else "لـ$it" } + " · " + s.dayMonth(day)),
                 fontSize = 12.sp, color = cs.onSurfaceVariant,
             )
         }
