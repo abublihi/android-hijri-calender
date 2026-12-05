@@ -21,6 +21,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
@@ -191,7 +192,12 @@ private fun MiniMonth(
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 5.dp), verticalAlignment = Alignment.Bottom) {
             Text(
-                m.name, Modifier.weight(1f),
+                androidx.compose.ui.text.buildAnnotatedString {
+                    append(m.name)
+                    // The month's number, small, so the name keeps its room in the narrow card.
+                    if (s.monthNumber) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium)) { append(" (" + s.num(m.number) + ")") }
+                },
+                Modifier.weight(1f),
                 fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
                 color = if (isCurrent) cs.onPrimaryContainer else cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

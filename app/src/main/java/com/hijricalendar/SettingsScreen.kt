@@ -321,6 +321,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
             DSwitchRow(Ic.clock, s.t("24-hour time", "نظام ٢٤ ساعة"), s.t("Off: 9:00 AM style", "عند الإيقاف: ٩:٠٠ ص"), s.hour24) { vm.put(K.hour24, it) }
             DSwitchRow(Ic.cal, s.t("Second date in each day", "التاريخ الثاني في كل يوم"), s.t("The other calendar's day number", "رقم اليوم في التقويم الآخر"), s.showSecondary) { vm.put(K.showSecondary, it) }
             DSwitchRow(Ic.agenda, s.t("Other calendar under the title", "التقويم الآخر تحت العنوان"), s.t("Small, beneath the month", "صغير تحت اسم الشهر"), s.titleSub) { vm.put(K.titleSub, it) }
+            DSwitchRow(Ic.info, s.t("Month number", "رقم الشهر"), s.t("Beside its name, like Jumada II (6)", "بجانب اسمه، مثل جمادى الآخرة (٦)"), s.monthNumber) { vm.put(K.monthNumber, it) }
             PickRow(
                 Ic.sparkle, s.t("Year markers", "علامات السنة"),
                 listOf(s.t("Dots", "نقاط"), s.t("Heat map", "خريطة حرارية"), s.t("None", "بدون")), s.markers, s,

@@ -34,6 +34,8 @@ def month_grid(T,first,off,ndays,sel,dots,star_day=None,white=(),ch=68,link_to='
         rows+=f'<div style="position:relative;display:flex;gap:2px;margin-bottom:2px">{row}{row_bands(T,dates)}</div>'
     return rows
 
+MNUM=lambda mi: ''
+
 def appbar_l(T,title,sub,layers=True,size=30):
     acts=f'<a href="{link(T,"Layers")}" aria-label="الطبقات" style="width:44px;height:44px;border-radius:15px;background:{T["surf2"]};color:{T["tx"]};display:flex;align-items:center;justify-content:center">{ic("layers",22)}</a>' if layers else ''
     acts+=f'<a href="{link(T,"Month")}" aria-label="اليوم" style="width:44px;height:44px;border-radius:15px;border:1.5px solid {T["ac"]};color:{T["ac"]};display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">{n(25)}</a>'
@@ -85,7 +87,7 @@ def year(T):
     for mi,(m,d0,ln) in enumerate(HST):
         y=2026 if m>=6 else 2027
         start=D(y,m,d0); off=(start.weekday()+2)%7; cur=(mi==5)
-        hdr=f'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px"><span style="font-size:13px;font-weight:700;color:{T["onacc"] if cur else T["tx"]}">{HMON[mi]}</span><span style="font-size:9px;color:{T["onacc"] if cur else T["tx2"]}">{n(ln)}</span></div>'
+        hdr=f'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px"><span style="font-size:13px;font-weight:700;color:{T["onacc"] if cur else T["tx"]}">{HMON[mi]}<span style="font-size:10px;font-weight:500">{MNUM(mi)}</span></span><span style="font-size:9px;color:{T["onacc"] if cur else T["tx2"]}">{n(ln)}</span></div>'
         cells=''
         for i in range(off+ln):
             if i<off: cells+='<span></span>'; continue

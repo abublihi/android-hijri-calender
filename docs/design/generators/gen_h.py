@@ -102,7 +102,7 @@ def month2(T, sel=25, pressed_head=False, hl_event=False, fab_pressed=False, nav
         chips = chip(T, 'المربعانية · ' + n(1) + ' من ' + n(39), 'sea', ic_star_f(11, T['sea'])) + chip(T, 'الإكليل · ' + n(1) + ' من ' + n(13), 'st', ic('moon', 12, T['st'], 2.2))
         lines = f'<div style="margin-bottom:4px">{entry_line(T)}</div>' + ev_line(T, 'التمرين', '٦:٠٠ – ٧:٠٠ م', OR, True, hl_event)
         card = day_card(T, 'الاثنين ' + n(27) + ' جمادى الآخرة', '٧ ديسمبر ٢٠٢٦ · بعد يومين', chips, lines, today_chip=True, pressed=pressed_head)
-    body = (gen_g.appbar_l(T, 'جمادى الآخرة ١٤٤٨', 'نوفمبر – ديسمبر ٢٠٢٦', size=26)
+    body = (gen_g.appbar_l(T, 'جمادى الآخرة (٦) ١٤٤٨', 'نوفمبر (١١) – ديسمبر (١٢) ٢٠٢٦', size=22)
             + f'<div style="flex:none;display:flex;padding:4px 12px 4px">{wk}</div><div style="flex:none;padding:0 12px">{grid}</div>{card}')
     if nav: body += navbar2(T, 'month', pressed=fab_pressed, capsule=cap)
     return body
@@ -116,9 +116,9 @@ def agenda_from_card(T, nav=True, cap=None, ring=True):
         d27 = f'<div style="border-radius:26px;box-shadow:inset 0 0 0 2px {T["ac"]};background:{T["acc"]}55">{d27}</div>'
     days = hint + d27
     days += agenda_day(T, 28, 'الثلاثاء', '٨ ديسمبر', [('اجتماع مشروع', '١١:٠٠ ص – ١٢:٠٠ م', BL, '')])
-    days += agenda_day(T, 1, 'الخميس', '١٠ ديسمبر', [], False, None, False, 'غرة رجب ١٤٤٨')
+    days += agenda_day(T, 1, 'الخميس', '١٠ ديسمبر', [], False, None, False, 'غرة رجب (٧) ١٤٤٨')
     days += agenda_day(T, 3, 'السبت', '١٢ ديسمبر', [('عشاء العائلة', '٨:٠٠ م', GR, '')])
-    body = (gen_g.appbar_l(T, 'جمادى الآخرة ١٤٤٨', 'نوفمبر – ديسمبر ٢٠٢٦', layers=False, size=28)
+    body = (gen_g.appbar_l(T, 'جمادى الآخرة (٦) ١٤٤٨', 'نوفمبر (١١) – ديسمبر (١٢) ٢٠٢٦', size=22)
             + f'<div style="flex:1;padding:4px 10px 0;overflow:hidden;display:flex;flex-direction:column;gap:2px">{days}</div>')
     if nav: body += navbar2(T, 'agenda', capsule=cap)
     return body
@@ -129,7 +129,7 @@ def agenda2(T, nav=True, cap=None):
     days = agenda_day(T, 25, 'السبت', '٥ ديسمبر', TODAY_EVENTS, True, 'الوسم · ٥١ من ٥٢ · الزبانا')
     days += agenda_day(T, 26, 'الأحد', '٦ ديسمبر', [('مراجعة التقرير الشهري', '١٠:٠٠ ص', PU, '')], False, 'آخر أيام الوسم')
     days += agenda_day(T, 27, 'الاثنين', '٧ ديسمبر', [('التمرين', '٦:٠٠ م', GR, '')], False, None, True)
-    body = (gen_g.appbar_l(T, 'جمادى الآخرة ١٤٤٨', 'نوفمبر – ديسمبر ٢٠٢٦', layers=False, size=28)
+    body = (gen_g.appbar_l(T, 'جمادى الآخرة (٦) ١٤٤٨', 'نوفمبر (١١) – ديسمبر (١٢) ٢٠٢٦', size=22)
             + f'<div style="flex:1;padding:4px 10px 0;overflow:hidden;display:flex;flex-direction:column;gap:2px">{days}</div>')
     if nav: body += navbar2(T, 'agenda', capsule=cap)
     return body
@@ -137,16 +137,57 @@ def agenda2(T, nav=True, cap=None):
 
 def patched(fn, T):
     """Run an earlier screen generator with the new navigation (round add button on every tab)."""
-    keep = (gen_g.navbar, gen_b.navbar, gen_a.navbar)
+    keep = (gen_g.navbar, gen_b.navbar, gen_a.navbar, gen_g.MNUM)
     gen_g.navbar = gen_b.navbar = gen_a.navbar = lambda T_, a, **k: navbar2(T_, a)
+    gen_g.MNUM = lambda mi: ' (' + n(mi + 1) + ')'
     try:
         return fn(T)
     finally:
-        gen_g.navbar, gen_b.navbar, gen_a.navbar = keep
+        gen_g.navbar, gen_b.navbar, gen_a.navbar, gen_g.MNUM = keep
 
 
 def page(T, title, body):
     return shell(T, title, body)
+
+
+# ---------------------------------------------------------------- first-run guide, step 2: country and layers
+def pill(T, text, on, dot=None):
+    d = f'<span style="width:8px;height:8px;border-radius:4px;background:{dot}"></span>' if dot else ''
+    chk = ic('check', 15, 'currentColor', 2.4) if on and dot else ''
+    if on and dot:
+        st = f'background:{T["acc"]};color:{T["onacc"]};border:1.5px solid {T["ac"]};'
+    elif on:
+        st = f'background:{T["ac"]};color:{T["onac"]};border:1px solid {T["ac"]};'
+    else:
+        st = f'background:{T["surf"]};color:{T["tx"]};border:1px solid {T["line"]};'
+    return f'<button type="button" style="height:40px;padding:0 14px;border-radius:20px;{st}font-family:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px">{chk}{d}{text}</button>'
+
+
+def onboarding_country(T):
+    hero = (f'<div style="position:relative;height:150px;border-radius:0 0 40px 40px;background:linear-gradient(180deg,#0B1A33,#143055 60%,#1E4A6E);overflow:hidden;flex:none">'
+            f'<svg width="390" height="150" viewBox="0 0 390 150" aria-hidden="true" style="position:absolute;inset:0"><circle cx="195" cy="70" r="34" fill="#FFE9B8"/><circle cx="210" cy="62" r="30" fill="#143055"/><path d="M0 134 Q60 116 120 128 T250 125 T390 130 V150 H0z" fill="#0A1118"/></svg>'
+            f'<a href="Month2.dc.html" style="position:absolute;top:14px;inset-inline-start:14px;height:36px;padding:0 14px;border-radius:18px;background:rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center">تخطي</a></div>')
+
+    def lbl(t, note=''):
+        return f'<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px"><span style="font-size:13px;font-weight:700;color:{T["ac"]}">{t}</span><span style="font-size:12px;color:{T["tx2"]}">{note}</span></div>'
+    countries = ''.join(pill(T, c, c == 'السعودية') for c in ['السعودية', 'الإمارات', 'الكويت', 'قطر', 'البحرين', 'عُمان', 'مصر', 'الأردن', 'بدون'])
+    layers = (pill(T, 'العطل الرسمية', True, '#B88A1E') + pill(T, 'التقويم الدراسي', True, '#14A3B3')
+              + pill(T, 'رمضان والمناسبات', True, T['ac']) + pill(T, 'الأيام البيض', False, '#B88A1E'))
+    week = ''
+    for i, w in enumerate(['السبت', 'الأحد', 'الاثنين']):
+        st = f'background:{T["ac"]};color:{T["onac"]};font-weight:700' if i == 0 else f'background:{T["surf"]};border:1px solid {T["line"]}'
+        week += f'<span style="flex:1;height:40px;border-radius:20px;{st};font-size:14px;display:flex;align-items:center;justify-content:center">{w}</span>'
+    dots = ''.join(f'<span style="width:{22 if i == 1 else 8}px;height:8px;border-radius:4px;background:{T["ac"] if i <= 1 else T["hi"]}"></span>' for i in range(5))
+    title = f'<div><div style="font-family:Amiri,serif;font-size:38px;font-weight:700;color:{T["ac"]};line-height:1.25">بلدك وتقويمك</div><div style="font-size:15px;color:{T["tx2"]}">العطل والمناسبات التي تظهر لك، وبداية أسبوعك.</div></div>'
+    note = f'<div style="font-size:12px;color:{T["tx2"]};margin-top:8px">المواسم والأنواء في خطوة النجوم، وتغيّرها كلها لاحقًا من زر الطبقات.</div>'
+    body = (hero + '<div style="flex:1;padding:16px 20px 0;display:flex;flex-direction:column;gap:16px;overflow:hidden">' + title
+            + f'<div>{lbl("البلد", "لعطله الرسمية")}<div style="display:flex;flex-wrap:wrap;gap:8px">{countries}</div></div>'
+            + f'<div>{lbl("ما يظهر في تقويمك", "الشهر والسنة والأجندة")}<div style="display:flex;flex-wrap:wrap;gap:8px">{layers}</div>{note}</div>'
+            + f'<div>{lbl("بداية الأسبوع")}<div style="display:flex;gap:8px">{week}</div></div></div>'
+            + f'<div style="flex:none;padding:12px 20px 20px;display:flex;align-items:center;gap:10px"><div style="display:flex;gap:6px;align-items:center">{dots}</div><div style="flex:1"></div>'
+            + f'<span style="height:48px;padding:0 20px;border-radius:24px;background:{T["surf2"]};font-size:15px;font-weight:600;display:flex;align-items:center">رجوع</span>'
+            + f'<span style="height:48px;padding:0 28px;border-radius:24px;background:{T["ac"]};color:{T["onac"]};font-size:15px;font-weight:700;display:flex;align-items:center">التالي</span></div>')
+    return body
 
 
 # ---------------------------------------------------------------- storyboards
@@ -310,6 +351,7 @@ if __name__ == '__main__':
         save(f'Agenda2{s}.dc.html', page(T, 'الأجندة', agenda2(T)))
         save(f'Year2{s}.dc.html', patched(gen_g.year, T))
         save(f'Stars2{s}.dc.html', patched(gen_b.stars, T))
+        save(f'OnboardingCountry2{s}.dc.html', page(T, 'معالج البداية · بلدك وتقويمك', onboarding_country(T)))
     for name, html in boards(LIGHT).items():
         save(f'{name}.dc.html', html)
     print('ok')

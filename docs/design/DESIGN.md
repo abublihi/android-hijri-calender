@@ -61,12 +61,14 @@ Artboards in the section «المراجعة الثانية» and «الانتق�
 - **Day card:** part of the page under the grid, a 1 px line above it; no box, border, shadow or handle. Events are rows with a 4 px colour bar, separated by inset lines. General events and a season entry are 38 px tinted lines.
 - **Card header:** tapping the date opens the Agenda tab on that day, outlined in the accent; Back returns to the month. A 40 px button beside it opens the day's timeline.
 - **Add button:** a 64 px circle beside the pill on every tab (Year and Stars too), so the pill never changes width.
-- **Agenda title:** the month of the days shown, in full with its year (the title rule below).
+- **Agenda title:** the month of the days shown, in full with its year and number (the title rules below). The layers button is there too.
 - In code: `DaySheet`/`DayCardContent` (Screens.kt), `PillNav` with the sliding capsule, `How` picks the screen transition (App.kt), `rememberReveal`/`reveal` grow the event page and the editor from the tapped point (Design.kt). The screen walk-through also saves frames part way through the transitions (`motion-*`).
 - **Transitions:** tabs slide the indicator 300 ms and fade through the content (out 90, in 210 with an 8 px rise); choosing a day glides the mint square 220 ms and cross-fades the card; card → agenda, event → event page, year → month and + → editor are container transforms (380, 320, 400 and 350 ms).
 
 ## Rules
 - The title always shows the month's full name with its year and details; it shrinks to fit, never shortens.
+- The month's number follows its name in brackets: «جمادى الآخرة (٦) ١٤٤٨», «نوفمبر (١١) – ديسمبر (١٢) ٢٠٢٦», and small in the year's cards. On by default; Settings › Display › Month number hides it.
+- Layers apply to the month, the year and the agenda; the layers button is on all three.
 1. Hijri first; one date naming style everywhere.
 2. Fewer choices: no new setting without a reason in DECISIONS.md.
 3. Every visible string bilingual, every number via `s.num`.

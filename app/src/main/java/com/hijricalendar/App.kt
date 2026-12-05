@@ -451,7 +451,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 Icon(Ic.chevForward, contentDescription = null, modifier = Modifier.size(22.dp))
                             }
                         }
-                        if (view == AppView.MONTH || view == AppView.YEAR) {
+                        if (view == AppView.MONTH || view == AppView.YEAR || view == AppView.AGENDA) {
                             BarTile(s.t("Layers", "الطبقات"), onClick = { showLayers = true }) {
                                 Icon(Ic.layers, contentDescription = null, modifier = Modifier.size(22.dp))
                             }
@@ -925,7 +925,7 @@ private fun LayersSheet(vm: AppViewModel, s: Settings, onDismiss: () -> Unit) {
                     s.t("Calendar layers", "طبقات التقويم"), Modifier.weight(1f),
                     fontFamily = Amiri, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = cs.primary,
                 )
-                Text(s.t("Month and year", "تنطبق على الشهر والسنة"), fontSize = 12.sp, color = cs.onSurfaceVariant)
+                Text(s.t("Month, year and agenda", "تنطبق على الشهر والسنة والأجندة"), fontSize = 12.sp, color = cs.onSurfaceVariant)
             }
             SectionLabel(s.t("General", "عامة"))
             DCard(color = cs.surfaceVariant) {

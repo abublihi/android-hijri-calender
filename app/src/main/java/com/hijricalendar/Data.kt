@@ -215,6 +215,7 @@ object K {
     val skyMine = booleanPreferencesKey("skyMine")
     val skyLat = floatPreferencesKey("skyLat")
     val skyLon = floatPreferencesKey("skyLon")
+    val monthNumber = booleanPreferencesKey("monthNumber")
 }
 
 private inline fun <reified E : Enum<E>> Preferences.enumOr(key: Preferences.Key<String>, def: E): E =
@@ -253,6 +254,7 @@ private fun Preferences.toSettings(): Settings {
         skyMine = this[K.skyMine] ?: false,
         skyLat = (this[K.skyLat] ?: 0f).toDouble(),
         skyLon = (this[K.skyLon] ?: 0f).toDouble(),
+        monthNumber = this[K.monthNumber] ?: true,
     )
 }
 

@@ -66,6 +66,8 @@ data class Settings(
     val skyMine: Boolean = false,
     val skyLat: Double = 0.0,
     val skyLon: Double = 0.0,
+    /** Show the month's number beside its name in titles: «جمادى الآخرة (٦) ١٤٤٨» */
+    val monthNumber: Boolean = true,
 )
 
 // ---------------------------------------------------------------- Hijri engine (ICU)
@@ -228,15 +230,19 @@ data class MonthModel(
 
 data class Cell(val date: LocalDate, val primary: Int, val secondary: Int?, val hijri: HijriDate)
 
+/** The month's name, with its number in brackets when that setting is on: «جمادى الآخرة (٦)». */
+fun Settings.hijriMonthLabel(m: Int): String = hijriMonthName(m) + if (monthNumber) " (${num(m)})" else ""
+fun Settings.gregMonthLabel(m: Int): String = gregMonthName(m) + if (monthNumber) " (${num(m)})" else ""
+
 fun Settings.hijriMonth(y: Int, m: Int): MonthModel {
     val name = hijriMonthName(m)
-    return MonthModel(name, "$name ${num(y)}", HijriEngine.toGregorian(y, m, 1), HijriEngine.monthLength(y, m), m, y)
+    return MonthModel(name, "${hijriMonthLabel(m)} ${num(y)}", HijriEngine.toGregorian(y, m, 1), HijriEngine.monthLength(y, m), m, y)
 }
 
 fun Settings.gregMonth(y: Int, m: Int): MonthModel {
     val f = LocalDate.of(y, m, 1)
     val name = gregMonthName(m)
-    return MonthModel(name, "$name ${num(y)}", f, f.lengthOfMonth(), m, 0)
+    return MonthModel(name, "${gregMonthLabel(m)} ${num(y)}", f, f.lengthOfMonth(), m, 0)
 }
 
 fun Settings.monthOf(anchor: LocalDate): MonthModel =
@@ -307,17 +313,17 @@ fun Settings.monthSubtitle(m: MonthModel): String? {
     return if (hijriPrimary) {
         val a = m.first
         when {
-            a.year == last.year && a.month == last.month -> "${gregMonthName(a.monthValue)} ${num(a.year)}"
-            a.year == last.year -> "${gregMonthName(a.monthValue)} – ${gregMonthName(last.monthValue)} ${num(a.year)}"
-            else -> "${gregMonthName(a.monthValue)} ${num(a.year)} – ${gregMonthName(last.monthValue)} ${num(last.year)}"
+            a.year == last.year && a.month == last.month -> "${gregMonthLabel(a.monthValue)} ${num(a.year)}"
+            a.year == last.year -> "${gregMonthLabel(a.monthValue)} – ${gregMonthLabel(last.monthValue)} ${num(a.year)}"
+            else -> "${gregMonthLabel(a.monthValue)} ${num(a.year)} – ${gregMonthLabel(last.monthValue)} ${num(last.year)}"
         }
     } else {
         val a = HijriEngine.toHijri(m.first)
         val b = HijriEngine.toHijri(last)
         when {
-            a.year == b.year && a.month == b.month -> "${hijriMonthName(a.month)} ${num(a.year)}"
-            a.year == b.year -> "${hijriMonthName(a.month)} – ${hijriMonthName(b.month)} ${num(a.year)}"
-            else -> "${hijriMonthName(a.month)} ${num(a.year)} – ${hijriMonthName(b.month)} ${num(b.year)}"
+            a.year == b.year && a.month == b.month -> "${hijriMonthLabel(a.month)} ${num(a.year)}"
+            a.year == b.year -> "${hijriMonthLabel(a.month)} – ${hijriMonthLabel(b.month)} ${num(a.year)}"
+            else -> "${hijriMonthLabel(a.month)} ${num(a.year)} – ${hijriMonthLabel(b.month)} ${num(b.year)}"
         }
     }
 }
