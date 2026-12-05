@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -545,7 +546,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onDay = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                         onMonth = { showSel = false; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
-                    AppView.MONTH -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                    AppView.MONTH -> Row(Modifier.fillMaxSize()) {
+                      androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxSize()) {
                         val base = remember(s.mode, s.method, s.adjust) { s.monthIndex(today) - 1800 }
                         AbsPager(
                             resetKey = Triple(s.mode, s.method, s.adjust),
@@ -562,7 +564,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 onDay = { d -> if (showSel && d == anchor) openDay(d) else { showSel = true; anchorDay = d.toEpochDay() } },
                             )
                         }
-                        if (showSel) {
+                        if (showSel && !wide) {
                             DaySheet(
                                 s, anchor, today, events,
                                 onOpen = { openDay(anchor) },
@@ -570,6 +572,16 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 modifier = Modifier.align(Alignment.BottomCenter),
                             )
                         }
+                      }
+                      // Foldables and tablets: the day sits in a pane beside the month.
+                      if (wide && showSel) {
+                          DaySheet(
+                              s, anchor, today, events,
+                              onOpen = { openDay(anchor) },
+                              onEvent = { viewing = it },
+                              modifier = Modifier.width(360.dp),
+                          )
+                      }
                     }
                     AppView.AGENDA -> AgendaScreen(
                         s, today, events, jumpTick,
