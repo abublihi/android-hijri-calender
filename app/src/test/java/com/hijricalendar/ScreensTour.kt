@@ -233,6 +233,7 @@ class ScreensTour {
         for ((name, res, size) in previews) {
             runCatching {
                 val v = android.view.LayoutInflater.from(ctx).inflate(res, android.widget.FrameLayout(ctx), false)
+                v.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
                 val wpx = (size.first * dp).toInt(); val hpx = (size.second * dp).toInt()
                 v.measure(android.view.View.MeasureSpec.makeMeasureSpec(wpx, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(hpx, android.view.View.MeasureSpec.EXACTLY))
                 v.layout(0, 0, wpx, hpx)
