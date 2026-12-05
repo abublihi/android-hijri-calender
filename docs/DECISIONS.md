@@ -47,3 +47,6 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 - Wear OS: needs its own app.
 - Two-way Google Calendar sync: needs an OAuth client and a stable signing key (see `ROADMAP.md`).
 - Merge-based sync of two devices: the backup file is overwritten, not merged.
+
+## Redesign (branch `redesign`)
+New look: warm paper / green-charcoal themes, Amiri + IBM Plex Sans Arabic, floating pill navigation, general-event bands in Month and Year, day sheet in Month. Full spec in `docs/design/DESIGN.md`.

@@ -1,0 +1,51 @@
+# Ahilla design system
+
+The source of truth for how the app looks. Read this before changing any screen, widget or colour.
+Screens were drawn first on a design canvas; the code must match them by eye (see PRINCIPLES.md).
+
+## Where things are
+- `tokens.json` – colours (light and dark), event colours, fonts, radii.
+- `screens/*.dc.html` – every screen, light and `-D` dark (Month, Year, Agenda, Day, Stars, Season, Nawh, Settings, Editor, pickers, Onboarding, large-screen `L*` boards, widgets).
+- `generators/*.py` – the scripts that produce the screens (`lib.py` holds tokens and icons, `bands.py` the general-event bands).
+- `canvas.json` – board layout of the canvas.
+
+## Colour
+Warm paper light theme, green-charcoal dark theme. Accent emerald `#0E7C66` (dark `#5FD0B4`).
+One colour per meaning, never reused:
+- green: the app, today, Ramadan
+- amber: seasons (star calendar)
+- blue: stars (nawh)
+- gold: occasions and official holidays
+- teal: school calendar
+- rose: exams
+- red (`wk`): weekend day names and numbers
+Event colours are the six in `tokens.json` plus the user's own choices.
+Dynamic colour (Material You) stays an option in Settings; the tokens above are the default.
+
+## Type
+- Amiri for display titles and big numbers (month title, day number, widget numbers).
+- IBM Plex Sans Arabic for all UI text. Both are OFL fonts, bundled in `res/font`.
+- Numbers go through `s.num(...)`, text through `s.t(en, ar)`. Layouts are RTL first.
+
+## Shape
+Radii 14 / 18 / 26 / 32 / 36 dp (chips and cells, cards, sheets, nav pill, widgets). Soft shadows only on floating things (nav pill, FAB, sheets).
+
+## Navigation
+Floating pill bar at the bottom (Month, Year, Agenda, Stars) with a side FAB for adding an event. App bar: title with the other calendar as subtitle, layers button, today button (calendar page with the day number), settings gear. On wide screens (foldable, tablet) the pill becomes a rail and Month/Agenda/Stars use two panes.
+
+## Month
+- Cell: Hijri number large, Gregorian small on the same line as the event dots; today is a filled circle; weekend numbers red.
+- General events (holidays, school, exams, Ramadan) are bands across the row, built by grouping consecutive days with the same label (`Specials.kt`). Months without any general event show no band space; personal events then appear as title pills.
+- Tapping a day selects it and opens the bottom sheet for that day; tapping the sheet header (or the day again) opens Day. Today stays marked when another day is selected.
+- Year: twelve mini months tinted by the bands, legend chips below.
+- Layers sheet toggles: occasions, holidays, school, stars, white days.
+
+## Widgets
+Sizes small, wide, tall, large, full-screen month, season + star. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
+
+## Rules
+1. Hijri first; one date naming style everywhere.
+2. Fewer choices: no new setting without a reason in DECISIONS.md.
+3. Every visible string bilingual, every number via `s.num`.
+4. Sample dates in the mock screens are for illustration only.
+5. Change a screen: update the screen source here first, then the code.

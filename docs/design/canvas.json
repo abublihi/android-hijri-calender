@@ -1,0 +1,620 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T09:00:00Z"
+ },
+ "title": "أهلّة · إعادة تصميم كل الشاشات",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Language.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "لغة التصميم"
+  },
+  "Onboarding.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "معالج البداية · تفاعلي",
+   "is_interactive": true
+  },
+  "Widgets.dc.html": {
+   "x": 1830,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "التطبيقات المصغرة · فاتح"
+  },
+  "Widgets-D.dc.html": {
+   "x": 2300,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "التطبيقات المصغرة · داكن"
+  },
+  "Month.dc.html": {
+   "x": 0,
+   "y": 1400,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · الفاتح",
+   "is_interactive": true
+  },
+  "Year.dc.html": {
+   "x": 470,
+   "y": 1400,
+   "w": 390,
+   "h": 844,
+   "title": "السنة · الفاتح",
+   "is_interactive": true
+  },
+  "Agenda.dc.html": {
+   "x": 940,
+   "y": 1400,
+   "w": 390,
+   "h": 844,
+   "title": "الأجندة · الفاتح",
+   "is_interactive": true
+  },
+  "Day.dc.html": {
+   "x": 1410,
+   "y": 1400,
+   "w": 390,
+   "h": 844,
+   "title": "اليوم · الفاتح",
+   "is_interactive": true
+  },
+  "Stars.dc.html": {
+   "x": 1880,
+   "y": 1400,
+   "w": 390,
+   "h": 844,
+   "title": "النجوم · المواسم · الفاتح",
+   "is_interactive": true
+  },
+  "StarsList.dc.html": {
+   "x": 2350,
+   "y": 1400,
+   "w": 390,
+   "h": 844,
+   "title": "النجوم · الأنواء · الفاتح",
+   "is_interactive": true
+  },
+  "Season.dc.html": {
+   "x": 2820,
+   "y": 1400,
+   "w": 390,
+   "h": 900,
+   "title": "تفاصيل الموسم · الفاتح",
+   "is_interactive": true
+  },
+  "Nawh.dc.html": {
+   "x": 0,
+   "y": 2500,
+   "w": 390,
+   "h": 1180,
+   "title": "تفاصيل النوء والسماء · الفاتح",
+   "is_interactive": true
+  },
+  "Event.dc.html": {
+   "x": 470,
+   "y": 2500,
+   "w": 390,
+   "h": 844,
+   "title": "تفاصيل الحدث · الفاتح",
+   "is_interactive": true
+  },
+  "Editor.dc.html": {
+   "x": 940,
+   "y": 2500,
+   "w": 390,
+   "h": 1000,
+   "title": "محرر الحدث · الفاتح",
+   "is_interactive": true
+  },
+  "DatePick.dc.html": {
+   "x": 1410,
+   "y": 2500,
+   "w": 390,
+   "h": 844,
+   "title": "منتقي التاريخ · الفاتح",
+   "is_interactive": true
+  },
+  "TimePick.dc.html": {
+   "x": 1880,
+   "y": 2500,
+   "w": 390,
+   "h": 844,
+   "title": "منتقي الوقت · الفاتح",
+   "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 2350,
+   "y": 2500,
+   "w": 390,
+   "h": 1000,
+   "title": "الإعدادات · الفاتح",
+   "is_interactive": true
+  },
+  "Settings2.dc.html": {
+   "x": 2820,
+   "y": 2500,
+   "w": 390,
+   "h": 1380,
+   "title": "الإعدادات · النجوم والمظهر · الفاتح",
+   "is_interactive": true
+  },
+  "Month-D.dc.html": {
+   "x": 0,
+   "y": 4300,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · داكن",
+   "is_interactive": true
+  },
+  "Year-D.dc.html": {
+   "x": 470,
+   "y": 4300,
+   "w": 390,
+   "h": 844,
+   "title": "السنة · داكن",
+   "is_interactive": true
+  },
+  "Agenda-D.dc.html": {
+   "x": 940,
+   "y": 4300,
+   "w": 390,
+   "h": 844,
+   "title": "الأجندة · داكن",
+   "is_interactive": true
+  },
+  "Day-D.dc.html": {
+   "x": 1410,
+   "y": 4300,
+   "w": 390,
+   "h": 844,
+   "title": "اليوم · داكن",
+   "is_interactive": true
+  },
+  "Stars-D.dc.html": {
+   "x": 1880,
+   "y": 4300,
+   "w": 390,
+   "h": 844,
+   "title": "النجوم · المواسم · داكن",
+   "is_interactive": true
+  },
+  "StarsList-D.dc.html": {
+   "x": 2350,
+   "y": 4300,
+   "w": 390,
+   "h": 844,
+   "title": "النجوم · الأنواء · داكن",
+   "is_interactive": true
+  },
+  "Season-D.dc.html": {
+   "x": 2820,
+   "y": 4300,
+   "w": 390,
+   "h": 900,
+   "title": "تفاصيل الموسم · داكن",
+   "is_interactive": true
+  },
+  "Nawh-D.dc.html": {
+   "x": 0,
+   "y": 5400,
+   "w": 390,
+   "h": 1180,
+   "title": "تفاصيل النوء والسماء · داكن",
+   "is_interactive": true
+  },
+  "Event-D.dc.html": {
+   "x": 470,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "تفاصيل الحدث · داكن",
+   "is_interactive": true
+  },
+  "Editor-D.dc.html": {
+   "x": 940,
+   "y": 5400,
+   "w": 390,
+   "h": 1000,
+   "title": "محرر الحدث · داكن",
+   "is_interactive": true
+  },
+  "DatePick-D.dc.html": {
+   "x": 1410,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "منتقي التاريخ · داكن",
+   "is_interactive": true
+  },
+  "TimePick-D.dc.html": {
+   "x": 1880,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "منتقي الوقت · داكن",
+   "is_interactive": true
+  },
+  "Settings-D.dc.html": {
+   "x": 2350,
+   "y": 5400,
+   "w": 390,
+   "h": 1000,
+   "title": "الإعدادات · داكن",
+   "is_interactive": true
+  },
+  "Settings2-D.dc.html": {
+   "x": 2820,
+   "y": 5400,
+   "w": 390,
+   "h": 1380,
+   "title": "الإعدادات · النجوم والمظهر · داكن",
+   "is_interactive": true
+  },
+  "LMonth.dc.html": {
+   "x": 0,
+   "y": 6700,
+   "w": 840,
+   "h": 720,
+   "title": "الشهر · شاشة كبيرة · الفاتح",
+   "is_interactive": true
+  },
+  "LWeek.dc.html": {
+   "x": 920,
+   "y": 6700,
+   "w": 840,
+   "h": 720,
+   "title": "الأسبوع · شاشة كبيرة · الفاتح",
+   "is_interactive": true
+  },
+  "LAgenda.dc.html": {
+   "x": 1840,
+   "y": 6700,
+   "w": 840,
+   "h": 720,
+   "title": "الأجندة والتفاصيل · شاشة كبيرة · الفاتح",
+   "is_interactive": true
+  },
+  "LStars.dc.html": {
+   "x": 2760,
+   "y": 6700,
+   "w": 840,
+   "h": 720,
+   "title": "النجوم والسماء · شاشة كبيرة · الفاتح",
+   "is_interactive": true
+  },
+  "LYear.dc.html": {
+   "x": 3680,
+   "y": 6700,
+   "w": 840,
+   "h": 720,
+   "title": "السنة · شاشة كبيرة · الفاتح",
+   "is_interactive": true
+  },
+  "LSettings.dc.html": {
+   "x": 4600,
+   "y": 6700,
+   "w": 840,
+   "h": 720,
+   "title": "الإعدادات · شاشة كبيرة · الفاتح",
+   "is_interactive": true
+  },
+  "LEditor.dc.html": {
+   "x": 5520,
+   "y": 6700,
+   "w": 840,
+   "h": 720,
+   "title": "محرر الحدث · شاشة كبيرة · الفاتح",
+   "is_interactive": true
+  },
+  "LMonth-D.dc.html": {
+   "x": 0,
+   "y": 7800,
+   "w": 840,
+   "h": 720,
+   "title": "الشهر · شاشة كبيرة · داكن",
+   "is_interactive": true
+  },
+  "LWeek-D.dc.html": {
+   "x": 920,
+   "y": 7800,
+   "w": 840,
+   "h": 720,
+   "title": "الأسبوع · شاشة كبيرة · داكن",
+   "is_interactive": true
+  },
+  "LAgenda-D.dc.html": {
+   "x": 1840,
+   "y": 7800,
+   "w": 840,
+   "h": 720,
+   "title": "الأجندة والتفاصيل · شاشة كبيرة · داكن",
+   "is_interactive": true
+  },
+  "LStars-D.dc.html": {
+   "x": 2760,
+   "y": 7800,
+   "w": 840,
+   "h": 720,
+   "title": "النجوم والسماء · شاشة كبيرة · داكن",
+   "is_interactive": true
+  },
+  "LYear-D.dc.html": {
+   "x": 3680,
+   "y": 7800,
+   "w": 840,
+   "h": 720,
+   "title": "السنة · شاشة كبيرة · داكن",
+   "is_interactive": true
+  },
+  "LSettings-D.dc.html": {
+   "x": 4600,
+   "y": 7800,
+   "w": 840,
+   "h": 720,
+   "title": "الإعدادات · شاشة كبيرة · داكن",
+   "is_interactive": true
+  },
+  "LEditor-D.dc.html": {
+   "x": 5520,
+   "y": 7800,
+   "w": 840,
+   "h": 720,
+   "title": "محرر الحدث · شاشة كبيرة · داكن",
+   "is_interactive": true
+  },
+  "WidgetsAll.dc.html": {
+   "x": 0,
+   "y": 9000,
+   "w": 1320,
+   "h": 1800,
+   "title": "كل أحجام التطبيقات المصغرة · فاتح"
+  },
+  "WidgetsAll-D.dc.html": {
+   "x": 1400,
+   "y": 9000,
+   "w": 1320,
+   "h": 1800,
+   "title": "كل أحجام التطبيقات المصغرة · داكن"
+  },
+  "MonthEid.dc.html": {
+   "x": 0,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · العيد والإجازات · فاتح",
+   "is_interactive": true
+  },
+  "MonthEid-D.dc.html": {
+   "x": 470,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · العيد والإجازات · داكن",
+   "is_interactive": true
+  },
+  "Layers.dc.html": {
+   "x": 940,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "طبقات التقويم · فاتح",
+   "is_interactive": true
+  },
+  "Layers-D.dc.html": {
+   "x": 1410,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "طبقات التقويم · داكن",
+   "is_interactive": true
+  },
+  "MonthClean.dc.html": {
+   "x": 1880,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · بدون أحداث عامة · فاتح",
+   "is_interactive": true
+  },
+  "MonthClean-D.dc.html": {
+   "x": 2350,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · بدون أحداث عامة · داكن",
+   "is_interactive": true
+  },
+  "MonthWidget.dc.html": {
+   "x": 0,
+   "y": 12500,
+   "w": 390,
+   "h": 844,
+   "title": "ودجت الشهر · مع أحداث عامة · فاتح"
+  },
+  "MonthWidgetClean.dc.html": {
+   "x": 470,
+   "y": 12500,
+   "w": 390,
+   "h": 844,
+   "title": "ودجت الشهر · بدون أحداث عامة · فاتح"
+  },
+  "MonthWidget-D.dc.html": {
+   "x": 940,
+   "y": 12500,
+   "w": 390,
+   "h": 844,
+   "title": "ودجت الشهر · مع أحداث عامة · داكن"
+  },
+  "MonthWidgetClean-D.dc.html": {
+   "x": 1410,
+   "y": 12500,
+   "w": 390,
+   "h": 844,
+   "title": "ودجت الشهر · بدون أحداث عامة · داكن"
+  },
+  "MonthSel.dc.html": {
+   "x": 2820,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · يوم آخر محدد · فاتح",
+   "is_interactive": true
+  },
+  "MonthSel-D.dc.html": {
+   "x": 3290,
+   "y": 11300,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · يوم آخر محدد · داكن",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Language.dc.html",
+  "Onboarding.dc.html",
+  "Widgets.dc.html",
+  "Widgets-D.dc.html",
+  "Month.dc.html",
+  "Year.dc.html",
+  "Agenda.dc.html",
+  "Day.dc.html",
+  "Stars.dc.html",
+  "StarsList.dc.html",
+  "Season.dc.html",
+  "Nawh.dc.html",
+  "Event.dc.html",
+  "Editor.dc.html",
+  "DatePick.dc.html",
+  "TimePick.dc.html",
+  "Settings.dc.html",
+  "Settings2.dc.html",
+  "Month-D.dc.html",
+  "Year-D.dc.html",
+  "Agenda-D.dc.html",
+  "Day-D.dc.html",
+  "Stars-D.dc.html",
+  "StarsList-D.dc.html",
+  "Season-D.dc.html",
+  "Nawh-D.dc.html",
+  "Event-D.dc.html",
+  "Editor-D.dc.html",
+  "DatePick-D.dc.html",
+  "TimePick-D.dc.html",
+  "Settings-D.dc.html",
+  "Settings2-D.dc.html",
+  "LMonth.dc.html",
+  "LWeek.dc.html",
+  "LAgenda.dc.html",
+  "LStars.dc.html",
+  "LYear.dc.html",
+  "LSettings.dc.html",
+  "LEditor.dc.html",
+  "LMonth-D.dc.html",
+  "LWeek-D.dc.html",
+  "LAgenda-D.dc.html",
+  "LStars-D.dc.html",
+  "LYear-D.dc.html",
+  "LSettings-D.dc.html",
+  "LEditor-D.dc.html",
+  "WidgetsAll.dc.html",
+  "WidgetsAll-D.dc.html",
+  "MonthEid.dc.html",
+  "MonthEid-D.dc.html",
+  "Layers.dc.html",
+  "Layers-D.dc.html",
+  "MonthClean.dc.html",
+  "MonthClean-D.dc.html",
+  "MonthWidget.dc.html",
+  "MonthWidgetClean.dc.html",
+  "MonthWidget-D.dc.html",
+  "MonthWidgetClean-D.dc.html",
+  "MonthSel.dc.html",
+  "MonthSel-D.dc.html"
+ ],
+ "notes": {
+  "n0": {
+   "x": 0,
+   "y": -300,
+   "text": "اللغة والبداية والأدوات",
+   "kind": "title1",
+   "maxW": 2690
+  },
+  "n1": {
+   "x": 0,
+   "y": 1080,
+   "text": "الفاتح · الشاشات الرئيسية",
+   "kind": "title1",
+   "maxW": 3160
+  },
+  "n2": {
+   "x": 0,
+   "y": 2180,
+   "text": "الفاتح · التفاصيل والإعدادات",
+   "kind": "title1",
+   "maxW": 3160
+  },
+  "n3": {
+   "x": 0,
+   "y": 3980,
+   "text": "الداكن · الشاشات الرئيسية",
+   "kind": "title1",
+   "maxW": 3160
+  },
+  "n4": {
+   "x": 0,
+   "y": 5080,
+   "text": "الداكن · التفاصيل والإعدادات",
+   "kind": "title1",
+   "maxW": 3160
+  },
+  "n5": {
+   "x": 0,
+   "y": 6380,
+   "text": "الشاشة القابلة للطي · فاتح",
+   "kind": "title1",
+   "maxW": 6440
+  },
+  "n6": {
+   "x": 0,
+   "y": 7480,
+   "text": "الشاشة القابلة للطي · داكن",
+   "kind": "title1",
+   "maxW": 6440
+  },
+  "n7": {
+   "x": 0,
+   "y": 8680,
+   "text": "التطبيقات المصغرة · كل الأحجام",
+   "kind": "title1",
+   "maxW": 2720
+  },
+  "n8": {
+   "x": 0,
+   "y": 10980,
+   "text": "العطل والإجازات العامة، والطبقات، وشهر بدون أحداث عامة",
+   "kind": "title1",
+   "maxW": 3760
+  },
+  "n9": {
+   "x": 0,
+   "y": 12180,
+   "text": "ودجت الشهر الكامل · جنبًا إلى جنب",
+   "kind": "title1",
+   "maxW": 1860
+  }
+ },
+ "designSystems": []
+}

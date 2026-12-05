@@ -58,3 +58,5 @@ Pushing to `main` runs `.github/workflows/build.yml`, which builds the APK and p
 - Glance widgets: a container can hold about 10 children, so group rows into a `Column`. Always set a background explicitly (use `Color.Transparent`), because the system reuses old views on update. Reload state through `WidgetBus.version`.
 - Widget picker previews are XML layouts (`res/layout/preview_*.xml`) and cannot use plain `View`. Keep them in step with the real widgets.
 - Keep the README in step with real features, in both Arabic and English.
+
+- The visual design lives in `docs/design/DESIGN.md` (tokens, components, screens). Read it before touching UI and keep it in step with the code.
