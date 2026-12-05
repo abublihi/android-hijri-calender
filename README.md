@@ -78,6 +78,12 @@
 - استعادة من ملف موجود، أو حفظ نسخة JSON لمرة واحدة.
 - معالج إعداد أولي يساعد على اختيار اللغة والتقويم والاستعادة.
 
+### التصميم الجديد (فرع `redesign`)
+- ألوان ورقية دافئة في الوضع الفاتح وأخضر فحمي في الداكن، مع خطّ أميري للعناوين والأرقام الكبيرة وIBM Plex Sans Arabic للواجهة.
+- شريط تنقل عائم على شكل حبّة بدل الشريط التقليدي.
+- أحداث عامة (إجازات، دراسة، اختبارات) كأشرطة ممتدة عبر أيام الشهر، والنقاط بجانب الرقم الميلادي.
+- نظام التصميم الكامل في [docs/design/DESIGN.md](docs/design/DESIGN.md).
+
 ### التثبيت
 1. افتح صفحة [الإصدارات (Releases)](../../releases) ونزّل أحدث ملف `HijriCalendar.apk`.
 2. افتحه على الجهاز واسمح بالتثبيت من هذا المصدر إذا طُلب منك.
@@ -157,6 +163,12 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance ل
 - Link a backup file in Google Drive, Dropbox or any folder; it updates itself when events change.
 - Restore from an existing file, or save a one-time JSON copy.
 - A first-run wizard helps you choose language, calendar and restore.
+
+### New design (branch `redesign`)
+- Warm paper light theme and green-charcoal dark theme; Amiri for titles and big numbers, IBM Plex Sans Arabic for the interface.
+- Floating pill navigation instead of the standard bar.
+- General events (holidays, school, exams) drawn as bands across the days of a month, with event dots next to the Gregorian number.
+- The full design system is in [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 ### Install
 1. Open the [Releases](../../releases) page and download the latest `HijriCalendar.apk`.
