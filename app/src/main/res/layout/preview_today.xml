@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_bg" android:orientation="vertical"
-    android:gravity="center_vertical" android:paddingHorizontal="20dp" android:paddingVertical="14dp">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/pv_today_1" android:textColor="#B4BFB9" android:textSize="13sp" android:textStyle="bold" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/pv_today_2" android:textColor="#5FD0B4" android:textSize="44sp" android:textStyle="bold" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/pv_today_3" android:textColor="#E4EAE6" android:textSize="14sp" android:textStyle="bold" />
+    android:background="@drawable/widget_preview_bg" android:orientation="vertical" android:gravity="center_horizontal" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="24dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/wp_crescent"/>
+        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_today_1" android:textColor="@color/wp_tx2" android:textSize="12.5sp" android:includeFontPadding="false" android:maxLines="1"/>
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_today_2" android:textColor="@color/wp_ac" android:textSize="60sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/amiri_bold" android:layout_gravity="center"/>
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_today_3" android:textColor="@color/wp_tx" android:textSize="13sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_today_4" android:textColor="@color/wp_tx2" android:textSize="11sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="3dp"/>
 </LinearLayout>

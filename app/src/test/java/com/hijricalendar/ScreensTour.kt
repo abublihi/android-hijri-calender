@@ -223,6 +223,28 @@ class ScreensTour {
                 File(out, "widget-$mode-$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             }.onFailure { log.append("widget $name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
         }
+        // The widget picker previews (res/layout/preview_*.xml), drawn the same way.
+        val previews = listOf(
+            Triple("strip", R.layout.preview_strip, 310 to 76), Triple("today", R.layout.preview_today, 150 to 166),
+            Triple("next", R.layout.preview_next, 150 to 166), Triple("moon", R.layout.preview_moon, 150 to 166),
+            Triple("season", R.layout.preview_season, 150 to 166), Triple("agenda", R.layout.preview_agenda, 310 to 166),
+            Triple("month", R.layout.preview_month, 310 to 256),
+        )
+        for ((name, res, size) in previews) {
+            runCatching {
+                val v = android.view.LayoutInflater.from(ctx).inflate(res, android.widget.FrameLayout(ctx), false)
+                val wpx = (size.first * dp).toInt(); val hpx = (size.second * dp).toInt()
+                v.measure(android.view.View.MeasureSpec.makeMeasureSpec(wpx, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(hpx, android.view.View.MeasureSpec.EXACTLY))
+                v.layout(0, 0, wpx, hpx)
+                val pad = (16 * dp).toInt()
+                val bmp = android.graphics.Bitmap.createBitmap(wpx + 2 * pad, hpx + 2 * pad, android.graphics.Bitmap.Config.ARGB_8888)
+                val cv = android.graphics.Canvas(bmp)
+                cv.drawColor(if (mode == "dark") 0xFF1B2A3A.toInt() else 0xFFE8C6A6.toInt())
+                cv.translate(pad.toFloat(), pad.toFloat())
+                v.draw(cv)
+                File(out, "preview-$mode-$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }.onFailure { log.append("preview $name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
+        }
     }
 
 }

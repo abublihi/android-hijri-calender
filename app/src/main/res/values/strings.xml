@@ -11,7 +11,7 @@
     <string name="pv_today_1">Monday</string>
     <string name="pv_today_2">20</string>
     <string name="pv_today_3">Jumada II (6) 1448</string>
-    <string name="pv_next_1">Next event</string>
+    <string name="pv_next_1">Next · in 1 h</string>
     <string name="pv_next_2">Team meeting</string>
     <string name="pv_next_3">&#8234;10:00 – 11:00&#8236;</string>
     <string name="pv_agenda_1">Today · Monday 20</string>
@@ -66,5 +66,10 @@
     <string name="w_season">Season</string>
     <string name="pv_season_1">Al-Wasm</string>
     <string name="pv_season_2">Day 50 of 52</string>
-    <string name="pv_season_3">Star Al-Zubana · 6/13</string>
+    <string name="pv_season_3">Star Al-Zubana</string>
+    <string name="pv_today_4">30 November (11) 2026</string>
+    <string name="pv_next_t">10:00</string>
+    <string name="pv_next_ampm">AM</string>
+    <string name="pv_next_place">Meeting room</string>
+    <string name="pv_moon_2">Waxing gibbous · 1448</string>
 </resources>

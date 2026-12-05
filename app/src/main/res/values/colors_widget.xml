@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wp_card">#EBFFFFFF</color>
+    <color name="wp_tx">#17201C</color>
+    <color name="wp_tx2">#58635D</color>
+    <color name="wp_ac">#0E7C66</color>
+    <color name="wp_onac">#FFFFFF</color>
+    <color name="wp_wk">#B3261E</color>
+    <color name="wp_sea">#9A5300</color>
+    <color name="wp_seac">#FBE9CF</color>
+    <color name="wp_st">#255F9E</color>
+    <color name="wp_stc">#DDEAF7</color>
+    <color name="wp_faint">#2E58635D</color>
+</resources>

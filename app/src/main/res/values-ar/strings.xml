@@ -11,7 +11,7 @@
     <string name="pv_today_1">الاثنين</string>
     <string name="pv_today_2">٢٠</string>
     <string name="pv_today_3">جمادى الآخرة (٦) ١٤٤٨</string>
-    <string name="pv_next_1">الحدث القادم</string>
+    <string name="pv_next_1">التالي · بعد ساعة</string>
     <string name="pv_next_2">اجتماع الفريق</string>
     <string name="pv_next_3">١٠:٠٠ – ١١:٠٠ ص</string>
     <string name="pv_agenda_1">اليوم · الاثنين ٢٠</string>
@@ -66,5 +66,10 @@
     <string name="w_season">الموسم</string>
     <string name="pv_season_1">الوسم</string>
     <string name="pv_season_2">اليوم ٥٠ من ٥٢</string>
-    <string name="pv_season_3">نوء الزبانا · ٦/١٣</string>
+    <string name="pv_season_3">نوء الزبانا</string>
+    <string name="pv_today_4">٣٠ نوفمبر (١١) ٢٠٢٦</string>
+    <string name="pv_next_t">١٠:٠٠</string>
+    <string name="pv_next_ampm">ص</string>
+    <string name="pv_next_place">قاعة الاجتماعات</string>
+    <string name="pv_moon_2">أحدب متزايد · ١٤٤٨</string>
 </resources>

@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_bg" android:orientation="vertical"
-    android:paddingHorizontal="18dp" android:paddingVertical="14dp">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_agenda_1" android:textColor="#E4EAE6" android:textSize="15sp" android:textStyle="bold" android:layout_marginBottom="4dp"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <FrameLayout android:layout_width="4dp" android:layout_height="20dp" android:background="@drawable/widget_preview_bar"/>
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:text="@string/pv_agenda_2" android:textColor="#E4EAE6" android:textSize="14sp" android:textStyle="bold"/>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_t1" android:textColor="#B4BFB9" android:textSize="12sp"/>
+    android:background="@drawable/widget_preview_bg" android:orientation="vertical" android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/w_agenda" android:textColor="@color/wp_ac" android:textSize="14sp" android:includeFontPadding="false" android:maxLines="1" android:textStyle="bold"/>
+        <FrameLayout android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/wp_accent_circle"><ImageView android:layout_width="17dp" android:layout_height="17dp" android:layout_gravity="center" android:src="@drawable/ic_plus" android:tint="@color/wp_onac"/></FrameLayout>
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <FrameLayout android:layout_width="4dp" android:layout_height="20dp" android:background="@drawable/widget_preview_bar"/>
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:text="@string/pv_agenda_3" android:textColor="#E4EAE6" android:textSize="14sp" android:textStyle="bold"/>
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_t2" android:textColor="#B4BFB9" android:textSize="12sp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_agenda_1" android:textColor="@color/wp_tx2" android:textSize="12sp" android:includeFontPadding="false" android:maxLines="1" android:textStyle="bold" android:layout_marginTop="6dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:layout_marginTop="8dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="6dp" android:layout_height="30dp" android:background="@drawable/wp_ev_blue"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:text="@string/pv_agenda_2" android:textColor="@color/wp_tx" android:textSize="13.5sp" android:textStyle="bold" android:maxLines="1"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_t1" android:textColor="@color/wp_tx2" android:textSize="12sp" android:includeFontPadding="false" android:maxLines="1"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:layout_marginTop="8dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="6dp" android:layout_height="30dp" android:background="@drawable/wp_ev_green"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:text="@string/pv_agenda_3" android:textColor="@color/wp_tx" android:textSize="13.5sp" android:textStyle="bold" android:maxLines="1"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_t2" android:textColor="@color/wp_tx2" android:textSize="12sp" android:includeFontPadding="false" android:maxLines="1"/>
     </LinearLayout>
 </LinearLayout>

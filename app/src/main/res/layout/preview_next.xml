@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_bg" android:orientation="vertical"
-    android:gravity="center_vertical" android:paddingHorizontal="20dp" android:paddingVertical="14dp">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/pv_next_1" android:textColor="#B4BFB9" android:textSize="12sp" android:textStyle="bold" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/pv_next_2" android:textColor="#5FD0B4" android:textSize="17sp" android:textStyle="bold" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/pv_next_3" android:textColor="#E4EAE6" android:textSize="13sp" />
+    android:background="@drawable/widget_preview_bg" android:orientation="vertical" android:padding="16dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_next_1" android:textColor="@color/wp_ac" android:textSize="11.5sp" android:includeFontPadding="false" android:maxLines="1" android:textStyle="bold"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_next_t" android:textColor="@color/wp_tx" android:textSize="30sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold" android:layout_marginTop="8dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_next_ampm" android:textColor="@color/wp_tx2" android:textSize="11sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="2dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_next_2" android:textColor="@color/wp_tx" android:textSize="15sp" android:includeFontPadding="false" android:maxLines="1" android:textStyle="bold" android:layout_marginTop="10dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_next_place" android:textColor="@color/wp_tx2" android:textSize="12sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="2dp"/>
 </LinearLayout>
