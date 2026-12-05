@@ -237,6 +237,12 @@ private fun WSnap.dayHead(c: WCfg, d: LocalDate): String {
     return rel + s.dowName(d.dayOfWeek) + (if (rel.isEmpty()) " · " else " ") + day
 }
 
+/** True once a timed event of today has ended: lists show what is left of the day, not what has passed. */
+private fun ended(e: EventEntity, d: LocalDate, today: LocalDate, nowMin: Int): Boolean =
+    d == today && !e.allDay && e.endMin <= nowMin && (e.repeat != "NONE" || e.endDay <= today.toEpochDay())
+
+private fun nowMinute(): Int = LocalDateTime.now().let { it.hour * 60 + it.minute }
+
 /** kind: 0 event, 1 occasion, 2 holiday, 3 school, 4 start of a season. */
 private class Item(val title: String, val time: String, val color: Color, val kind: Int, val day: LocalDate)
 
@@ -256,7 +262,8 @@ private fun WSnap.itemsOf(d: LocalDate, c: WCfg): List<Item> {
         }
     }
     if (c.events) {
-        byDay[d].orEmpty().sortedWith(compareBy({ !it.allDay }, { it.startMin })).forEach {
+        val nowMin = nowMinute()
+        byDay[d].orEmpty().filter { !ended(it, d, today, nowMin) }.sortedWith(compareBy({ !it.allDay }, { it.startMin })).forEach {
             out += Item(
                 it.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
                 if (it.allDay) s.t("All day", "طوال اليوم") else s.timeText(it.startMin),
@@ -744,13 +751,12 @@ internal class SeasonWidget : BaseWidget() {
 
 /** The next events after now, at most [max], with their day. */
 private fun WSnap.upcoming(max: Int): List<Pair<EventEntity, LocalDate>> {
-    val now = LocalDateTime.now()
-    val nowMin = now.hour * 60 + now.minute
+    val nowMin = nowMinute()
     val out = ArrayList<Pair<EventEntity, LocalDate>>()
     for (i in 0..40) {
         val d = today.plusDays(i.toLong())
         byDay[d].orEmpty()
-            .filter { i > 0 || it.allDay || it.endMin >= nowMin }
+            .filter { !ended(it, d, today, nowMin) }
             .sortedWith(compareBy({ !it.allDay }, { it.startMin }))
             .forEach { if (out.size < max) out += it to d }
         if (out.size >= max) break
@@ -874,7 +880,7 @@ internal class AgendaWidget : BaseWidget() {
                         head, style = txt(c, 12f, p.tx2, 2), maxLines = 1,
                         modifier = GlanceModifier.padding(top = if (i == 0) 0.dp else 8.dp, bottom = 4.dp),
                     )
-                    if (items.isEmpty()) Text(s.t("Nothing today", "لا شيء اليوم"), style = txt(c, 12.5f, p.tx2), maxLines = 1)
+                    if (items.isEmpty()) Text(s.t("Nothing left today", "لا شيء متبقٍ اليوم"), style = txt(c, 12.5f, p.tx2), maxLines = 1)
                     items.forEachIndexed { j, it ->
                         if (j > 0) Spacer(GlanceModifier.height(8.dp))
                         ItemRow(ctx, c, p, it)
@@ -1041,7 +1047,7 @@ internal class MonthWidget : BaseWidget() {
         Text(s.dowName(today.dayOfWeek) + " · " + snap.dateLine(c, today, s.hijriPrimary, year = false), style = txt(c, 12.5f, p.accent, 2), maxLines = 1)
         Spacer(GlanceModifier.height(8.dp))
         Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            if (items.isEmpty()) Text(s.t("Nothing today", "لا شيء اليوم"), style = txt(c, 12.5f, p.tx2), maxLines = 1)
+            if (items.isEmpty()) Text(s.t("Nothing left today", "لا شيء متبقٍ اليوم"), style = txt(c, 12.5f, p.tx2), maxLines = 1)
             items.take(fit).forEachIndexed { j, it ->
                 if (j > 0) Spacer(GlanceModifier.height(8.dp))
                 ItemRow(ctx, c, p, it)
@@ -1257,6 +1263,7 @@ object WidgetUpdater {
         runCatching { MonthWidget().updateAll(ctx) }
         runCatching { MoonWidget().updateAll(ctx) }
         runCatching { SeasonWidget().updateAll(ctx) }
+        runCatching { WidgetTick.scheduleNext(ctx) }
     }
 
     /** Which widget class (by name) a widget id belongs to, then refresh just that kind. */
@@ -1281,14 +1288,32 @@ class WidgetTick : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
-            try { WidgetUpdater.all(context) } finally { schedule(context); pending.finish() }
+            try { WidgetUpdater.all(context) } finally { pending.finish() }
         }
     }
 
     companion object {
         fun schedule(ctx: Context) {
+            CoroutineScope(Dispatchers.Default).launch { runCatching { scheduleNext(ctx) } }
+        }
+
+        /**
+         * The next refresh: when one of today's events starts or ends (so past events leave the lists), at most
+         * 30 minutes ahead while events remain today (so «بعد ٣٠ دقيقة» stays true), and after midnight otherwise.
+         */
+        suspend fun scheduleNext(ctx: Context) {
+            val zone = ZoneId.systemDefault()
+            val now = LocalDateTime.now()
+            val today = now.toLocalDate()
+            val nowMin = now.hour * 60 + now.minute
+            var next = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() + 5_000
+            val marks = runCatching { loadSnap(ctx).byDay[today].orEmpty() }.getOrDefault(emptyList())
+                .filter { !it.allDay }.flatMap { listOf(it.startMin, it.endMin) }.filter { it in (nowMin + 1)..1439 }
+            marks.minOrNull()?.let { m ->
+                next = minOf(next, today.atTime(m / 60, m % 60).atZone(zone).toInstant().toEpochMilli() + 5_000)
+                next = minOf(next, System.currentTimeMillis() + 30 * 60_000L)
+            }
             val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val next = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 5_000
             val pi = PendingIntent.getBroadcast(
                 ctx, 4711, Intent(ctx, WidgetTick::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

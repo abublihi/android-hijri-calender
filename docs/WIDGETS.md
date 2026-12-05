@@ -37,7 +37,7 @@ Widgets are reconfigurable (`android:widgetFeatures="reconfigurable"`). The sett
 
 - `com.hijricalendar.OPEN`: open the app.
 - `NEW_EVENT`: open the new-event editor.
-- `OPEN_DAY` with data `ahilla://day/<epochDay>`: open that day. Used by event rows and Month cells.
+- `OPEN_DAY` with data `ahilla://day/<epochDay>`: open the app's month with that day selected (not the day view; the day card's timeline button opens that). Used by event rows and Month cells.
 
 `MainActivity` is `singleTop` and handles these in `handleShared`.
 
@@ -60,5 +60,6 @@ Approximated from the Hijri day: with `d` the day and `len` the month length, `p
 4. In a `Row`, use `fillMaxHeight()` for weighted cells, not `fillMaxSize()`.
 5. `luminance()` needs `import androidx.compose.ui.graphics.luminance`.
 6. Picker preview layouts are `RemoteViews`: only `FrameLayout`, `LinearLayout`, `ImageView`, `TextView` and similar. A plain `View` makes the preview fail with "can't load".
-7. Midnight refresh uses `WidgetTick` (an alarm). The boot receiver reschedules it.
+7. Refresh uses `WidgetTick` (an alarm): when one of today's timed events starts or ends, at most every 30 minutes while events remain today, and after midnight. `WidgetUpdater.all` reschedules it; so does the boot receiver.
+9. Lists show what is left: a timed event of today disappears once it has ended (`ended`), and "next" means the nearest event that has not ended. Grid cells still show the whole day.
 8. Widgets update through `WidgetUpdater.all` when events or settings change.

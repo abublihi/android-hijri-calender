@@ -373,7 +373,12 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         view = AppView.DAY
     }
     LaunchedEffect(openReq) {
-        openReq?.let { openDay(LocalDate.ofEpochDay(it)); vm.openDayRequest.value = null }
+        // From a widget: the month with that day selected; its card's timeline button opens the day view.
+        openReq?.let {
+            how = How.TAB; agendaFocus = null; showSel = true
+            anchorDay = it; view = AppView.MONTH
+            vm.openDayRequest.value = null
+        }
     }
     fun periodOf(v: AppView, a: LocalDate): Long = when (v) {
         AppView.YEAR -> s.yearStart(a).toEpochDay()
