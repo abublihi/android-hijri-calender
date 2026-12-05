@@ -88,6 +88,8 @@
 - محرر الحدث وصفحته بتصميم جديد، ومنتقي تاريخ بالهجري والميلادي ومنتقي وقت بعجلات.
 - عرض اليوم بعنوان كبير وشرائح الموسم والنوء، والأجندة ببطاقات، وصفحة النجوم بسماء ليلية.
 - زر «العودة لليوم» في بطاقة اليوم، ومعالج بداية جديد.
+- بطاقة اليوم تحت الشهر جزء من الصفحة، والضغط على تاريخها يفتح الأجندة على ذلك اليوم، وزر صغير يفتح الجدول الزمني.
+- زر إضافة دائري ثابت في كل التبويبات، وانتقالات متحركة بين الشاشات.
 - نظام التصميم الكامل في [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 ### التثبيت
@@ -180,6 +182,8 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance ل
 - New event editor and event page, a Hijri/Gregorian date picker and a wheel time picker.
 - Day view with a large title and season and star chips, agenda cards, and a night-sky stars page.
 - A "Back to today" chip in the day card, and a new first-run guide.
+- The day card under the month is part of the page; tapping its date opens the agenda on that day, and a small button opens the timeline.
+- A round add button on every tab, and animated transitions between screens.
 - The full design system is in [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 ### Install

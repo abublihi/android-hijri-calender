@@ -56,12 +56,13 @@ to the `screens` branch. Widgets are not covered.
 ## Widgets
 Sizes small, wide, tall, large, full-screen month, season + star. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
 
-## Revision 2 (agreed in design, not yet built)
+## Revision 2 (built on `redesign`)
 Artboards in the section «المراجعة الثانية» and «الانتقالات» of the canvas (`gen_h.py`, `canvas_rev2.py`).
 - **Day card:** part of the page under the grid, a 1 px line above it; no box, border, shadow or handle. Events are rows with a 4 px colour bar, separated by inset lines. General events and a season entry are 38 px tinted lines.
 - **Card header:** tapping the date opens the Agenda tab on that day, outlined in the accent; Back returns to the month. A 40 px button beside it opens the day's timeline.
 - **Add button:** a 64 px circle beside the pill on every tab (Year and Stars too), so the pill never changes width.
 - **Agenda title:** the month of the days shown, in full with its year (the title rule below).
+- In code: `DaySheet`/`DayCardContent` (Screens.kt), `PillNav` with the sliding capsule, `How` picks the screen transition (App.kt), `rememberReveal`/`reveal` grow the event page and the editor from the tapped point (Design.kt). The screen walk-through also saves frames part way through the transitions (`motion-*`).
 - **Transitions:** tabs slide the indicator 300 ms and fade through the content (out 90, in 210 with an 8 px rise); choosing a day glides the mint square 220 ms and cross-fades the card; card → agenda, event → event page, year → month and + → editor are container transforms (380, 320, 400 and 350 ms).
 
 ## Rules
