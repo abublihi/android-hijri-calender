@@ -53,6 +53,9 @@ Floating pill bar at the bottom (Month, Year, Agenda, Stars) with a side FAB for
 and saves pictures. The `Screens` workflow runs it on each push to `main` and force-pushes the pictures
 to the `screens` branch. Widgets are drawn from their real `RemoteViews` at the design's sizes (`widget-<mode>-<name>.png`); Robolectric does not draw rounded corners.
 
+## Floating navigation
+On phones in portrait the pill and the round + float over the content: lists run underneath, a soft fade (background colour, 0 → 80%) sits behind the bar, and every scrolling screen adds `LocalBarInset` (the bar's measured height, so it follows font size and the system navigation area) at its end. Wide screens (600dp and up) use the navigation rail instead and are not affected.
+
 ## Widgets
 Sizes small, wide, tall, large, full-screen month, season + star (boards Widgets, WidgetsAll, MonthWidget). Every month title carries the month number: «جمادى الآخرة (٦) ١٤٤٨». The app's colours are the default; Material You is an option per widget. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
 

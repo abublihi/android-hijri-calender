@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -175,6 +176,7 @@ class ScreensTour {
         step("$mode-11b-agenda-scrolled") { scroll() }
         step("$mode-12-stars") { desc("النجوم") }
         step("$mode-12b-stars-end") { repeat(8) { scroll() } }
+        runCatching { repeat(10) { rule.onAllNodes(isRoot())[0].performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.8f, durationMillis = 300) } }; rule.waitForIdle() }
         step("$mode-13-stars-list") { text("الأنواء") }
         step("$mode-14-nawh") { text("المواسم"); text("الموسم الحالي") }
         step("$mode-15-nawh-scrolled") { scroll() }
