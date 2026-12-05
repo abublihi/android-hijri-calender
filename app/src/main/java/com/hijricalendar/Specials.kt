@@ -73,15 +73,15 @@ private val SCHOOL_SA = listOf(
 fun Settings.specialsOn(d: LocalDate, h: HijriDate): List<Special> {
     if (country == 0) return emptyList()
     val out = ArrayList<Special>(2)
-    NATIONAL[country]?.forEach {
+    if (holidays) NATIONAL[country]?.forEach {
         if (d.monthValue == it.month && d.dayOfMonth == it.day) out += Special(it.ar, it.en, SpecialKind.HOLIDAY)
     }
     if (country == 1) {
         // Public-sector Eid holidays: the last day of Ramadan to the 3rd of Shawwal, and the 9th to the 12th of Dhul Hijjah.
         val fitr = (h.month == 10 && h.day <= 3) ||
             (h.month == 9 && h.day >= 29 && HijriEngine.toHijri(d.plusDays(1)).day == 1)
-        if (fitr) out += Special("إجازة عيد الفطر", "Eid al-Fitr holiday", SpecialKind.HOLIDAY)
-        if (h.month == 12 && h.day in 9..12) out += Special("إجازة عيد الأضحى", "Eid al-Adha holiday", SpecialKind.HOLIDAY)
+        if (fitr && holidays) out += Special("إجازة عيد الفطر", "Eid al-Fitr holiday", SpecialKind.HOLIDAY)
+        if (holidays && h.month == 12 && h.day in 9..12) out += Special("إجازة عيد الأضحى", "Eid al-Adha holiday", SpecialKind.HOLIDAY)
         if (schoolCalendar) {
             val k = hk(h.year, h.month, h.day)
             SCHOOL_SA.forEach { if (k in it.from..it.to) out += Special(it.ar, it.en, SpecialKind.SCHOOL) }

@@ -211,6 +211,10 @@ object K {
     val syncName = stringPreferencesKey("syncName")
     val lastSync = longPreferencesKey("lastSync")
     val lastHash = stringPreferencesKey("lastHash")
+    val holidays = booleanPreferencesKey("holidays")
+    val skyMine = booleanPreferencesKey("skyMine")
+    val skyLat = floatPreferencesKey("skyLat")
+    val skyLon = floatPreferencesKey("skyLon")
 }
 
 private inline fun <reified E : Enum<E>> Preferences.enumOr(key: Preferences.Key<String>, def: E): E =
@@ -245,6 +249,10 @@ private fun Preferences.toSettings(): Settings {
         starsSeason = this[K.starsSeason] ?: true,
         starsNawh = this[K.starsNawh] ?: false,
         starsCard = this[K.starsCard] ?: true,
+        holidays = this[K.holidays] ?: true,
+        skyMine = this[K.skyMine] ?: false,
+        skyLat = (this[K.skyLat] ?: 0f).toDouble(),
+        skyLon = (this[K.skyLon] ?: 0f).toDouble(),
     )
 }
 

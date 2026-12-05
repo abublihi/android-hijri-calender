@@ -10,12 +10,16 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -105,161 +109,130 @@ private fun Tag(icon: ImageVector?, text: String, color: Color) {
     }
 }
 
-/** The star calendar tab: today's season and star, then the list of seasons or stars. */
+/** The star calendar tab (design: Stars, StarsList): today's season and star on a night card, then cards per season or star. */
 @Composable
 fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpenSettings: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val tn = tones()
     val k = remember(today) { Stars.at(today) }
     var tab by rememberSaveable { mutableStateOf(0) }
+    fun daysUntil(d: LocalDate) = java.time.temporal.ChronoUnit.DAYS.between(today, d).toInt()
 
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainerLowest)) {
-                Column(
-                    Modifier.fillMaxWidth().clickable { onOpenNawh(NAWHS.indexOfFirst { it.season == k.season }) }.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp),
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Tag(Icons.Default.Star, s.t("Season", "الموسم"), SEASON_COLOR)
-                        Text(
-                            s.t("Day ${s.num(k.seasonDay)} of ${s.num(k.seasonLen)}", "اليوم ${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"),
-                            fontSize = 12.sp, color = cs.onSurfaceVariant,
-                        )
-                    }
-                    Text(SEASONS[k.season].name(s), fontFamily = Amiri, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Bar(k.seasonDay.toFloat() / k.seasonLen, SEASON_COLOR)
-                    val next = (k.season + 1) % SEASONS.size
-                    val nextStart = Stars.seasonRange(k.season, today).second.plusDays(1)
-                    val days = java.time.temporal.ChronoUnit.DAYS.between(today, nextStart).toInt()
-                    Text(
-                        s.t(
-                            "${SEASONS[next].name(s)} in ${s.num(days)} days · ${s.dayMonth(nextStart)}",
-                            "${SEASONS[next].name(s)} بعد ${s.num(days)} ${if (days in 3..10) "أيام" else "يومًا"} · ${s.dayMonth(nextStart)}",
-                        ),
-                        fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                HorizontalDivider(color = cs.outlineVariant)
-                Column(
-                    Modifier.fillMaxWidth().background(NAWH_COLOR.copy(alpha = 0.10f)).clickable { onOpenNawh(k.nawh) }.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Tag(null, s.t("Star", "النوء"), NAWH_COLOR)
-                        Text(
-                            s.t("Day ${s.num(k.nawhDay)} of ${s.num(k.nawhLen)}", "اليوم ${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}"),
-                            fontSize = 12.sp, color = cs.onSurfaceVariant,
-                        )
-                    }
-                    Text(NAWHS[k.nawh].name(s), fontFamily = Amiri, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        s.range(k.nawhStart, k.nawhEnd),
-                        fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-        }
-
-        item {
-            val labels = listOf(
-                s.t("Seasons · ${s.num(SEASONS.size)}", "المواسم · ${s.num(SEASONS.size)}"),
-                s.t("Stars · ${s.num(NAWHS.size)}", "الأنواء · ${s.num(NAWHS.size)}"),
+        if (tab == 0) item {
+            val next = (k.season + 1) % SEASONS.size
+            val nextStart = Stars.seasonRange(k.season, today).second.plusDays(1)
+            NightCard(
+                seasonLabel = s.t("Current season", "الموسم الحالي"),
+                seasonDay = s.t("Day ${s.num(k.seasonDay)} of ${s.num(k.seasonLen)}", "اليوم ${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"),
+                season = SEASONS[k.season].name(s),
+                progress = k.seasonDay.toFloat() / k.seasonLen,
+                nextLine = SEASONS[next].name(s) + " " + relativeDay(s, nextStart, today) + " · " + s.dayMonth(nextStart),
+                nawhLabel = s.t("Star", "النوء"),
+                nawhDay = s.t("Day ${s.num(k.nawhDay)} of ${s.num(k.nawhLen)}", "اليوم ${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}"),
+                nawh = NAWHS[k.nawh].name(s),
+                onSeason = { onOpenNawh(NAWHS.indexOfFirst { it.season == k.season }) },
+                onNawh = { onOpenNawh(k.nawh) },
             )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                labels.forEachIndexed { i, label ->
-                    SegmentedButton(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        shape = SegmentedButtonDefaults.itemShape(i, labels.size),
-                    ) { Text(label, maxLines = 1) }
+        }
+
+        item {
+            Seg(listOf(s.t("Seasons", "المواسم"), s.t("Stars", "الأنواء")), tab, Modifier.padding(vertical = 4.dp)) { tab = it }
+        }
+
+        if (tab == 0) {
+            // From the current season onwards; seasons already past come round again next year.
+            val order = (0 until SEASONS.size).map { (k.season + it) % SEASONS.size }
+            items(order.size) { pos ->
+                val i = order[pos]
+                val def = SEASONS[i]
+                val around = if (pos > 0 && i < k.season) today.plusDays(365) else today
+                val (from, to) = Stars.seasonRange(i, around)
+                val current = i == k.season
+                val len = java.time.temporal.ChronoUnit.DAYS.between(from, to).toInt() + 1
+                val starNames = STAR_ORDER.filter { NAWHS[it].season == i }.joinToString(" · ") { NAWHS[it].name(s) }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(if (current) tn.seaC else cs.surfaceContainerLowest)
+                        .then(if (current) Modifier else Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(26.dp)))
+                        .clickable { onOpenNawh(NAWHS.indexOfFirst { it.season == i }) }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    IconTile(
+                        seasonIcon(def),
+                        if (current) cs.surfaceContainerLowest else cs.surfaceVariant,
+                        if (current) tn.sea else cs.onSurface,
+                        size = 44.dp, iconSize = 22.dp,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(def.name(s), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (current) tn.sea else cs.onSurface)
+                            if (current) Text(s.t("Now", "الآن"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tn.sea)
+                            else if (pos == 1) DChip(relativeDay(s, from, today), cs.surfaceVariant, cs.onSurfaceVariant)
+                        }
+                        Text(
+                            s.range(from, to) + " · " + s.t("${s.num(len)} days", "${s.num(len)} يومًا"),
+                            fontSize = 12.5.sp, color = cs.onSurfaceVariant,
+                        )
+                        Text(starNames, fontSize = 12.5.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        } else {
+            val start = STAR_ORDER.indexOf(k.nawh).coerceAtLeast(0)
+            items(STAR_ORDER.size) { p ->
+                val pos = (start + p) % STAR_ORDER.size
+                val i = STAR_ORDER[pos]
+                val n = NAWHS[i]
+                val around = if (p > 0 && pos < start) today.plusDays(365) else today
+                val (from, to) = Stars.nawhRange(i, around)
+                val current = i == k.nawh
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(if (current) tn.stC else cs.surfaceContainerLowest)
+                        .then(if (current) Modifier else Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(22.dp)))
+                        .clickable { onOpenNawh(i) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(if (current) cs.surfaceContainerLowest else cs.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(s.num(pos + 1), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (current) tn.st else cs.onSurfaceVariant)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(n.name(s), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (current) tn.st else cs.onSurface)
+                            Text(s.range(from, to), fontSize = 12.5.sp, color = cs.onSurfaceVariant)
+                        }
+                        if (current) Text(
+                            s.t("Now · day ${s.num(k.nawhDay)} of ${s.num(k.nawhLen)}", "الآن · اليوم ${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}"),
+                            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tn.st,
+                        ) else if (p == 1) Text(relativeDay(s, from, today), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
+                    }
+                    if (current) {
+                        Box(
+                            Modifier.padding(start = 52.dp, top = 8.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(cs.surfaceContainerLowest),
+                        ) {
+                            Box(Modifier.fillMaxWidth(k.nawhDay.toFloat() / k.nawhLen).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(tn.st))
+                        }
+                    }
                 }
             }
         }
 
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest)) {
-                if (tab == 0) {
-                    SEASONS.forEachIndexed { i, def ->
-                        val (from, to) = Stars.seasonRange(i, today)
-                        val current = i == k.season
-                        val past = to.isBefore(today)
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .background(if (current) SEASON_COLOR.copy(alpha = 0.16f) else Color.Transparent)
-                                .clickable { onOpenNawh(NAWHS.indexOfFirst { it.season == i }) }
-                                .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                seasonIcon(def), contentDescription = null, modifier = Modifier.size(24.dp),
-                                tint = if (current) SEASON_COLOR else if (past) cs.outline else cs.onSurfaceVariant,
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    def.name(s), fontSize = if (current) 16.sp else 15.sp,
-                                    fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (past) cs.onSurfaceVariant else cs.onSurface,
-                                )
-                                Text(s.range(from, to), fontSize = 11.sp, color = cs.onSurfaceVariant)
-                            }
-                            Text(
-                                if (current) s.t("Now", "الحالي") else if (past) s.t("Past", "مضى") else "",
-                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                color = if (current) SEASON_COLOR else cs.onSurfaceVariant,
-                            )
-                        }
-                        if (i < SEASONS.lastIndex) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-                    }
-                } else {
-                    STAR_ORDER.forEachIndexed { pos, i ->
-                        val n = NAWHS[i]
-                        val (from, to) = Stars.nawhRange(i, today)
-                        val current = i == k.nawh
-                        val past = to.isBefore(today)
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .background(if (current) NAWH_COLOR.copy(alpha = 0.16f) else Color.Transparent)
-                                .clickable { onOpenNawh(i) }
-                                .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                Modifier.size(28.dp).clip(CircleShape).background(if (current) NAWH_COLOR else cs.surfaceContainerHigh),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    s.num(pos + 1),
-                                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                    color = if (current) Color.White else cs.onSurfaceVariant,
-                                )
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    n.name(s), fontSize = if (current) 16.sp else 15.sp,
-                                    fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (past) cs.onSurfaceVariant else cs.onSurface,
-                                )
-                                Text(s.range(from, to), fontSize = 11.sp, color = cs.onSurfaceVariant)
-                            }
-                            Text(
-                                if (current) s.t("Now", "الحالي") else if (past) s.t("Past", "مضى") else "",
-                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                color = if (current) NAWH_COLOR else cs.onSurfaceVariant,
-                            )
-                        }
-                        if (pos < STAR_ORDER.lastIndex) HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-                    }
-                }
-            }
-        }
-
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(s.t("Source: Umm al-Qura calendar", "المرجع: تقويم أم القرى"), fontSize = 12.sp, color = cs.onSurfaceVariant)
                 Text(
                     s.t("Settings", "الإعدادات"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.primary,
@@ -270,11 +243,55 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
     }
 }
 
+/** Night-sky card: the current season (amber) with its progress, and below a line the current star (blue). */
+@Composable
+private fun NightCard(
+    seasonLabel: String, seasonDay: String, season: String, progress: Float, nextLine: String,
+    nawhLabel: String, nawhDay: String, nawh: String,
+    onSeason: () -> Unit, onNawh: () -> Unit,
+) {
+    val amber = Color(0xFFF2B661)
+    val blue = Color(0xFF8DBBEA)
+    val dots = remember {
+        val r = java.util.Random(7)
+        List(30) { Triple(r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat()) }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B1A33), Color(0xFF143055), Color(0xFF1E4A6E))))
+            .drawBehind { dots.forEach { (x, y, r) -> drawCircle(Color.White.copy(alpha = 0.6f), r * density, Offset(x * size.width, y * size.height)) } },
+    ) {
+        Column(Modifier.fillMaxWidth().clickable(onClick = onSeason).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Ic.starFilled, contentDescription = null, tint = amber, modifier = Modifier.size(14.dp))
+                Text(seasonLabel, Modifier.weight(1f).padding(start = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = amber)
+                Text(seasonDay, fontSize = 12.sp, color = Color.White.copy(alpha = 0.75f))
+            }
+            Text(season, fontFamily = Amiri, fontSize = 44.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.18f))) {
+                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(amber))
+            }
+            Text(nextLine, fontSize = 13.sp, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 8.dp))
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.14f)))
+        Column(Modifier.fillMaxWidth().clickable(onClick = onNawh).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Ic.moon, contentDescription = null, tint = blue, modifier = Modifier.size(14.dp))
+                Text(nawhLabel, Modifier.weight(1f).padding(start = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = blue)
+                Text(nawhDay, fontSize = 12.sp, color = Color.White.copy(alpha = 0.75f))
+            }
+            Text(nawh, fontFamily = Amiri, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}
+
 @Composable
 private fun InfoCard(title: String, body: String) {
     val cs = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest).padding(horizontal = 18.dp, vertical = 14.dp)) {
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.primary)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).border(1.dp, cs.outlineVariant, RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 16.dp)) {
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
         Text(body, fontSize = 14.sp, lineHeight = 24.sp, color = cs.onSurface, modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -293,24 +310,18 @@ private fun FactRow(label: String, value: String) {
 private fun SkySection(s: Settings, day: LocalDate, focus: String) {
     val cs = MaterialTheme.colorScheme
     var dawn by rememberSaveable { mutableStateOf(true) }
-    val place = remember(s.country) { Sky.placeFor(s) }
+    val place = remember(s.country, s.skyMine, s.skyLat, s.skyLon) { Sky.placeFor(s) }
     val view = remember(day, place, dawn) { Sky.view(day, place, dawn) }
     val measurer = rememberTextMeasurer()
     val labelColor = Color(0xFFDCE6F2)
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(s.t("Sky", "السماء"), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
-        val labels = listOf(s.t("Dawn", "الفجر"), s.t("After sunset", "بعد المغرب"))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            labels.forEachIndexed { i, label ->
-                SegmentedButton(
-                    selected = (i == 0) == dawn,
-                    onClick = { dawn = i == 0 },
-                    shape = SegmentedButtonDefaults.itemShape(i, labels.size),
-                ) { Text(label, maxLines = 1) }
-            }
+    val tn = tones()
+    DCard {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(s.t("Sky", "السماء"), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Seg(listOf(s.t("Dawn", "الفجر"), s.t("After sunset", "بعد المغرب")), if (dawn) 0 else 1, Modifier.width(190.dp), height = 40.dp) { dawn = it == 0 }
         }
-        Canvas(Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(14.dp))) {
+        Canvas(Modifier.fillMaxWidth().height(200.dp)) {
             val w = size.width
             val h = size.height
             val horizon = h * 0.84f
@@ -344,104 +355,146 @@ private fun SkySection(s: Settings, day: LocalDate, focus: String) {
         }
         val rising = Sky.nearHorizon(view, east = true).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
         val setting = Sky.nearHorizon(view, east = false).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest)) {
-            FactRow(s.t("Rising in the east", "يطلع في الشرق"), rising.ifBlank { "—" })
-            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-            FactRow(s.t("Setting in the west", "يغيب في الغرب"), setting.ifBlank { "—" })
+        Spacer(Modifier.height(4.dp))
+        DRow(Ic.up, s.t("Rising in the east", "يطلع في الشرق"), neutralTile = true) {
+            Text(rising.ifBlank { "—" }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tn.st)
         }
-        Text(
-            s.t(
-                "A rough view of the sky of ${place.name(s)} on ${s.dayMonth(day)}, worked out from the stars' positions.",
-                "رسم تقريبي لسماء ${place.name(s)} يوم ${s.dayMonth(day)}، يُحسب من مواقع النجوم.",
-            ),
-            fontSize = 12.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
-        )
+        DRow(Ic.down, s.t("Setting in the west", "يغيب في الغرب"), neutralTile = true) {
+            Text(setting.ifBlank { "—" }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tn.st)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Ic.loc, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(14.dp))
+            Text(
+                s.t("Worked out for ${place.name(s)} · ${s.dayMonth(day)}", "حسابًا لـ${place.name(s)} · ${s.dayMonth(day)}"),
+                fontSize = 12.sp, color = cs.onSurfaceVariant,
+            )
+        }
     }
 }
 
 /** One star: its dates, its season and where the sun is when it begins. */
 @Composable
-fun NawhScreen(s: Settings, today: LocalDate, idx: Int) {
+fun NawhScreen(s: Settings, today: LocalDate, idx: Int, onBack: () -> Unit = {}, onOpen: (Int) -> Unit = {}) {
     val cs = MaterialTheme.colorScheme
+    val tn = tones()
     val n = NAWHS[idx]
     val season = SEASONS[n.season]
     val (from, to) = Stars.nawhRange(idx, today)
     val inside = !today.isBefore(from) && !today.isAfter(to)
-    val number = (idx + 26) % NAWHS.size + 1
-    val firstOfSeason = NAWHS.indexOfFirst { it.season == n.season }
-    val inSeason = idx - firstOfSeason + 1
-    val (sFrom, sTo) = Stars.seasonRange(n.season, today)
-    val seasonLen = java.time.temporal.ChronoUnit.DAYS.between(sFrom, sTo).toInt() + 1
+    val len = java.time.temporal.ChronoUnit.DAYS.between(from, to).toInt() + 1
+    val pos = STAR_ORDER.indexOf(idx)
+    val prev = STAR_ORDER[(pos + STAR_ORDER.size - 1) % STAR_ORDER.size]
+    val next = STAR_ORDER[(pos + 1) % STAR_ORDER.size]
+    val dots = remember {
+        val r = java.util.Random(11)
+        List(36) { Triple(r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat()) }
+    }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(NAWH_COLOR.copy(alpha = 0.10f)).padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text(s.t("Star ${s.num(number)} of ${s.num(NAWHS.size)}", "النوء ${s.num(number)} من ${s.num(NAWHS.size)}"), fontSize = 13.sp, color = NAWH_COLOR, fontWeight = FontWeight.SemiBold)
-            Text(n.name(s), fontFamily = Amiri, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            Text(s.range(from, to), fontSize = 14.sp, color = cs.onSurfaceVariant)
-            if (inside) {
-                val d = java.time.temporal.ChronoUnit.DAYS.between(from, today).toInt() + 1
-                val len = java.time.temporal.ChronoUnit.DAYS.between(from, to).toInt() + 1
-                Spacer(Modifier.height(10.dp))
-                Bar(d.toFloat() / len, NAWH_COLOR)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // ---- night header: back, season tag, the star's name and its progress
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF0B1A33), Color(0xFF143055), Color(0xFF1E4A6E))))
+                .drawBehind { dots.forEach { (x, y, r) -> drawCircle(Color.White.copy(alpha = 0.6f), r * density, Offset(x * size.width, y * size.height)) } }
+                .statusBarsPadding()
+                .padding(start = 8.dp, end = 20.dp, top = 6.dp, bottom = 22.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.IconButton(onClick = onBack) {
+                    Icon(Ic.back, contentDescription = s.t("Back", "رجوع"), tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.weight(1f))
                 Text(
-                    s.t("Day ${s.num(d)} of ${s.num(len)}", "اليوم ${s.num(d)} من ${s.num(len)}"),
-                    fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+                    s.t("Star · ${season.name(s)}", "نوء · ${season.name(s)}"),
+                    Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 5.dp),
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF2B661),
                 )
+            }
+            Column(Modifier.padding(start = 12.dp, top = 6.dp)) {
+                Text(n.name(s), fontFamily = Amiri, fontSize = 48.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                val d = java.time.temporal.ChronoUnit.DAYS.between(from, today).toInt() + 1
+                Text(
+                    if (inside) s.t("Day ${s.num(d)} of ${s.num(len)} · ends ${s.dayMonth(to)}", "اليوم ${s.num(d)} من ${s.num(len)} · ينتهي ${s.dayMonth(to)}")
+                    else s.range(from, to),
+                    fontSize = 14.sp, color = Color.White.copy(alpha = 0.8f),
+                )
+                if (inside) {
+                    Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.18f))) {
+                        Box(Modifier.fillMaxWidth(d.toFloat() / len).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.85f)))
+                    }
+                }
             }
         }
 
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLowest)) {
-            FactRow(s.t("Season", "الموسم"), season.name(s))
-            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-            FactRow(
-                s.t("Place in the season", "ترتيبه في الموسم"),
-                s.t("${s.num(inSeason)} of ${s.num(Stars.starsIn(n.season))}", "${s.num(inSeason)} من ${s.num(Stars.starsIn(n.season))}"),
-            )
-            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-            FactRow(s.t("Season dates", "فترة الموسم"), s.range(sFrom, sTo))
-            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-            FactRow(
-                s.t("Length", "المدة"),
-                s.t("${s.num(java.time.temporal.ChronoUnit.DAYS.between(from, to).toInt() + 1)} days", "${s.num(java.time.temporal.ChronoUnit.DAYS.between(from, to).toInt() + 1)} يومًا"),
-            )
-            HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
-            FactRow(
-                s.t("Sun at the start", "الشمس عند بدايته"),
-                s.num(n.signDay) + " " + s.t(SIGNS[n.sign].second, SIGNS[n.sign].first),
-            )
-        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SkySection(s, if (inside) today else from.plusDays(6), n.ar)
 
-        SkySection(s, if (inside) today else from.plusDays(6), n.ar)
+            DCard {
+                DRow(Ic.cal, s.t("Dates", "المدة"), neutralTile = true) {
+                    Text(s.range(from, to) + " · " + s.t("${s.num(len)} days", "${s.num(len)} يومًا"), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                val firstOfSeason = NAWHS.indexOfFirst { it.season == n.season }
+                DRow(Ic.sparkle, s.t("Place in the season", "ترتيبه في الموسم"), neutralTile = true) {
+                    Text(
+                        s.t("${s.num(idx - firstOfSeason + 1)} of ${s.num(Stars.starsIn(n.season))}", "${s.num(idx - firstOfSeason + 1)} من ${s.num(Stars.starsIn(n.season))}"),
+                        fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    )
+                }
+                DRow(Ic.sun, s.t("Sun in", "الشمس في"), neutralTile = true) {
+                    Text(s.t(SIGNS[n.sign].second, SIGNS[n.sign].first) + " " + s.num(n.signDay), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
 
-        if (idx <= 2) {
-            InfoCard(
-                s.t("Al-Kinna", "الكنة"),
+            if (idx <= 2) {
+                InfoCard(
+                    s.t("Al-Kinna", "الكنة"),
+                    s.t(
+                        "The Pleiades disappear for about forty days, from 28 April until 6 June.",
+                        "تختفي الثريا نحو أربعين يومًا، من ٢٨ أبريل حتى ٦ يونيو.",
+                    ),
+                )
+            }
+            if (n.season == 7) {
+                InfoCard(
+                    s.t("What is known", "ما اشتهر به"),
+                    s.t(
+                        "The start of winter for the Arabs. Cold grows at night and by day as it goes on, and its signs are fog, dew, breath showing in the air and falling leaves. Description: Al-Zaaq calendar.",
+                        "البداية الفعلية للشتاء عند العرب. يزداد البرد في الليل والنهار مع تقدّم أيامها، ومن علاماتها الضباب والندى وخروج البخار من الفم وتساقط أوراق الشجر. الوصف: تقويم الزعاق.",
+                    ),
+                )
+            }
+
+            // ---- previous and next star
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(prev to s.t("Previous", "السابق"), next to s.t("Next", "التالي")).forEachIndexed { i, (j, label) ->
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(cs.surfaceVariant).clickable { onOpen(j) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (i == 0) Icon(Ic.chevBack, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(label, fontSize = 12.sp, color = cs.onSurfaceVariant)
+                            Text(NAWHS[j].name(s), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (i == 1) Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            Text(
                 s.t(
-                    "The Pleiades disappear for about forty days, from 28 April until 6 June.",
-                    "تختفي الثريا نحو أربعين يومًا، من ٢٨ أبريل حتى ٦ يونيو.",
+                    "Dates: Umm al-Qura calendar. A traditional calendar that describes nature and does not govern it.",
+                    "المواعيد: تقويم أم القرى. تقويم تراثي يصف الطبيعة ولا يحكمها.",
                 ),
+                fontSize = 12.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
             )
+            Spacer(Modifier.height(16.dp))
         }
-        if (n.season == 7) {
-            InfoCard(
-                s.t("What is known", "ما عُرف عنها"),
-                s.t(
-                    "The start of winter for the Arabs. Cold grows at night and by day as it goes on, and its signs are fog, dew, breath showing in the air and falling leaves. Description: Al-Zaaq calendar.",
-                    "البداية الفعلية للشتاء عند العرب. يزداد البرد في الليل والنهار مع تقدّم أيامها، ومن علاماتها الضباب والندى وخروج البخار من الفم وتساقط أوراق الشجر. الوصف: تقويم الزعاق.",
-                ),
-            )
-        }
-
-        Text(
-            s.t(
-                "Dates: Umm al-Qura calendar. A traditional calendar that describes nature and does not govern it.",
-                "المواعيد: تقويم أم القرى. تقويم تراثي يصف الطبيعة ولا يحكمها.",
-            ),
-            fontSize = 12.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-        )
-        Spacer(Modifier.height(16.dp))
     }
 }

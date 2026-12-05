@@ -53,7 +53,12 @@ object Sky {
         Place("عمّان", "Amman", 31.95, 35.93),
     )
 
-    fun placeFor(s: Settings): Place = PLACES.getOrElse(s.country) { PLACES[0] }
+    fun placeFor(s: Settings): Place =
+        if (s.skyMine && (s.skyLat != 0.0 || s.skyLon != 0.0)) Place("موقعك", "Your location", s.skyLat, s.skyLon)
+        else PLACES.getOrElse(s.country) { PLACES[0] }
+
+    /** Name of the capital used for the sky when the phone's place is not used. */
+    fun capitalFor(s: Settings): Place = PLACES.getOrElse(s.country) { PLACES[0] }
 
     private fun rad(d: Double) = d * PI / 180.0
     private fun deg(r: Double) = r * 180.0 / PI

@@ -60,6 +60,12 @@ data class Settings(
     val starsNawh: Boolean = false,
     /** Star calendar: a card on the first day of each season */
     val starsCard: Boolean = true,
+    /** Layers: official holidays of [country] (the school calendar has its own switch) */
+    val holidays: Boolean = true,
+    /** Star sky: use the phone's last known place instead of the country's capital */
+    val skyMine: Boolean = false,
+    val skyLat: Double = 0.0,
+    val skyLon: Double = 0.0,
 )
 
 // ---------------------------------------------------------------- Hijri engine (ICU)

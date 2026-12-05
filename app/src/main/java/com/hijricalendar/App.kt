@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.OutlinedButton
 import android.content.ContextWrapper
 import android.os.Build
@@ -34,6 +36,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.Crossfade
@@ -376,7 +379,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val titleBlock: Pair<String, String?> = when (view) {
         AppView.YEAR -> s.yearTitle(today) to s.yearSubtitle(today)
         AppView.MONTH, AppView.AGENDA -> s.monthOf(anchor).let { it.title to s.monthSubtitle(it) }
-        AppView.DAY -> s.primaryText(anchor) to (s.dowName(anchor.dayOfWeek) + (s.secondaryText(anchor)?.let { " · $it" } ?: ""))
+        // The day shows its own large title inside the page (it moves with the swipe).
+        AppView.DAY -> "" to null
         AppView.SETTINGS -> s.t("Settings", "الإعدادات") to null
         AppView.STARS -> s.t("Stars", "النجوم") to s.t("The traditional star calendar", "التقويم التراثي · السنة السهيلية")
         AppView.NAWH -> NAWHS[nawhIdx].name(s) to SEASONS[NAWHS[nawhIdx].season].name(s)
@@ -384,7 +388,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            // The star page draws its own night header with the back button.
+            if (view != AppView.NAWH) TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 title = {
                     AnimatedContent(
@@ -396,41 +401,39 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 navigationIcon = {
                     if (view == AppView.DAY || isSub) {
                         IconButton(onClick = { goBack() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.t("Back", "رجوع"))
+                            Icon(Ic.back, contentDescription = s.t("Back", "رجوع"))
                         }
                     }
                 },
                 actions = {
-                    if (view == AppView.DAY) {
-                        IconButton(onClick = { anchorDay = s.shift(anchor, view, -1).toEpochDay() }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = s.t("Previous day", "اليوم السابق"))
+                    Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (view == AppView.DAY) {
+                            BarTile(s.t("Previous day", "اليوم السابق"), onClick = { anchorDay = s.shift(anchor, view, -1).toEpochDay() }) {
+                                Icon(Ic.chevBack, contentDescription = null, modifier = Modifier.size(22.dp))
+                            }
+                            BarTile(s.t("Next day", "اليوم التالي"), onClick = { anchorDay = s.shift(anchor, view, 1).toEpochDay() }) {
+                                Icon(Ic.chevForward, contentDescription = null, modifier = Modifier.size(22.dp))
+                            }
                         }
-                        IconButton(onClick = { anchorDay = s.shift(anchor, view, 1).toEpochDay() }) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = s.t("Next day", "اليوم التالي"))
+                        if (view == AppView.MONTH || view == AppView.YEAR || view == AppView.AGENDA) {
+                            BarTile(s.t("Layers", "الطبقات"), onClick = { showLayers = true }) {
+                                Icon(Ic.layers, contentDescription = null, modifier = Modifier.size(22.dp))
+                            }
                         }
-                    }
-                    if (!isSub && view != AppView.STARS) {
-                        val todayLabel = s.t("Today", "اليوم")
-                        val todayNum = if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth
-                        TodayButton(
-                            s.num(todayNum), todayLabel,
-                            onClick = {
+                        if (!isSub && view != AppView.STARS && view != AppView.DAY) {
+                            val todayNum = if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth
+                            BarTile(s.t("Today", "اليوم"), outlined = true, onClick = {
                                 showSel = true
                                 jumpTick++
                                 anchorDay = today.toEpochDay()
                                 // From the year overview, Today opens the month of today.
                                 if (view == AppView.YEAR) view = AppView.MONTH
-                            },
-                        )
-                    }
-                    if (view == AppView.MONTH || view == AppView.YEAR || view == AppView.AGENDA) {
-                        IconButton(onClick = { showLayers = true }) {
-                            Icon(Icons.Default.Menu, contentDescription = s.t("Layers", "الطبقات"))
+                            }) { Text(s.num(todayNum), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
                         }
-                    }
-                    if (!isSub && view != AppView.DAY) {
-                        IconButton(onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
-                            Icon(Icons.Default.SettingsIcon, contentDescription = s.t("Settings", "الإعدادات"))
+                        if (!isSub && view != AppView.DAY) {
+                            BarTile(s.t("Settings", "الإعدادات"), onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
+                                Icon(Ic.gear, contentDescription = null, modifier = Modifier.size(22.dp))
+                            }
                         }
                     }
                 },
@@ -438,46 +441,46 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         },
         bottomBar = {
             AnimatedVisibility(
-                visible = view != AppView.DAY && !isSub && !wide,
+                visible = !isSub && !wide,
                 enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
                 exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
             ) {
-                PillNav(
-                    view,
-                    listOf(
-                        Triple(AppView.MONTH, s.t("Month", "الشهر")) { Icon(Icons.Default.DateRange, contentDescription = null) },
-                        Triple(AppView.YEAR, s.t("Year", "السنة")) { YearIcon() },
-                        Triple(AppView.AGENDA, s.t("Agenda", "الأجندة")) { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-                        Triple(AppView.STARS, s.t("Stars", "النجوم")) { Icon(Icons.Default.Star, contentDescription = null) },
-                    ),
-                ) { view = it }
-            }
-        },
-        floatingActionButton = {
-            AnimatedVisibility(
-                visible = !isSub && view != AppView.YEAR && view != AppView.STARS,
-                enter = scaleIn(tween(220)) + fadeIn(tween(200)),
-                exit = scaleOut(tween(160)) + fadeOut(tween(120)),
-            ) {
-                FloatingActionButton(
-                    onClick = { editing = newEvent(anchor) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(6.dp, 6.dp, 8.dp, 8.dp),
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = s.t("New event", "حدث جديد"))
+                    PillNav(
+                        if (view == AppView.DAY) dayReturn else view,
+                        listOf(
+                            Triple(AppView.MONTH, s.t("Month", "الشهر")) { Icon(Ic.cal, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                            Triple(AppView.YEAR, s.t("Year", "السنة")) { YearIcon() },
+                            Triple(AppView.AGENDA, s.t("Agenda", "الأجندة")) { Icon(Ic.agenda, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                            Triple(AppView.STARS, s.t("Stars", "النجوم")) { Icon(Ic.star, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        ),
+                        Modifier.weight(1f),
+                    ) { view = it }
+                    // The add button sits beside the pill (not on Year and Stars, as in the design).
+                    if (view != AppView.YEAR && view != AppView.STARS) AddButton(s) { editing = newEvent(anchor) }
                 }
             }
         },
+        floatingActionButton = {
+            if (wide && !isSub && view != AppView.YEAR && view != AppView.STARS) AddButton(s) { editing = newEvent(anchor) }
+        },
     ) { pad ->
-      Row(Modifier.padding(pad).fillMaxSize()) {
+      Row(
+          Modifier
+              .padding(top = if (view == AppView.NAWH) 0.dp else pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
+              .fillMaxSize(),
+      ) {
         if (wide && view != AppView.DAY && !isSub) {
             androidx.compose.material3.NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
                 listOf(
-                    Triple(AppView.MONTH, s.t("Month", "الشهر"), Icons.Default.DateRange),
+                    Triple(AppView.MONTH, s.t("Month", "الشهر"), Ic.cal),
                     Triple(AppView.YEAR, s.t("Year", "السنة"), null),
-                    Triple(AppView.AGENDA, s.t("Agenda", "الأجندة"), Icons.AutoMirrored.Filled.List),
-                    Triple(AppView.STARS, s.t("Stars", "النجوم"), Icons.Default.Star),
+                    Triple(AppView.AGENDA, s.t("Agenda", "الأجندة"), Ic.agenda),
+                    Triple(AppView.STARS, s.t("Stars", "النجوم"), Ic.star),
                 ).forEach { (v, label, icon) ->
                     androidx.compose.material3.NavigationRailItem(
                         selected = view == v,
@@ -570,6 +573,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 onOpen = { openDay(anchor) },
                                 onEvent = { viewing = it },
                                 modifier = Modifier.align(Alignment.BottomCenter),
+                                onToday = { jumpTick++; anchorDay = today.toEpochDay() },
                             )
                         }
                       }
@@ -580,6 +584,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                               onOpen = { openDay(anchor) },
                               onEvent = { viewing = it },
                               modifier = Modifier.width(360.dp),
+                              onToday = { jumpTick++; anchorDay = today.toEpochDay() },
                           )
                       }
                     }
@@ -606,7 +611,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onOpenNawh = { nawhIdx = it; view = AppView.NAWH },
                         onOpenSettings = { settingsReturn = AppView.STARS; view = AppView.SETTINGS },
                     )
-                    AppView.NAWH -> NawhScreen(s, today, nawhIdx)
+                    AppView.NAWH -> NawhScreen(s, today, nawhIdx, onBack = { goBack() }, onOpen = { nawhIdx = it })
                 }
                 }
             }
@@ -679,10 +684,14 @@ private fun SyncDialogs(vm: AppViewModel, s: Settings) {
 
 @Composable
 private fun TitleBlock(title: String, subtitle: String?) {
+    if (title.isEmpty()) return
     Column {
-        Text(title, fontFamily = Amiri, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        Text(
+            title, fontFamily = Amiri, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
         if (subtitle != null) {
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(subtitle, fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
@@ -707,67 +716,59 @@ private fun YearIcon() {
     }
 }
 
-/** Today shortcut: a little calendar page showing today's number. */
+/** The 64 dp add button: accent square with 22 dp corners and a soft shadow. */
 @Composable
-private fun TodayButton(number: String, description: String, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .padding(horizontal = 6.dp)
-            .size(40.dp)
-            .semantics { contentDescription = description }
-            .clip(RoundedCornerShape(10.dp))
-            .border(2.dp, cs.primary, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
+private fun AddButton(s: Settings, onClick: () -> Unit) {
+    FloatingActionButton(
+        onClick = onClick,
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        elevation = FloatingActionButtonDefaults.elevation(6.dp, 6.dp, 8.dp, 8.dp),
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.size(64.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(10.dp).background(cs.primary))
-        Text(
-            number,
-            modifier = Modifier.align(Alignment.Center).padding(top = 8.dp),
-            color = cs.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp,
-        )
+        Icon(Ic.plus, contentDescription = s.t("New event", "حدث جديد"), modifier = Modifier.size(28.dp))
     }
 }
 
-/** Floating pill navigation: the selected item shows its label inside a tinted capsule. */
+/** Floating pill navigation: 64 dp tall, white with a thin border; the chosen tab shows its label in a mint capsule. */
 @Composable
 private fun PillNav(
     current: AppView,
     items: List<Triple<AppView, String, @Composable () -> Unit>>,
+    modifier: Modifier = Modifier,
     onPick: (AppView) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    androidx.compose.foundation.layout.Box(
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 16.dp, end = 88.dp, bottom = 12.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        androidx.compose.material3.Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = cs.surfaceContainer,
-            shadowElevation = 8.dp,
-            tonalElevation = 0.dp,
+    Box(modifier) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .shadow(10.dp, RoundedCornerShape(32.dp), ambientColor = Color(0x2917201C), spotColor = Color(0x2917201C))
+                .clip(RoundedCornerShape(32.dp))
+                .background(cs.surfaceContainerLowest.copy(alpha = 0.96f))
+                .border(1.dp, cs.outlineVariant, RoundedCornerShape(32.dp))
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                items.forEach { (v, label, icon) ->
-                    val sel = v == current
-                    Row(
-                        Modifier
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(if (sel) cs.primaryContainer else Color.Transparent)
-                            .clickable { onPick(v) }
-                            .padding(horizontal = if (sel) 14.dp else 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            androidx.compose.material3.LocalContentColor provides (if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant),
-                        ) {
-                            icon()
-                            if (sel) Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer, maxLines = 1)
-                        }
+            items.forEach { (v, label, icon) ->
+                val sel = v == current
+                Row(
+                    Modifier
+                        .then(if (sel) Modifier else Modifier.weight(1f))
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(if (sel) cs.primaryContainer else Color.Transparent)
+                        .clickable { onPick(v) }
+                        .padding(horizontal = if (sel) 16.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides (if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant)) {
+                        icon()
+                        if (sel) Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer, maxLines = 1)
                     }
                 }
             }
@@ -775,34 +776,74 @@ private fun PillNav(
     }
 }
 
-/** What to draw on the calendar: the layers of general events and stars. */
+/** What to draw on the calendar: the layers of general events and stars (design: Layers). */
 @Composable
 private fun LayersSheet(vm: AppViewModel, s: Settings, onDismiss: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val tn = tones()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
     @Composable
-    fun Row2(title: String, on: Boolean, set: (Boolean) -> Unit) {
-        Row(
-            Modifier.fillMaxWidth().clickable { set(!on) }.padding(horizontal = 24.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, Modifier.weight(1f), fontSize = 16.sp, color = cs.onSurface)
-            androidx.compose.material3.Switch(checked = on, onCheckedChange = set)
+    fun Tag(text: String, bg: Color, fg: Color) {
+        Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text, Modifier.clip(RoundedCornerShape(9.dp)).background(bg).padding(horizontal = 8.dp, vertical = 2.dp),
+                fontSize = 11.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
+            )
         }
+    }
+    @Composable
+    fun Dot(c: Color) {
+        Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(12.dp).clip(CircleShape).background(c)) }
     }
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = cs.surface,
+        sheetState = state,
+        containerColor = cs.surfaceContainerLowest,
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
     ) {
-        Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(
-                s.t("Layers", "الطبقات"), Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-                fontFamily = Amiri, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = cs.primary,
-            )
-            Row2(s.t("Islamic occasions", "المناسبات الإسلامية"), s.occasions) { vm.put(K.occasions, it) }
-            Row2(s.t("White days", "الأيام البيض"), s.whiteDays) { vm.put(K.whiteDays, it) }
-            Row2(s.t("Season line", "سطر الموسم"), s.starsSeason) { vm.put(K.starsSeason, it) }
-            Row2(s.t("Star of the day", "نجم اليوم"), s.starsNawh) { vm.put(K.starsNawh, it) }
+        Column(
+            Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    s.t("Calendar layers", "طبقات التقويم"), Modifier.weight(1f),
+                    fontFamily = Amiri, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = cs.primary,
+                )
+                Text(s.t("Month and year", "تنطبق على الشهر والسنة"), fontSize = 12.sp, color = cs.onSurfaceVariant)
+            }
+            SectionLabel(s.t("General", "عامة"))
+            DCard(color = cs.surfaceVariant) {
+                if (s.country != 0) DSwitchRow(
+                    null, s.t("Official holidays", "العطل الرسمية"),
+                    COUNTRIES[s.country].let { s.t(it.second, it.first) } + s.t(" · Eids and national days", " · أعياد ومناسبات وطنية"),
+                    s.holidays, leading = { Tag(s.t("Eid", "العيد"), tn.goldC, tn.gold) },
+                ) { vm.put(K.holidays, it) }
+                if (s.country == 1) DSwitchRow(
+                    null, s.t("School calendar", "التقويم الدراسي"), s.t("Breaks of the school year", "إجازات العام الدراسي"),
+                    s.schoolCalendar, leading = { Tag(s.t("Break", "إجازة"), tn.tealC, tn.teal) },
+                ) { vm.put(K.school, it) }
+                DSwitchRow(
+                    null, s.t("Ramadan and occasions", "رمضان والمناسبات"), s.t("Islamic occasions and month starts", "المناسبات الإسلامية ودخول الأشهر"),
+                    s.occasions, leading = { Tag(s.t("Ramadan", "رمضان"), cs.primaryContainer, cs.onPrimaryContainer) },
+                ) { vm.put(K.occasions, it) }
+                DSwitchRow(
+                    null, s.t("White days", "الأيام البيض"), s.t("13th, 14th and 15th of each month", "١٣ و١٤ و١٥ من كل شهر"),
+                    s.whiteDays, leading = { Tag(s.t("13–15", "البيض"), cs.surfaceContainerHighest, cs.onSurfaceVariant) },
+                ) { vm.put(K.whiteDays, it) }
+            }
+            Spacer(Modifier.height(14.dp))
+            SectionLabel(s.t("Stars", "النجوم"))
+            DCard(color = cs.surfaceVariant) {
+                DSwitchRow(null, s.t("The season", "الموسم"), s.t("A star mark where each season begins", "نقطة نجمية في بدايات المواسم"), s.starsSeason, leading = { Dot(tn.sea) }) { vm.put(K.starsSeason, it) }
+                DSwitchRow(null, s.t("The star", "النوء"), s.t("The star of the day under the day", "سطر النوء تحت اليوم"), s.starsNawh, leading = { Dot(tn.st) }) { vm.put(K.starsNawh, it) }
+            }
+            Spacer(Modifier.height(16.dp))
+            androidx.compose.material3.Button(
+                onClick = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+            ) { Text(s.t("Done", "تم"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
 }

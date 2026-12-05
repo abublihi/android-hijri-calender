@@ -1,6 +1,14 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.hijricalendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -92,32 +100,65 @@ fun DayScreen(
     val firstHour = (blocks.minOfOrNull { it.start }?.div(60) ?: 7).coerceIn(0, 22)
     val scroll = rememberScrollState(with(density) { (HOUR_HEIGHT * maxOf(firstHour - 1, 0)).roundToPx() })
 
+    val tn = tones()
+    val h = remember(day, s) { HijriEngine.toHijri(day) }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            s.secondaryText(day)?.let { Text(it, fontSize = 13.sp, color = cs.onSurfaceVariant) }
-            occ?.let { DayBanner(it.label(s), cs.tertiary) }
-            s.starLine(day)?.let { DayBanner(it, SEASON_COLOR) }
-            s.seasonEntry(day)?.let { (_, def) -> DayBanner(s.t("Season begins: ${def.name(s)}", "دخول ${def.name(s)}"), SEASON_COLOR) }
-            s.specialsOn(day, HijriEngine.toHijri(day)).forEach {
-                DayBanner(it.label(s), if (it.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Big title: weekday, day and month; the year and the other calendar go on the line below.
+            val title = s.dowName(day.dayOfWeek) + " " + if (s.hijriPrimary) "${s.num(h.day)} ${s.hijriMonthName(h.month)}" else "${s.num(day.dayOfMonth)} ${s.gregMonthName(day.monthValue)}"
+            Column {
+                Text(title, fontFamily = Amiri, fontSize = 38.sp, lineHeight = 48.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = cs.primary)
+                val sub = listOfNotNull(
+                    s.secondaryText(day),
+                    if (s.hijriPrimary) s.num(h.year) + s.t(" AH", " هـ") else s.num(day.year),
+                ).joinToString(" · ")
+                Text(sub, fontSize = 14.sp, color = cs.onSurfaceVariant)
+            }
+            val k = remember(day) { Stars.at(day) }
+            if (occ != null || s.starsSeason || s.starsNawh) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    occ?.let { DChip(it.label(s), tn.goldC, tn.gold) }
+                    if (s.starsSeason) DChip(
+                        SEASONS[k.season].name(s) + " · " + s.t("${s.num(k.seasonDay)} of ${s.num(k.seasonLen)}", "${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"),
+                        tn.seaC, tn.sea, Ic.starFilled,
+                    )
+                    if (s.starsNawh) DChip(
+                        NAWHS[k.nawh].name(s) + " · " + s.t("${s.num(k.nawhDay)} of ${s.num(k.nawhLen)}", "${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}"),
+                        tn.stC, tn.st, Ic.moon,
+                    )
+                }
+            }
+            s.seasonEntry(day)?.let { (_, def) ->
+                DayBand(Ic.star, s.t("${def.name(s)} begins", "دخول ${def.name(s)}"), null, tn.seaC, tn.sea)
+            }
+            s.specialsOn(day, h).forEach { sp ->
+                val (i, n) = remember(day, sp.label(s)) { runOf(s, day, sp) }
+                val school = sp.kind == SpecialKind.SCHOOL
+                DayBand(
+                    if (school) Ic.school else Ic.flag, sp.label(s),
+                    if (n > 1) s.t("Day ${s.num(i)} of ${s.num(n)}", "اليوم ${s.num(i)} من ${s.num(n)}") else null,
+                    if (school) tn.tealC else tn.goldC, if (school) tn.teal else tn.gold,
+                )
             }
             allDay.forEach { e ->
+                val col = eventColor(e.color)
                 Text(
                     e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
-                    color = Color.White,
-                    fontSize = 13.sp,
+                    color = cs.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .padding(top = 4.dp)
                         .fillMaxWidth()
-                        .background(eventColor(e.color), RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(lerp(col, cs.background, if (tn.dark) 0.7f else 0.82f))
+                        .border(1.dp, col.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                         .clickable { onEvent(e) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
         }
-        HorizontalDivider()
         Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
             Box(Modifier.fillMaxWidth().height(HOUR_HEIGHT * 24)) {
                 // hour lines and labels
@@ -138,30 +179,35 @@ fun DayScreen(
                     blocks.forEach { b ->
                         val colW: Dp = full / b.cols
                         val top = HOUR_HEIGHT * (b.start / 60f) + 8.dp
-                        val h = HOUR_HEIGHT * ((b.end - b.start) / 60f)
+                        val blockH = HOUR_HEIGHT * ((b.end - b.start) / 60f)
+                        val col = eventColor(b.e.color)
                         Column(
                             Modifier
                                 .offset(x = colW * b.col, y = top)
-                                .width(colW - 2.dp)
-                                .height(h - 2.dp)
-                                .background(eventColor(b.e.color), RoundedCornerShape(6.dp))
+                                .width(colW - 3.dp)
+                                .height(blockH - 3.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(lerp(col, cs.background, if (tn.dark) 0.7f else 0.82f))
+                                .border(1.dp, col.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                                 .clickable { onEvent(b.e) }
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 b.e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
-                                color = Color.White, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                color = cs.onSurface, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 s.timeText(b.start) + " – " + s.timeText(b.end % 1440),
-                                color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, maxLines = 1,
+                                color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1,
                             )
                         }
                     }
                     if (day == today) {
                         val now = LocalTime.now()
                         val y = HOUR_HEIGHT * ((now.hour * 60 + now.minute) / 60f) + 8.dp
-                        Box(Modifier.offset(y = y).fillMaxWidth().height(2.dp).background(cs.error))
+                        Box(Modifier.offset(y = y).fillMaxWidth().height(2.dp).background(tn.wk))
+                        Box(Modifier.offset(x = (-5).dp, y = y - 4.dp).size(10.dp).clip(CircleShape).background(tn.wk))
                     }
                 }
             }
@@ -169,20 +215,28 @@ fun DayScreen(
     }
 }
 
-/** A rounded tinted band for a general event, season or star on the day. */
+/** Tinted band for a general event or a season entry, with its day count at the end. */
 @Composable
-private fun DayBanner(text: String, col: Color) {
-    Text(
-        text,
-        color = col,
-        fontSize = 13.sp,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .padding(top = 4.dp)
-            .fillMaxWidth()
-            .background(col.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    )
+private fun DayBand(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, end: String?, bg: Color, fg: Color) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bg).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        androidx.compose.material3.Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        Text(text, Modifier.weight(1f), color = fg, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (end != null) Text(end, color = fg, fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+/** Where [day] falls in the run of consecutive days carrying the same general event: (day number, length). */
+internal fun runOf(s: Settings, day: LocalDate, sp: Special): Pair<Int, Int> {
+    fun has(d: LocalDate) = s.specialsOn(d, HijriEngine.toHijri(d)).any { it.ar == sp.ar && it.kind == sp.kind }
+    var first = day
+    var n = 0
+    while (n < 60 && has(first.minusDays(1))) { first = first.minusDays(1); n++ }
+    var last = day
+    n = 0
+    while (n < 60 && has(last.plusDays(1))) { last = last.plusDays(1); n++ }
+    return (java.time.temporal.ChronoUnit.DAYS.between(first, day).toInt() + 1) to (java.time.temporal.ChronoUnit.DAYS.between(first, last).toInt() + 1)
 }

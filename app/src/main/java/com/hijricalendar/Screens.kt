@@ -18,6 +18,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -507,61 +510,115 @@ fun DaySheet(
     onOpen: () -> Unit,
     onEvent: (EventEntity) -> Unit,
     modifier: Modifier = Modifier,
+    onToday: (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
+    val tn = tones()
     val h = remember(s, day) { HijriEngine.toHijri(day) }
     val specials = remember(s, day) { s.specialsOn(day, h) }
     val occ = s.occasionOf(h)
     val list = remember(events, day) { expand(events, day, day)[day].orEmpty() }
+    val k = remember(day) { Stars.at(day) }
+    val entry = s.seasonEntry(day)
     androidx.compose.material3.Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(26.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         color = cs.surfaceContainerLowest,
-        shadowElevation = 10.dp,
+        shadowElevation = 12.dp,
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+        Column(
+            Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(cs.outlineVariant))
+            // Header: the date opens the day; "Today" jumps back when another day is chosen.
+            Row(Modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    s.dowName(day.dayOfWeek) + " " + if (s.hijriPrimary) "${s.num(h.day)} ${s.hijriMonthName(h.month)}" else "${s.num(day.dayOfMonth)} ${s.gregMonthName(day.monthValue)}",
+                    Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(s.secondaryText(day), relativeDay(s, day, today)).joinToString(" · "),
+                    fontSize = 12.5.sp, color = cs.onSurfaceVariant, maxLines = 1,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clipToBounds()) {
+                if (day != today && onToday != null) {
                     Text(
-                        s.dowName(day.dayOfWeek) + (if (day == today) " · " + s.t("Today", "اليوم") else ""),
-                        fontSize = 12.sp, color = if (day == today) cs.primary else cs.onSurfaceVariant,
+                        s.t("Back to today", "العودة لليوم"),
+                        Modifier.clip(RoundedCornerShape(13.dp)).border(1.dp, cs.primary, RoundedCornerShape(13.dp)).clickable(onClick = onToday)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.primary, maxLines = 1,
                     )
-                    Text(s.primaryText(day), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1)
-                    s.secondaryText(day)?.let { Text(it, fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1) }
                 }
-                Text(s.t("Open", "فتح"), fontSize = 13.sp, color = cs.primary, fontWeight = FontWeight.SemiBold)
+                occ?.let { DChip(it.label(s), tn.goldC, tn.gold) }
+                specials.forEach { sp -> DChip(sp.label(s), if (sp.kind == SpecialKind.SCHOOL) tn.tealC else tn.goldC, if (sp.kind == SpecialKind.SCHOOL) tn.teal else tn.gold) }
+                if (s.starsSeason) DChip(
+                    SEASONS[k.season].name(s) + " · " + s.t("${s.num(k.seasonDay)} of ${s.num(k.seasonLen)}", "${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"),
+                    tn.seaC, tn.sea, Ic.starFilled,
+                )
+                if (s.starsNawh) DChip(
+                    NAWHS[k.nawh].name(s) + " · " + s.t("${s.num(k.nawhDay)} of ${s.num(k.nawhLen)}", "${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}"),
+                    tn.stC, tn.st, Ic.moon,
+                )
             }
-            if (occ != null || specials.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clipToBounds()) {
-                    occ?.let { SheetChip(it.label(s), cs.tertiary) }
-                    specials.forEach { sp -> SheetChip(sp.label(s), if (sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary) }
-                }
-            }
-            if (list.isEmpty()) {
-                Text(s.t("No events", "لا أحداث"), fontSize = 13.sp, color = cs.onSurfaceVariant)
-            } else {
-                list.take(3).forEach { e ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onEvent(e) }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(Modifier.size(8.dp).background(eventColor(e.color), CircleShape))
-                        Text(e.title, fontSize = 14.sp, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            entry?.let { (sd, def) ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tn.seaC).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    IconTile(Ic.star, cs.surfaceContainerLowest, tn.sea)
+                    Column(Modifier.weight(1f)) {
+                        Text(s.t("${def.name(s)} begins", "دخول ${def.name(s)}"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tn.sea)
+                        Text(s.t("${s.num(sd.seasonLen)} days", "${s.num(sd.seasonLen)} يومًا"), fontSize = 12.5.sp, color = tn.sea)
                     }
                 }
-                if (list.size > 3) Text("+" + s.num(list.size - 3) + " " + s.t("more", "أخرى"), fontSize = 12.sp, color = cs.onSurfaceVariant)
+            }
+            if (list.isEmpty() && entry == null) {
+                Text(s.t("No events", "لا أحداث"), fontSize = 13.sp, color = cs.onSurfaceVariant)
+            }
+            list.forEach { e ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(1.dp, cs.outlineVariant, RoundedCornerShape(18.dp))
+                        .clickable { onEvent(e) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(Modifier.width(5.dp).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(eventColor(e.color)))
+                    Column(Modifier.weight(1f)) {
+                        Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin),
+                            fontSize = 12.5.sp, color = cs.onSurfaceVariant, maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-@Composable
-private fun SheetChip(text: String, col: Color) {
-    Text(
-        text, fontSize = 11.sp, color = col, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(col.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 3.dp),
-    )
+/** "Today", "Tomorrow", "in 2 days", "3 days ago" (Arabic with its dual and plural forms). */
+internal fun relativeDay(s: Settings, day: LocalDate, today: LocalDate): String {
+    val n = java.time.temporal.ChronoUnit.DAYS.between(today, day).toInt()
+    val a = kotlin.math.abs(n)
+    fun arDays(x: Int) = when {
+        x == 1 -> "يوم"
+        x == 2 -> "يومين"
+        x in 3..10 -> "${s.num(x)} أيام"
+        else -> "${s.num(x)} يومًا"
+    }
+    return when (n) {
+        0 -> s.t("Today", "اليوم")
+        1 -> s.t("Tomorrow", "غدًا")
+        -1 -> s.t("Yesterday", "أمس")
+        else -> if (n > 0) s.t("in $a days", "بعد ${arDays(a)}") else s.t("$a days ago", "قبل ${arDays(a)}")
+    }
 }
 
 // ================================================================ COMPACT MONTH (agenda + date picker)
@@ -712,55 +769,66 @@ fun AgendaScreen(
                 val title = s.monthOf(first).title
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = Amiri, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     color = cs.primary,
-                    modifier = Modifier.fillMaxWidth().background(cs.surfaceContainer).padding(horizontal = 20.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 2.dp),
                 )
             } else if (r is DayItem) {
                 val isToday = r.date == today
+                val tn = tones()
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(if (isToday) cs.surfaceVariant else Color.Transparent)
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Column(
-                        Modifier.width(52.dp).clip(RoundedCornerShape(12.dp)).clickable { onOpenDay(r.date) }.padding(vertical = 4.dp),
+                        Modifier.width(60.dp).clip(RoundedCornerShape(14.dp)).clickable { onOpenDay(r.date) }.padding(vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
+                            s.num(if (s.hijriPrimary) HijriEngine.toHijri(r.date).day else r.date.dayOfMonth),
+                            fontFamily = Amiri, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+                            color = if (s.isWeekend(r.date.dayOfWeek) && !isToday) tn.wk else cs.primary,
+                        )
+                        Text(
                             s.dowName(r.date.dayOfWeek, narrow = false),
-                            fontSize = 11.sp,
-                            color = if (isToday) cs.primary else if (s.isWeekend(r.date.dayOfWeek)) cs.error else cs.onSurfaceVariant,
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            color = if (isToday) cs.primary else cs.onSurfaceVariant,
                             maxLines = 1,
                         )
-                        Box(
-                            Modifier.size(36.dp).then(if (isToday) Modifier.background(cs.primary, CircleShape) else Modifier),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                s.num(if (s.hijriPrimary) HijriEngine.toHijri(r.date).day else r.date.dayOfMonth),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isToday) cs.onPrimary else cs.onSurface,
-                            )
-                        }
-                        if (s.showSecondary) {
-                            val sec = if (s.hijriPrimary) r.date.dayOfMonth else HijriEngine.toHijri(r.date).day
-                            Text(s.num(sec), fontSize = 10.sp, color = cs.onSurfaceVariant)
+                        s.secondaryText(r.date)?.let {
+                            val short = if (s.hijriPrimary) "${s.num(r.date.dayOfMonth)} ${s.gregMonthName(r.date.monthValue)}"
+                            else HijriEngine.toHijri(r.date).let { h -> "${s.num(h.day)} ${s.hijriMonthName(h.month)}" }
+                            Text(short, fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        r.starLine?.let { Text(it, fontSize = 12.sp, color = SEASON_COLOR) }
-                        r.entry?.let { (k, def) ->
-                            AgendaChip(
-                                s.t("Season begins: ${def.name(s)}", "دخول ${def.name(s)}"),
-                                SEASON_COLOR,
-                                s.t("${s.num(k.seasonLen)} days", "${s.num(k.seasonLen)} يومًا"),
-                            )
+                    Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        r.starLine?.let { Text(it, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = tn.sea) }
+                        if (r.occ != null || r.specials.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clipToBounds()) {
+                                r.occ?.let { DChip(it.label(s), tn.goldC, tn.gold, Ic.moon) }
+                                r.specials.forEach { sp ->
+                                    val school = sp.kind == SpecialKind.SCHOOL
+                                    DChip(sp.label(s), if (school) tn.tealC else tn.goldC, if (school) tn.teal else tn.gold, if (school) Ic.school else Ic.flag)
+                                }
+                            }
                         }
-                        r.occ?.let { AgendaChip(it.label(s), cs.tertiary, null) }
-                        r.specials.forEach { sp ->
-                            AgendaChip(sp.label(s), if (sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary, null)
+                        r.entry?.let { (k, def) ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tn.seaC).padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                IconTile(Ic.star, cs.surfaceContainerLowest, tn.sea)
+                                Column(Modifier.weight(1f)) {
+                                    Text(s.t("${def.name(s)} begins", "دخول ${def.name(s)}"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tn.sea)
+                                    Text(s.t("${s.num(k.seasonLen)} days", "${s.num(k.seasonLen)} يومًا"), fontSize = 12.5.sp, color = tn.sea)
+                                }
+                            }
                         }
                         r.events.forEach { e ->
                             val time = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin)
@@ -776,6 +844,7 @@ fun AgendaScreen(
     }
 }
 
+/** Event card of the agenda: white, thin border, colour bar on the start side, title and time. */
 @Composable
 private fun AgendaChip(title: String, color: Color, time: String?, onClick: (() -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
@@ -783,16 +852,17 @@ private fun AgendaChip(title: String, color: Color, time: String?, onClick: (() 
         Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(14.dp))
-            .then(
-                if (onClick == null) Modifier.background(color.copy(alpha = 0.16f))
-                else Modifier.background(color.copy(alpha = 0.16f)).clickable(onClick = onClick)
-            ),
+            .clip(RoundedCornerShape(18.dp))
+            .background(cs.surfaceContainerLowest)
+            .border(1.dp, cs.outlineVariant, RoundedCornerShape(18.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (onClick != null) Box(Modifier.width(4.dp).fillMaxHeight().background(color))
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-            Text(title, fontSize = 14.sp, fontWeight = if (onClick == null) FontWeight.Normal else FontWeight.Medium, color = if (onClick == null) color else cs.onSurface)
-            if (time != null) Text(time, fontSize = 12.sp, color = cs.onSurfaceVariant)
+        Box(Modifier.width(5.dp).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(color))
+        Column {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (time != null) Text(time, fontSize = 13.sp, color = cs.onSurfaceVariant)
         }
     }
 }

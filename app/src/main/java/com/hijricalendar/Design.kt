@@ -1,0 +1,317 @@
+package com.hijricalendar
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/*
+ * Building blocks shared by the screens, taken from docs/design (lib.py): line icons, cards with
+ * thin borders, rows with an icon tile, section labels, the pill segmented control and chips.
+ */
+
+private fun line(name: String, d: String, mirror: Boolean = false, filled: Boolean = false): ImageVector =
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirror).addPath(
+        pathData = addPathNodes(d),
+        fill = if (filled) SolidColor(Color.Black) else null,
+        stroke = if (filled) null else SolidColor(Color.Black),
+        strokeLineWidth = 1.8f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ).build()
+
+/** Line icons drawn like the design canvas (24 grid, 1.8 stroke). Arrows follow the layout direction. */
+object Ic {
+    val cal = line("cal", "M7 3v3M17 3v3M4 8.5h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z")
+    val agenda = line("agenda", "M9 6h11M9 12h11M9 18h11M4.2 6h.01M4.2 12h.01M4.2 18h.01")
+    val star = line("star", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z")
+    val starFilled = line("starF", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z", filled = true)
+    val gear = line("gear", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z")
+    val plus = line("plus", "M12 5v14M5 12h14")
+    /** Points to the end of the line: right in English, left in Arabic. */
+    val chevForward = line("chevF", "M9 5l7 7-7 7", mirror = true)
+    val chevBack = line("chevB", "M15 5l-7 7 7 7", mirror = true)
+    val chevDown = line("chevD", "M6 9l6 6 6-6")
+    val back = line("back", "M19 12H5M11 6l-6 6 6 6", mirror = true)
+    val close = line("close", "M6 6l12 12M18 6L6 18")
+    val bell = line("bell", "M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0")
+    val repeat = line("repeat", "M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4")
+    val pin = line("pin", "M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z")
+    val note = line("note", "M5 4h14v16H5zM8 9h8M8 13h8M8 17h5")
+    val clock = line("clock", "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z")
+    val edit = line("edit", "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4")
+    val trash = line("trash", "M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")
+    val share = line("share", "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4")
+    val moon = line("moon", "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z")
+    val globe = line("globe", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18")
+    val flag = line("flag", "M5 21V4M5 4h11l-2 4 2 4H5")
+    val school = line("school", "M3 9l9-5 9 5-9 5zM7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5")
+    val cloud = line("cloud", "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z")
+    val theme = line("theme", "M12 3a9 9 0 1 0 0 18zM12 3v18")
+    val check = line("check", "M5 12.5l5 5 9-10")
+    val sun = line("sun", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4")
+    val type = line("type", "M4 19L9 5l5 14M6 14h6M16 19l3-8 3 8M17 17h4")
+    val week = line("week", "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6")
+    val loc = line("loc", "M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z")
+    val sparkle = line("sparkle", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z")
+    val info = line("info", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01")
+    val swap = line("swap", "M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4")
+    val layers = line("layers", "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5")
+    val up = line("up", "M12 19V5M6 11l6-6 6 6")
+    val down = line("down", "M12 5v14M6 13l6 6 6-6")
+    val lock = line("lock", "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3")
+    val file = line("file", "M6 3h8l4 4v14H6zM14 3v4h4")
+}
+
+/** The colours with one meaning each (DESIGN.md): seasons, stars, occasions, weekend. */
+class Tones(
+    val sea: Color, val seaC: Color,
+    val st: Color, val stC: Color,
+    val gold: Color, val goldC: Color,
+    val wk: Color, val wkC: Color,
+    val teal: Color, val tealC: Color,
+    val rose: Color, val roseC: Color,
+    val dark: Boolean,
+)
+
+private val LIGHT_TONES = Tones(
+    sea = Color(0xFF9A5300), seaC = Color(0xFFFBE9CF),
+    st = Color(0xFF255F9E), stC = Color(0xFFDDEAF7),
+    gold = Color(0xFF8F6410), goldC = Color(0xFFF6E8C7),
+    wk = Color(0xFFB3261E), wkC = Color(0xFFFBE4E1),
+    teal = Color(0xFF0A6B78), tealC = Color(0xFFD2EEF1),
+    rose = Color(0xFFA3285A), roseC = Color(0xFFFBE0EA),
+    dark = false,
+)
+private val DARK_TONES = Tones(
+    sea = Color(0xFFF2B661), seaC = Color(0xFF3A2A12),
+    st = Color(0xFF8DBBEA), stC = Color(0xFF17304A),
+    gold = Color(0xFFE9B65A), goldC = Color(0xFF3A2E12),
+    wk = Color(0xFFF28B82), wkC = Color(0xFF4A2320),
+    teal = Color(0xFF7FD6E1), tealC = Color(0xFF0F3E45),
+    rose = Color(0xFFF2A7C3), roseC = Color(0xFF4A1F30),
+    dark = true,
+)
+
+@Composable
+fun tones(): Tones = if (MaterialTheme.colorScheme.background.luminance() < 0.4f) DARK_TONES else LIGHT_TONES
+
+/** White card with a thin border and 26 dp corners; [DRow]s inside draw the lines between them. */
+@Composable
+fun DCard(modifier: Modifier = Modifier, color: Color? = null, radius: Dp = 26.dp, content: @Composable ColumnScope.() -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(radius)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(color ?: cs.surfaceContainerLowest)
+            .then(if (color == null) Modifier.border(1.dp, cs.outlineVariant, shape) else Modifier),
+        content = content,
+    )
+}
+
+@Composable
+fun DDivider() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+}
+
+/** Rounded square holding a line icon; mint by default, grey for neutral rows. */
+@Composable
+fun IconTile(icon: ImageVector, bg: Color? = null, fg: Color? = null, size: Dp = 40.dp, iconSize: Dp = 20.dp) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(bg ?: cs.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = null, tint = fg ?: cs.onPrimaryContainer, modifier = Modifier.size(iconSize)) }
+}
+
+/** Section label above a card: small, bold, accent colour. */
+@Composable
+fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+        fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+/**
+ * The settings-style row: icon tile, title with an optional subtitle, then a value with a chevron,
+ * or any trailing control.
+ */
+@Composable
+fun DRow(
+    icon: ImageVector?,
+    title: String,
+    subtitle: String? = null,
+    value: String? = null,
+    chevron: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    neutralTile: Boolean = false,
+    titleColor: Color? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val cs = MaterialTheme.colorScheme
+    val lineColor = cs.outlineVariant
+    Row(
+        Modifier
+            .fillMaxWidth()
+            // Every row draws the thin line above it; on the first row it falls on the card's border.
+            .drawBehind {
+                val inset = 16.dp.toPx()
+                drawLine(lineColor, Offset(inset, 0f), Offset(size.width - inset, 0f), 1.dp.toPx())
+            }
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        when {
+            leading != null -> leading()
+            icon != null -> if (neutralTile) IconTile(icon, cs.surfaceVariant, cs.onSurface) else IconTile(icon)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, color = titleColor ?: cs.onSurface)
+            if (subtitle != null) Text(subtitle, fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
+        }
+        if (value != null || chevron) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (value != null) Text(value, fontSize = 14.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (chevron) Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+        }
+        trailing?.invoke(this)
+    }
+}
+
+/** The thin inset line a card row draws above itself (see [DRow]). */
+@Composable
+fun Modifier.rowLine(): Modifier {
+    val c = MaterialTheme.colorScheme.outlineVariant
+    return this.drawBehind {
+        val inset = 16.dp.toPx()
+        drawLine(c, Offset(inset, 0f), Offset(size.width - inset, 0f), 1.dp.toPx())
+    }
+}
+
+/** Switch in the design's colours: accent track when on, outlined grey when off. */
+@Composable
+fun DSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Switch(
+        checked = checked, onCheckedChange = onChange,
+        colors = SwitchDefaults.colors(
+            checkedTrackColor = cs.primary, checkedThumbColor = cs.onPrimary, checkedBorderColor = cs.primary,
+            uncheckedTrackColor = cs.surfaceContainerHighest, uncheckedThumbColor = cs.onSurfaceVariant, uncheckedBorderColor = cs.onSurfaceVariant,
+        ),
+    )
+}
+
+@Composable
+fun DSwitchRow(icon: ImageVector?, title: String, subtitle: String?, value: Boolean, leading: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit) {
+    DRow(icon, title, subtitle, onClick = { onChange(!value) }, leading = leading) { DSwitch(value) { onChange(it) } }
+}
+
+/** Pill segmented control: the chosen part is a white capsule on a grey track. */
+@Composable
+fun Seg(items: List<String>, selected: Int, modifier: Modifier = Modifier, height: Dp = 44.dp, onSelect: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(height / 2)).background(cs.surfaceContainerHighest).padding(4.dp),
+    ) {
+        items.forEachIndexed { i, t ->
+            val sel = i == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(height - 8.dp)
+                    .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape((height - 8.dp) / 2)) else Modifier)
+                    .clip(RoundedCornerShape((height - 8.dp) / 2))
+                    .background(if (sel) cs.surfaceContainerLowest else Color.Transparent)
+                    .clickable { onSelect(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    t, fontSize = 14.sp, maxLines = 1,
+                    fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (sel) cs.onSurface else cs.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Small rounded label: season (amber), star (blue), occasion (gold), accent or neutral. */
+@Composable
+fun DChip(text: String, bg: Color, fg: Color, icon: ImageVector? = null, modifier: Modifier = Modifier) {
+    Row(
+        modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(bg).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(12.dp))
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
+    }
+}
+
+/** Square 44 dp action button of the app bar: grey tile, or outlined in the accent. */
+@Composable
+fun BarTile(description: String, outlined: Boolean = false, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(15.dp)
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(shape)
+            .then(if (outlined) Modifier.border(1.5.dp, cs.primary, shape) else Modifier.background(cs.surfaceVariant))
+            .clickable(onClickLabel = description, onClick = onClick)
+            .androidxSemantics(description),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides (if (outlined) cs.primary else cs.onSurface),
+        ) { content() }
+    }
+}
+
+private fun Modifier.androidxSemantics(desc: String) = this.semantics { contentDescription = desc }

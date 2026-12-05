@@ -37,6 +37,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -62,54 +67,106 @@ fun EventDetails(
     val start = LocalDate.ofEpochDay(e.startDay)
     val end = LocalDate.ofEpochDay(e.endDay)
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = s.t("Close", "إغلاق")) }
-                    Spacer(Modifier.weight(1f))
-                    val ctx = androidx.compose.ui.platform.LocalContext.current
-                    IconButton(onClick = { shareEvent(ctx, e) }) { Icon(Icons.Default.Share, contentDescription = s.t("Share", "مشاركة")) }
-                    IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = s.t("Edit", "تعديل")) }
-                    IconButton(onClick = { confirm = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = s.t("Delete", "حذف"), tint = cs.error)
-                    }
-                }
+    val tn = tones()
+    val col = eventColor(e.color)
+    val header = androidx.compose.ui.graphics.lerp(col, cs.background, if (tn.dark) 0.78f else 0.84f)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = cs.background) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                // ---- tinted header: back, actions, title
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                        .background(header)
+                        .statusBarsPadding()
+                        .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 22.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(16.dp).background(eventColor(e.color), CircleShape))
-                        Text(
-                            e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = 12.dp, end = 12.dp),
-                        )
-                    }
-
-                    Field(s.t("When", "الموعد")) {
-                        Text(s.fullDate(start), fontWeight = FontWeight.SemiBold)
-                        s.secondaryText(start)?.let { Text(it, color = cs.onSurfaceVariant) }
-                        if (e.allDay) {
-                            if (e.endDay > e.startDay) Text(s.t("until ", "حتى ") + s.fullDate(end))
-                            else Text(s.t("All day", "طوال اليوم"))
-                        } else if (e.endDay > e.startDay) {
-                            Text(s.timeText(e.startMin) + "  →  " + s.fullDate(end) + " " + s.timeText(e.endMin))
-                        } else {
-                            Text(s.timeText(e.startMin) + " – " + s.timeText(e.endMin))
+                        IconButton(onClick = onDismiss) { Icon(Ic.back, contentDescription = s.t("Back", "رجوع"), modifier = Modifier.size(24.dp)) }
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { shareEvent(ctx, e) }) { Icon(Ic.share, contentDescription = s.t("Share", "مشاركة"), modifier = Modifier.size(22.dp)) }
+                        IconButton(onClick = onEdit) { Icon(Ic.edit, contentDescription = s.t("Edit", "تعديل"), modifier = Modifier.size(22.dp)) }
+                        IconButton(onClick = { confirm = true }) {
+                            Icon(Ic.trash, contentDescription = s.t("Delete", "حذف"), tint = cs.error, modifier = Modifier.size(22.dp))
                         }
                     }
-                    if (e.repeat != "NONE") Field(s.t("Repeat", "التكرار")) { Text(s.repeatLabel(e.repeat)) }
-                    if (e.reminderList.isNotEmpty()) Field(s.t("Reminders", "التذكيرات")) {
-                        Column { e.reminderList.forEach { Text(s.reminderLabel(it, e.allDay)) } }
+                    Row(Modifier.padding(start = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(col, CircleShape))
+                        Text(
+                            if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin),
+                            fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp),
+                        )
                     }
-                    if (e.location.isNotBlank()) Field(s.t("Location", "الموقع")) { LinkText(e.location) }
-                    if (e.notes.isNotBlank()) Field(s.t("Notes", "ملاحظات")) { LinkText(e.notes) }
+                    Text(
+                        e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
+                        fontFamily = Amiri, fontSize = 40.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+
+                Column(
+                    Modifier.padding(16.dp).navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    DCard {
+                        val whenSub = buildString {
+                            if (!e.allDay) {
+                                append(s.timeText(e.startMin)); append(" – ")
+                                if (e.endDay > e.startDay) { append(s.primaryText(end)); append(" ") }
+                                append(s.timeText(e.endMin))
+                            } else if (e.endDay > e.startDay) {
+                                append(s.t("until ", "حتى ")); append(s.primaryText(end))
+                            } else append(s.t("All day", "طوال اليوم"))
+                            s.secondaryText(start)?.let { append(" · "); append(it) }
+                        }
+                        DRow(Ic.clock, s.fullDate(start), whenSub, neutralTile = true)
+                        if (e.repeat != "NONE") DRow(Ic.repeat, s.repeatLabel(e.repeat), null, neutralTile = true)
+                        if (e.reminderList.isNotEmpty()) {
+                            val r = e.reminderList.sorted()
+                            DRow(
+                                Ic.bell, s.reminderLabel(r.first(), e.allDay),
+                                if (r.size > 1) r.drop(1).joinToString(s.t(", ", "، ")) { s.reminderLabel(it, e.allDay) } else null,
+                                neutralTile = true,
+                            )
+                        }
+                        if (e.location.isNotBlank()) {
+                            Row(
+                                Modifier.fillMaxWidth().rowLine().padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                IconTile(Ic.pin, cs.surfaceVariant, cs.onSurface)
+                                Box(Modifier.weight(1f)) { LinkText(e.location) }
+                            }
+                        }
+                    }
+                    if (e.notes.isNotBlank()) {
+                        DCard {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Ic.note, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                    Text(s.t("Notes", "ملاحظات"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
+                                }
+                                LinkText(e.notes)
+                            }
+                        }
+                    }
+                    // ---- on this day: the season and the star
+                    val k = remember(start) { Stars.at(start) }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceVariant).padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(s.t("On this day", "في هذا اليوم"), fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        DChip(
+                            SEASONS[k.season].name(s) + " · " + s.t("${s.num(k.seasonDay)} of ${s.num(k.seasonLen)}", "${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"),
+                            tn.seaC, tn.sea, Ic.starFilled,
+                        )
+                        DChip(NAWHS[k.nawh].name(s), tn.stC, tn.st, Ic.moon)
+                    }
                 }
             }
         }
