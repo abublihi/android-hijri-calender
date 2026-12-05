@@ -177,7 +177,7 @@ fun expand(events: List<EventEntity>, from: LocalDate, to: LocalDate): Map<Local
 
 // ---------------------------------------------------------------- settings (DataStore)
 
-private val Context.ds by preferencesDataStore("settings")
+internal val Context.ds by preferencesDataStore("settings")
 
 object K {
     val mode = stringPreferencesKey("mode")

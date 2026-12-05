@@ -1,0 +1,128 @@
+package com.hijricalendar
+
+import android.content.Context
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.datastore.preferences.core.edit
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.LocalDate
+
+/**
+ * Opens the real app and walks through every screen, light then dark, saving a picture of each to
+ * build/screens. Used to compare the app with docs/design; it checks nothing by itself.
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "ar-w393dp-h851dp-xxhdpi")
+class ScreensTour {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    private val out = File("build/screens").apply { mkdirs() }
+    private val log = StringBuilder()
+
+    private fun shot(name: String) {
+        rule.waitForIdle()
+        runCatching { captureScreenRoboImage(File(out, "$name.png").path) }
+            .onFailure { log.append("$name: capture failed: ${it.message}\n") }
+    }
+
+    private fun step(name: String, block: () -> Unit) {
+        runCatching { block(); shot(name) }.onFailure { log.append("$name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
+    }
+
+    private fun desc(d: String) = rule.onAllNodesWithContentDescription(d)[0].performClick()
+    private fun text(t: String, sub: Boolean = false) = rule.onAllNodesWithText(t, substring = sub)[0].performClick()
+    private fun back() { runCatching { Espresso.pressBackUnconditionally() }; rule.waitForIdle() }
+    private fun scroll() = rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp(durationMillis = 400) }
+    private fun prefs(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) =
+        runBlocking { ctx.ds.edit { block(it) } }
+
+    @Test
+    fun tour() {
+        prefs {
+            it[K.onboarded] = true
+            it[K.arabic] = true
+            it[K.theme] = 1
+            it[K.school] = true
+            it[K.starsNawh] = true
+        }
+        val today = LocalDate.now().toEpochDay()
+        runBlocking {
+            val dao = AppDb.get(ctx).dao()
+            dao.upsertAll(
+                listOf(
+                    EventEntity(title = "اجتماع الفريق", startDay = today, endDay = today, startMin = 540, endMin = 600, allDay = false, color = 5,
+                        location = "المكتب · الطابق الثالث", notes = "مراجعة خطة الربع القادم وتوزيع المهام.", repeat = "WEEKLY", reminders = "10,1440"),
+                    EventEntity(title = "غداء مع أحمد", startDay = today, endDay = today, startMin = 780, endMin = 840, allDay = false, color = 8),
+                    EventEntity(title = "موعد الطبيب", startDay = today, endDay = today, startMin = 1050, endMin = 1110, allDay = false, color = 10),
+                    EventEntity(title = "مراجعة التقرير الشهري", startDay = today + 1, endDay = today + 1, startMin = 600, endMin = 660, allDay = false, color = 2),
+                    EventEntity(title = "التمرين", startDay = today + 2, endDay = today + 2, startMin = 1080, endMin = 1140, allDay = false, color = 8),
+                    EventEntity(title = "عشاء", startDay = today - 13, endDay = today - 13, startMin = 1200, endMin = 1260, allDay = false, color = 8),
+                    EventEntity(title = "تسليم", startDay = today - 5, endDay = today - 5, allDay = true, color = 2),
+                ),
+            )
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            rule.waitForIdle()
+            tourAll("light")
+            prefs { p -> p[K.theme] = 2 }
+            rule.waitForIdle()
+            back(); back()
+            runCatching { desc("الشهر") }
+            tourAll("dark")
+            prefs { p -> p[K.onboarded] = false; p[K.theme] = 1 }
+            rule.waitForIdle()
+            step("onboarding-1") {}
+            for (i in 2..5) step("onboarding-$i") { text("التالي") }
+        }
+        File(out, "log.txt").writeText(log.toString().ifEmpty { "all steps ran\n" })
+    }
+
+    private fun tourAll(mode: String) {
+        step("$mode-01-month") {}
+        step("$mode-02-event") { text("اجتماع الفريق") }
+        step("$mode-03-event-scrolled") { scroll() }
+        step("$mode-04-editor") { desc("تعديل") }
+        step("$mode-05-timepick") { text("٩:٠٠ ص") }
+        step("$mode-06-datepick") { text("إلغاء"); text("يبدأ") }
+        step("$mode-07-editor-scrolled") { text("تم"); scroll() }
+        step("$mode-08-back-to-month") { desc("إلغاء"); back() }
+        step("$mode-09-layers") { desc("الطبقات") }
+        step("$mode-10-year") { text("تم"); desc("السنة") }
+        step("$mode-11-agenda") { desc("الأجندة") }
+        step("$mode-12-stars") { desc("النجوم") }
+        step("$mode-13-stars-list") { text("الأنواء") }
+        step("$mode-14-nawh") { text("المواسم"); text("الموسم الحالي") }
+        step("$mode-15-nawh-scrolled") { scroll() }
+        step("$mode-16-nawh-scrolled2") { scroll() }
+        step("$mode-17-day") { desc("رجوع"); desc("الشهر"); text(" · اليوم", sub = true) }
+        step("$mode-18-new-event") { back(); desc("حدث جديد") }
+        step("$mode-19-settings") { desc("إلغاء"); desc("الإعدادات") }
+        step("$mode-20-settings-2") { scroll() }
+        step("$mode-21-settings-3") { scroll() }
+        step("$mode-22-settings-4") { scroll() }
+        step("$mode-23-settings-5") { scroll() }
+        step("$mode-24-pick-sheet") { back(); desc("الإعدادات"); text("اللغة") }
+        step("$mode-25-after") { back(); back() }
+    }
+}

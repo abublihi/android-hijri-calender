@@ -776,7 +776,8 @@ private fun PillNav(
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .background(if (sel) cs.primaryContainer else Color.Transparent)
-                        .clickable { onPick(v) }
+                        .clickable(onClickLabel = label) { onPick(v) }
+                        .semantics(mergeDescendants = true) { contentDescription = label }
                         .padding(horizontal = if (sel) 16.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
