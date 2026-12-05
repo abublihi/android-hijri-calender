@@ -478,6 +478,73 @@ private fun RowScope.MonthCell(
     }
 }
 
+/** Bottom card for the selected day in the month view: date, general events and the day's events. */
+@Composable
+fun DaySheet(
+    s: Settings,
+    day: LocalDate,
+    today: LocalDate,
+    events: List<EventEntity>,
+    onOpen: () -> Unit,
+    onEvent: (EventEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    val h = remember(s, day) { HijriEngine.toHijri(day) }
+    val specials = remember(s, day) { s.specialsOn(day, h) }
+    val occ = s.occasionOf(h)
+    val list = remember(events, day) { expand(events, day, day)[day].orEmpty() }
+    androidx.compose.material3.Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(26.dp),
+        color = cs.surfaceContainerLowest,
+        shadowElevation = 10.dp,
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().clickable(onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        s.dowName(day.dayOfWeek) + (if (day == today) " · " + s.t("Today", "اليوم") else ""),
+                        fontSize = 12.sp, color = if (day == today) cs.primary else cs.onSurfaceVariant,
+                    )
+                    Text(s.primaryText(day), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1)
+                    s.secondaryText(day)?.let { Text(it, fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1) }
+                }
+                Text(s.t("Open", "فتح"), fontSize = 13.sp, color = cs.primary, fontWeight = FontWeight.SemiBold)
+            }
+            if (occ != null || specials.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clipToBounds()) {
+                    occ?.let { SheetChip(it.label(s), cs.tertiary) }
+                    specials.forEach { sp -> SheetChip(sp.label(s), if (sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary) }
+                }
+            }
+            if (list.isEmpty()) {
+                Text(s.t("No events", "لا أحداث"), fontSize = 13.sp, color = cs.onSurfaceVariant)
+            } else {
+                list.take(3).forEach { e ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onEvent(e) }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(Modifier.size(8.dp).background(eventColor(e.color), CircleShape))
+                        Text(e.title, fontSize = 14.sp, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (list.size > 3) Text("+" + s.num(list.size - 3) + " " + s.t("more", "أخرى"), fontSize = 12.sp, color = cs.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetChip(text: String, col: Color) {
+    Text(
+        text, fontSize = 11.sp, color = col, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(col.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 3.dp),
+    )
+}
+
 // ================================================================ COMPACT MONTH (agenda + date picker)
 
 /** Month grid with only the primary day numbers and event dots. Always six rows. */

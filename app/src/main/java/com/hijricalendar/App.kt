@@ -519,7 +519,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onDay = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                         onMonth = { showSel = false; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
-                    AppView.MONTH -> {
+                    AppView.MONTH -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                         val base = remember(s.mode, s.method, s.adjust) { s.monthIndex(today) - 1800 }
                         AbsPager(
                             resetKey = Triple(s.mode, s.method, s.adjust),
@@ -531,7 +531,18 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 anchorDay = (if (s.monthIndex(today) == base + p) today else first).toEpochDay()
                             },
                         ) { p ->
-                            MonthScreen(s, s.monthStartOf(base + p), today, events, selectedDay = if (showSel) anchor else null, onDay = { openDay(it) })
+                            MonthScreen(
+                                s, s.monthStartOf(base + p), today, events, selectedDay = if (showSel) anchor else null,
+                                onDay = { d -> if (showSel && d == anchor) openDay(d) else { showSel = true; anchorDay = d.toEpochDay() } },
+                            )
+                        }
+                        if (showSel) {
+                            DaySheet(
+                                s, anchor, today, events,
+                                onOpen = { openDay(anchor) },
+                                onEvent = { viewing = it },
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
                         }
                     }
                     AppView.AGENDA -> AgendaScreen(
