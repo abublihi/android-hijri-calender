@@ -480,6 +480,144 @@
    "h": 844,
    "title": "الشهر · يوم آخر محدد · داكن",
    "is_interactive": true
+  },
+  "Month2.dc.html": {
+   "x": 0,
+   "y": 13800,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · البطاقة بلا صناديق · فاتح",
+   "is_interactive": true
+  },
+  "MonthSel2.dc.html": {
+   "x": 470,
+   "y": 13800,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · يوم آخر وزر العودة لليوم · فاتح",
+   "is_interactive": true
+  },
+  "Agenda2.dc.html": {
+   "x": 940,
+   "y": 13800,
+   "w": 390,
+   "h": 844,
+   "title": "الأجندة · من شريط التنقل · فاتح",
+   "is_interactive": true
+  },
+  "AgendaFromCard.dc.html": {
+   "x": 1410,
+   "y": 13800,
+   "w": 390,
+   "h": 844,
+   "title": "الأجندة · من رأس البطاقة · فاتح",
+   "is_interactive": true
+  },
+  "Year2.dc.html": {
+   "x": 1880,
+   "y": 13800,
+   "w": 390,
+   "h": 844,
+   "title": "السنة · زر الإضافة ثابت · فاتح",
+   "is_interactive": true
+  },
+  "Stars2.dc.html": {
+   "x": 2350,
+   "y": 13800,
+   "w": 390,
+   "h": 844,
+   "title": "النجوم · زر الإضافة ثابت · فاتح",
+   "is_interactive": true
+  },
+  "Month2-D.dc.html": {
+   "x": 0,
+   "y": 14900,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · البطاقة بلا صناديق · داكن",
+   "is_interactive": true
+  },
+  "MonthSel2-D.dc.html": {
+   "x": 470,
+   "y": 14900,
+   "w": 390,
+   "h": 844,
+   "title": "الشهر · يوم آخر وزر العودة لليوم · داكن",
+   "is_interactive": true
+  },
+  "Agenda2-D.dc.html": {
+   "x": 940,
+   "y": 14900,
+   "w": 390,
+   "h": 844,
+   "title": "الأجندة · من شريط التنقل · داكن",
+   "is_interactive": true
+  },
+  "AgendaFromCard-D.dc.html": {
+   "x": 1410,
+   "y": 14900,
+   "w": 390,
+   "h": 844,
+   "title": "الأجندة · من رأس البطاقة · داكن",
+   "is_interactive": true
+  },
+  "Year2-D.dc.html": {
+   "x": 1880,
+   "y": 14900,
+   "w": 390,
+   "h": 844,
+   "title": "السنة · زر الإضافة ثابت · داكن",
+   "is_interactive": true
+  },
+  "Stars2-D.dc.html": {
+   "x": 2350,
+   "y": 14900,
+   "w": 390,
+   "h": 844,
+   "title": "النجوم · زر الإضافة ثابت · داكن",
+   "is_interactive": true
+  },
+  "MotionTabs.dc.html": {
+   "x": 0,
+   "y": 16300,
+   "w": 1320,
+   "h": 800,
+   "title": "الانتقالات · التنقل بين التبويبات"
+  },
+  "MotionSelect.dc.html": {
+   "x": 1400,
+   "y": 16300,
+   "w": 1320,
+   "h": 800,
+   "title": "الانتقالات · اختيار يوم في الشهر"
+  },
+  "MotionCardToAgenda.dc.html": {
+   "x": 2800,
+   "y": 16300,
+   "w": 1320,
+   "h": 800,
+   "title": "الانتقالات · من بطاقة اليوم إلى الأجندة"
+  },
+  "MotionEvent.dc.html": {
+   "x": 0,
+   "y": 17220,
+   "w": 1320,
+   "h": 800,
+   "title": "الانتقالات · من الحدث إلى صفحته"
+  },
+  "MotionYear.dc.html": {
+   "x": 1400,
+   "y": 17220,
+   "w": 1320,
+   "h": 800,
+   "title": "الانتقالات · من السنة إلى الشهر"
+  },
+  "MotionAdd.dc.html": {
+   "x": 2800,
+   "y": 17220,
+   "w": 1320,
+   "h": 800,
+   "title": "الانتقالات · زر الإضافة إلى المحرر"
   }
  },
  "order": [
@@ -542,7 +680,25 @@
   "MonthWidget-D.dc.html",
   "MonthWidgetClean-D.dc.html",
   "MonthSel.dc.html",
-  "MonthSel-D.dc.html"
+  "MonthSel-D.dc.html",
+  "Month2.dc.html",
+  "MonthSel2.dc.html",
+  "Agenda2.dc.html",
+  "AgendaFromCard.dc.html",
+  "Year2.dc.html",
+  "Stars2.dc.html",
+  "Month2-D.dc.html",
+  "MonthSel2-D.dc.html",
+  "Agenda2-D.dc.html",
+  "AgendaFromCard-D.dc.html",
+  "Year2-D.dc.html",
+  "Stars2-D.dc.html",
+  "MotionTabs.dc.html",
+  "MotionSelect.dc.html",
+  "MotionCardToAgenda.dc.html",
+  "MotionEvent.dc.html",
+  "MotionYear.dc.html",
+  "MotionAdd.dc.html"
  ],
  "notes": {
   "n0": {
@@ -614,6 +770,35 @@
    "text": "ودجت الشهر الكامل · جنبًا إلى جنب",
    "kind": "title1",
    "maxW": 1860
+  },
+  "r1": {
+   "x": 0,
+   "y": 13480,
+   "text": "المراجعة الثانية · فاتح",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "r2": {
+   "x": 0,
+   "y": 14580,
+   "text": "المراجعة الثانية · داكن",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "r3": {
+   "x": 0,
+   "y": 15980,
+   "text": "الانتقالات",
+   "kind": "title1",
+   "maxW": 4120
+  },
+  "r4": {
+   "x": 2900,
+   "y": 13800,
+   "w": 440,
+   "size": "m",
+   "fill": "teal",
+   "text": "المراجعة الثانية\n• بطاقة اليوم جزء من الصفحة: خط رفيع فوقها، بلا إطار ولا ظل ولا مقبض، والأحداث صفوف بشريط اللون.\n• الضغط على تاريخ البطاقة يفتح الأجندة على ذلك اليوم، والزر الصغير بجانبه يفتح الجدول الزمني.\n• زر الإضافة دائري وثابت في كل التبويبات.\n• قاعدة: العنوان يعرض اسم الشهر كاملًا مع السنة وتفاصيله دائمًا، ويصغر خطه ليتسع ولا يُختصر."
   }
  },
  "designSystems": []

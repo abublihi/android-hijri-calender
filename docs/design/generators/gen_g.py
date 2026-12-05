@@ -34,11 +34,11 @@ def month_grid(T,first,off,ndays,sel,dots,star_day=None,white=(),ch=68,link_to='
         rows+=f'<div style="position:relative;display:flex;gap:2px;margin-bottom:2px">{row}{row_bands(T,dates)}</div>'
     return rows
 
-def appbar_l(T,title,sub,layers=True):
+def appbar_l(T,title,sub,layers=True,size=30):
     acts=f'<a href="{link(T,"Layers")}" aria-label="الطبقات" style="width:44px;height:44px;border-radius:15px;background:{T["surf2"]};color:{T["tx"]};display:flex;align-items:center;justify-content:center">{ic("layers",22)}</a>' if layers else ''
     acts+=f'<a href="{link(T,"Month")}" aria-label="اليوم" style="width:44px;height:44px;border-radius:15px;border:1.5px solid {T["ac"]};color:{T["ac"]};display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">{n(25)}</a>'
     acts+=f'<a href="{link(T,"Settings")}" aria-label="الإعدادات" style="width:44px;height:44px;border-radius:15px;background:{T["surf2"]};color:{T["tx"]};display:flex;align-items:center;justify-content:center">{ic("gear",22)}</a>'
-    return f'<div style="flex:none;padding:16px 16px 6px 16px;display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><div style="font-family:\'Amiri\',serif;font-size:30px;font-weight:700;line-height:1.25;color:{T["ac"]};white-space:nowrap">{title}</div><div style="font-size:12.5px;color:{T["tx2"]}">{sub}</div></div><div style="display:flex;gap:6px">{acts}</div></div>'
+    return f'<div style="flex:none;padding:16px 16px 6px 16px;display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><div style="font-family:\'Amiri\',serif;font-size:{size}px;font-weight:700;line-height:1.25;color:{T["ac"]};white-space:nowrap">{title}</div><div style="font-size:12.5px;color:{T["tx2"]}">{sub}</div></div><div style="display:flex;gap:6px">{acts}</div></div>'
 
 def month_page(T,title,sub,first,off,ndays,sel,dots,sel_date,sel_title,sel_greg,star_day,white,chips,gens,events,nav='month',name='الشهر',titles=None,extra=''):
     wk=''.join(f'<div style="flex:1;text-align:center;font-size:11.5px;font-weight:500;color:{T["wk"] if i in (0,6) else T["tx2"]}">{d}</div>' for i,d in enumerate(DOW))

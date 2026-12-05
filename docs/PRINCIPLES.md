@@ -7,6 +7,7 @@ How the owner thinks about this app. Use it to make the many small decisions no 
 - The Hijri date is the main date everywhere. The Gregorian date is secondary: smaller, and it can be switched off.
 - Arabic and right-to-left are the default experience, not a translation. Check every screen in RTL first.
 - Every user-visible string exists in Arabic and English. Digits follow the user's digit style (Arabic-Indic or Latin), always through `s.num(...)`. Mixed digit styles in one line look broken.
+- Every screen title that names a month shows it in full, with its year and details (for example «جمادى الآخرة ١٤٤٨» over «نوفمبر – ديسمبر ٢٠٢٦»), so the owner knows the date at a glance. Never shorten it to the month alone; if it does not fit, the type gets smaller.
 - Hijri months have 29 or 30 days. Never assume 30, and never let a 30-day event vanish in a 29-day month.
 
 ## 2. Fewer choices, strong defaults
