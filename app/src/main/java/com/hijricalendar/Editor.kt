@@ -223,7 +223,8 @@ fun EventEditor(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.padding(top = 10.dp),
                             ) {
-                                EVENT_COLORS.indices.forEach { i ->
+                                // Older events may use one of the earlier colours; it stays shown so it can be kept.
+                                (EVENT_CHOICES + if (color in EVENT_CHOICES) emptyList() else listOf(color)).forEach { i ->
                                     val sel = i == color
                                     Box(
                                         Modifier

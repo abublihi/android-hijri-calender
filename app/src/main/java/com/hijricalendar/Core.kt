@@ -325,9 +325,12 @@ fun Settings.monthSubtitle(m: MonthModel): String? {
 // ---------------------------------------------------------------- colors
 
 val EVENT_COLORS = longArrayOf(
-    0xFFC62828, 0xFFAD1457, 0xFF8E24AA, 0xFF5E35B1, 0xFF3949AB, 0xFF1565C0,
-    0xFF00838F, 0xFF00796B, 0xFF2E7D32, 0xFF8A5A00, 0xFFBF4A00, 0xFF6D4C41,
+    0xFFC62828, 0xFFD6457F, 0xFF8E5BD0, 0xFF5E35B1, 0xFF3949AB, 0xFF3F7CE0,
+    0xFF0E98A8, 0xFF00796B, 0xFF2E9E5B, 0xFF8A5A00, 0xFFDB7424, 0xFF6D4C41,
 )
+
+/** The six colours the editor offers (design tokens: blue, orange, green, purple, pink, teal), as indexes above. */
+val EVENT_CHOICES = listOf(5, 10, 8, 2, 1, 6)
 
 
 /** Absolute month number in the primary calendar (used as the page index of the month pager). */

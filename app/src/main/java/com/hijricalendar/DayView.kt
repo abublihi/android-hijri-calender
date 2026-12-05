@@ -165,7 +165,7 @@ fun DayScreen(
                 for (h in 0..23) {
                     Row(Modifier.offset(y = HOUR_HEIGHT * h).fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         Text(
-                            s.timeText(h * 60),
+                            if (s.hour24) s.pad2(h) else s.num(if (h % 12 == 0) 12 else h % 12) + " " + if (h < 12) s.t("AM", "ص") else s.t("PM", "م"),
                             fontSize = 11.sp,
                             color = cs.onSurfaceVariant,
                             modifier = Modifier.width(LABEL_WIDTH).padding(horizontal = 8.dp),

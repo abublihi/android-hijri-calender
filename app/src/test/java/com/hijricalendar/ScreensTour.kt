@@ -114,7 +114,11 @@ class ScreensTour {
         }
         step("$mode-03-event-scrolled") { scroll() }
         step("$mode-04-editor") { desc("تعديل") }
-        step("$mode-05-timepick") { text("٩:٠٠ ص") }
+        step("$mode-05-timepick") {
+            text("٩:٠٠ ص")
+            rule.waitForIdle()
+            log.append("after time click: roots=${rule.onAllNodes(isRoot()).fetchSemanticsNodes().size}, done=${rule.onAllNodesWithText("تم").fetchSemanticsNodes().size}\n")
+        }
         step("$mode-06-datepick") { text("إلغاء"); text("يبدأ") }
         step("$mode-07-editor-scrolled") { text("تم"); scroll() }
         step("$mode-08-back-to-month") { desc("إلغاء"); back() }
