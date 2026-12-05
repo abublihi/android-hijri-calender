@@ -40,6 +40,14 @@ Floating pill bar at the bottom (Month, Year, Agenda, Stars) with a side FAB for
 - Year: twelve mini months tinted by the bands, legend chips below.
 - Layers sheet toggles: occasions, holidays, school, stars, white days.
 
+## In code
+`Design.kt` holds the shared pieces, so screens do not restyle them by hand:
+- `Ic`: the canvas line icons (24 grid, 1.8 stroke); arrows mirror in Arabic.
+- `tones()`: season, star, occasion, school, exam and weekend colours for light and dark.
+- `DCard`, `DRow`, `DSwitchRow`, `IconTile`, `SectionLabel`: settings-style cards and rows (rows draw their own inset divider).
+- `Seg` (pill segmented control), `DChip` (season/star/occasion chips), `DSwitch`, `BarTile` (44 dp app-bar buttons).
+- Pickers: `PickSheet` (choices), `CalendarPickerDialog` (date sheet), the wheel time sheet in `Editor.kt`.
+
 ## Widgets
 Sizes small, wide, tall, large, full-screen month, season + star. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
 

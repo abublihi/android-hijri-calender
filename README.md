@@ -84,6 +84,10 @@
 - أحداث عامة (إجازات، دراسة، اختبارات) كأشرطة ممتدة عبر أيام الشهر، والنقاط بجانب الرقم الميلادي.
 - بطاقة اليوم المحدد أسفل الشهر (وبجانبه على الشاشات الكبيرة)، وقائمة الطبقات، ووسيلة إيضاح في عرض السنة.
 - ويدجت جديد للموسم والنجم، وأشرطة الإجازات والدراسة في ويدجت الشهر.
+- إعدادات بمجموعات وبطاقات وأيقونات، واختيار «موقعي» لسماء النجوم بدل عاصمة الدولة.
+- محرر الحدث وصفحته بتصميم جديد، ومنتقي تاريخ بالهجري والميلادي ومنتقي وقت بعجلات.
+- عرض اليوم بعنوان كبير وشرائح الموسم والنوء، والأجندة ببطاقات، وصفحة النجوم بسماء ليلية.
+- زر «العودة لليوم» في بطاقة اليوم، ومعالج بداية جديد.
 - نظام التصميم الكامل في [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 ### التثبيت
@@ -172,6 +176,10 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance ل
 - General events (holidays, school, exams) drawn as bands across the days of a month, with event dots next to the Gregorian number.
 - A card for the selected day under the month (beside it on large screens), a layers menu, and a legend in the year view.
 - A new season and star widget, and holiday and school bands in the month widget.
+- Settings in grouped cards with icons, and a "My location" choice for the star sky instead of the capital.
+- New event editor and event page, a Hijri/Gregorian date picker and a wheel time picker.
+- Day view with a large title and season and star chips, agenda cards, and a night-sky stars page.
+- A "Back to today" chip in the day card, and a new first-run guide.
 - The full design system is in [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 ### Install
