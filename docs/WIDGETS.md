@@ -4,14 +4,21 @@ All widget code is in `Widgets.kt` (Jetpack Glance 1.1.0) and `WidgetConfigActiv
 
 ## Kinds
 
-| Kind | Size | Shows | Default corner button |
+| Kind | Sizes (design: WidgetsAll) | Shows | Default corner button |
 |---|---|---|---|
-| Strip | 4×1 | Weekday and date line, Hijri date | Moon |
-| Today | 2×2 | Weekday, big day number, month and year, other-calendar line, special day | Moon |
-| Next event | 2×2 | Next event, time, "+n more" | Moon |
-| Agenda | 4×2 | Today's header and a list of events | + (new event) |
-| Month | 4×3 | Month grid with event bars | + (new event) |
-| Moon phase | 2×2 | Moon drawing, Hijri day and month | none |
+| Strip | 4×1, 2×1 | Moon, other-calendar line, the date large | Moon |
+| Today | 2×2, 4×2 | Big Amiri day number, month and year, other-calendar line; 4×2 adds the season chip | Moon |
+| Next event | 2×2, 4×2 | When («بعد ٣٠ دقيقة»), the time large, title and place; 4×2 lists the next three | none |
+| Agenda | 4×3, 4×4 | «الأجندة» header with a round +, days with events and tinted occasion boxes | + (new event) |
+| Month | 4×3, 4×4, 6×4, full height | See below | + (new event) |
+| Moon phase | 1×1, 2×1, 2×2 | Moon drawing; the phase name and «٢٥ جمادى الآخرة (٦)» | none |
+| Season | 2×1, 4×1, 2×2, 4×2 | Night sky: season, progress, star of the day | none |
+
+Every widget uses `SizeMode.Exact` and picks its layout from `LocalSize`. The card is the design's glass card:
+radius 22 for one row, 28 otherwise, 36 for the full-height month. Titles and big numbers are drawn as bitmaps
+(`BmpText`, `textImg`) so they can use Amiri and IBM Plex Sans Arabic; a title that is too wide is drawn smaller,
+never cut short. Month titles carry the month number unless the app's «رقم الشهر» is off or the widget label is
+"name only".
 
 ## Per-widget settings
 
@@ -20,7 +27,7 @@ Stored in SharedPreferences `widget_cfg`, keyed by the appWidgetId (`WCfg`, load
 - `label`: 0 = name and number, 1 = number only, 2 = name only.
 - `greg`: show the other calendar (the Gregorian line and the small day numbers in the Month grid).
 - `holidays`, `events`: what to show.
-- `bg`, `accent`: `1` = system (Material You, Android 12+), `0` = the old app colors, any other value = a custom ARGB colour. Defaults are `1`.
+- `bg`, `accent`: `0` = the app's colours (the design tokens), `1` = system (Material You, Android 12+), any other value = a custom ARGB colour. Defaults are `0`. Widgets saved earlier with `1` keep Material You until changed in their settings.
 - `opacity`: card opacity in percent.
 - `action`: `-1` = the kind's default, `0` = none, `1` = new event, `2` = moon phase.
 
@@ -36,10 +43,10 @@ Widgets are reconfigurable (`android:widgetFeatures="reconfigurable"`). The sett
 
 ## Month widget
 
-- `SizeMode.Exact`; layout is computed from `LocalSize`.
-- Grid: horizontal hairlines only, no vertical lines and no outer frame. Today is a filled circle in the accent colour. Under each number sits the other calendar's day number (when `greg` is on). Events are rounded bars with titles; if they do not fit, the last line is `+n`. When the cell is too narrow, bars become a coloured dot.
-- Header: month label with year, a line with the weekday and the other-calendar date, and the corner button.
-- Wide sizes (about 380dp and above) add an agenda panel next to the grid.
+- 4×3: Amiri title with the month number and a round +, weekday letters, the grid; today is a filled pill, days with events get a dot.
+- 4×4: the same, larger, with the season and star chips under the grid.
+- 6×4 and wider (400dp and up): the grid on one side, today's date, events and the season chip on the other.
+- Full height (520dp and up, design: MonthWidget): title and other-calendar subtitle, a ring with today's number, a round + of 48dp, season and star chips, full weekday names, the app's cells (number, second-calendar number, up to three dots, or the first event's title as a pill), bands of holidays and school terms across each row (labelled when a run is two days or more), cards for the month's general events, and today's events (or the next day's) at the bottom.
 
 ## Moon phase
 

@@ -51,10 +51,10 @@ Floating pill bar at the bottom (Month, Year, Agenda, Stars) with a side FAB for
 ## Checking screens against the design
 `app/src/test/.../ScreensTour.kt` opens the real app in Robolectric, walks every screen in light and dark
 and saves pictures. The `Screens` workflow runs it on each push to `redesign` and force-pushes the pictures
-to the `screens` branch. Widgets are not covered.
+to the `screens` branch. Widgets are drawn from their real `RemoteViews` at the design's sizes (`widget-<mode>-<name>.png`); Robolectric does not draw rounded corners.
 
 ## Widgets
-Sizes small, wide, tall, large, full-screen month, season + star. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
+Sizes small, wide, tall, large, full-screen month, season + star (boards Widgets, WidgetsAll, MonthWidget). Every month title carries the month number: «جمادى الآخرة (٦) ١٤٤٨». The app's colours are the default; Material You is an option per widget. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
 
 ## Revision 2 (built on `redesign`)
 Artboards in the section «المراجعة الثانية» and «الانتقالات» of the canvas (`gen_h.py`, `canvas_rev2.py`).

@@ -61,10 +61,10 @@
 - في الأجندة وشاشة اليوم سطر صغير بالموسم (والنوء اختياريًا)، وبطاقة في أول يوم من كل موسم. من الإعدادات يمكن إخفاؤها.
 
 **التطبيقات المصغرة (الودجت)**
-- ستة أنواع: شريط التاريخ (4×1)، اليوم (2×2)، الحدث القادم (2×2)، الأجندة (4×2)، الشهر (4×3)، وطور القمر (2×2).
-- ودجت الشهر بشبكة وشرائط أحداث، ويتجاوب مع حجمه، وفي المساحات الواسعة يضيف قائمة أحداث.
+- سبعة أنواع: شريط التاريخ، اليوم، الحدث القادم، الأجندة، الشهر، طور القمر، والموسم على سماء ليلية. كل نوع يغيّر تخطيطه حسب حجمه.
+- ودجت الشهر بالعنوان الكامل ورقم الشهر «جمادى الآخرة (٦) ١٤٤٨»، وفي الحجم الطويل يعرض شرائط العطل والدراسة وبطاقات المناسبات وأحداث اليوم، وفي العريض يضيف قائمة اليوم.
 - إعدادات مستقلة لكل ودجت: صيغة الشهر، والتقويم الآخر، والعطل، والأحداث، وزر الزاوية (حدث جديد أو طور القمر)، والألوان، والشفافية.
-- ألوان النظام (Material You) افتراضيًا، أو ألوان مخصصة.
+- ألوان التطبيق افتراضيًا، أو ألوان النظام (Material You)، أو ألوان مخصصة.
 - الضغط على حدث أو يوم يفتح ذلك اليوم في التطبيق.
 
 **المظهر**
@@ -155,10 +155,10 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance ل
 - A small season line in the agenda and day view (the star is optional), and a card on the first day of each season. All can be hidden in settings.
 
 **Home-screen widgets**
-- Six kinds: Date strip (4×1), Today (2×2), Next event (2×2), Agenda (4×2), Month (4×3), and Moon phase (2×2).
-- The Month widget has a grid with event bars, adapts to its size, and adds an agenda panel when it is wide.
+- Seven kinds: Date strip, Today, Next event, Agenda, Month, Moon phase, and Season on a night sky. Each changes its layout with its size.
+- The Month widget shows the full title with the month number («جمادى الآخرة (٦) ١٤٤٨»); at full height it adds holiday and school bands, general-event cards and today's events, and when wide a today panel.
 - Per-widget settings: month format, other calendar, holidays, events, corner button (new event or moon phase), colors and opacity.
-- System colors (Material You) by default, or your own colors.
+- The app's colors by default, or system colors (Material You), or your own colors.
 - Tapping an event or a day opens that day in the app.
 
 **Appearance**

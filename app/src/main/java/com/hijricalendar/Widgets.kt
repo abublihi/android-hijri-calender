@@ -1068,7 +1068,7 @@ internal class MonthWidget : BaseWidget() {
         // Fixed parts: header 56, chips 42, weekdays 18, range cards 58, line 21; today's list gets the rest.
         val fixed = 56f + 42f + 18f + (if (ranges.isEmpty()) 0f else 58f) + 21f
         val ch = ((h - fixed - 100f) / weeks).coerceIn(44f, 70f)
-        val listRows = ((h - fixed - ch * weeks - 22f) / 39f).toInt().coerceIn(0, 4)
+        val listRows = ((h - fixed - ch * weeks + 20f) / 39f).toInt().coerceIn(1, 4)
         val pillA = if (p.tn.dark) 0.25f else 0.15f
 
         Column(GlanceModifier.fillMaxSize()) {
@@ -1124,7 +1124,7 @@ internal class MonthWidget : BaseWidget() {
                                 Box(
                                     GlanceModifier.fillMaxWidth().height(15.dp).background(ColorProvider(fill)).cornerRadius(8.dp).padding(horizontal = 5.dp),
                                     contentAlignment = Alignment.Center,
-                                ) { Text(b.label, style = txt(c, 9.5f, fg, 1, TextAlign.Center), maxLines = 1) }
+                                ) { Text(if (k >= 2) b.label else "", style = txt(c, 9.5f, fg, 1, TextAlign.Center), maxLines = 1) }
                             }
                             col += k
                         }
