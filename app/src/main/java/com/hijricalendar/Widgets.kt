@@ -142,12 +142,12 @@ private fun palette(ctx: Context, c: WCfg, s: Settings): WPal {
     val card = when {
         dynBg && sch != null -> sch.secondaryContainer
         isCustom(c.bg) -> Color(c.bg)
-        dark -> Color(0xFF1B2622)
-        else -> Color(0xFFF6F8F5)
+        dark -> Color(0xFF161C19)
+        else -> Color(0xFFFFFFFF)
     }
-    val tx = if (dynBg && sch != null) sch.onSecondaryContainer else if (dark) Color(0xFFE4EAE6) else Color(0xFF1B1F1D)
-    val tx2 = if (dynBg && sch != null) sch.onSecondaryContainer.copy(alpha = 0.75f) else if (dark) Color(0xFFB4BFB9) else Color(0xFF4A524E)
-    return WPal(card, tx, tx2, acc, onAcc, if (dark) Color(0xFFF2897E) else Color(0xFFC0392B))
+    val tx = if (dynBg && sch != null) sch.onSecondaryContainer else if (dark) Color(0xFFE9EFEB) else Color(0xFF17201C)
+    val tx2 = if (dynBg && sch != null) sch.onSecondaryContainer.copy(alpha = 0.75f) else if (dark) Color(0xFFA3B0A9) else Color(0xFF58635D)
+    return WPal(card, tx, tx2, acc, onAcc, if (dark) Color(0xFFF28B82) else Color(0xFFB3261E))
 }
 
 private class WSnap(val s: Settings, val today: LocalDate, val all: List<EventEntity>, val byDay: Map<LocalDate, List<EventEntity>>)
@@ -223,7 +223,7 @@ private fun Card(ctx: Context, c: WCfg, p: WPal, padH: Int, padV: Int, content: 
     Box(
         GlanceModifier.fillMaxSize()
             .background(ColorProvider(p.card.copy(alpha = c.opacity / 100f)))
-            .cornerRadius(28.dp)
+            .cornerRadius(32.dp)
             .padding(horizontal = padH.dp, vertical = padV.dp)
             .clickable(actionStartActivity(Intent(ctx, MainActivity::class.java).setAction(OPEN_APP))),
     ) { content() }
