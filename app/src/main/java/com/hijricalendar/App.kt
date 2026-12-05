@@ -65,6 +65,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -318,6 +319,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     var anchorDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     // The selected-day highlight only shows after the user picked a day (or pressed Today), not after swiping.
     var showSel by remember { mutableStateOf(true) }
+    var showLayers by remember { mutableStateOf(false) }
     var jumpTick by remember { mutableStateOf(0) }
     val anchor = LocalDate.ofEpochDay(anchorDay)
     var viewing by remember { mutableStateOf<EventEntity?>(null) }
@@ -418,6 +420,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 if (view == AppView.YEAR) view = AppView.MONTH
                             },
                         )
+                    }
+                    if (view == AppView.MONTH || view == AppView.YEAR || view == AppView.AGENDA) {
+                        IconButton(onClick = { showLayers = true }) {
+                            Icon(Icons.Default.Menu, contentDescription = s.t("Layers", "الطبقات"))
+                        }
                     }
                     if (!isSub && view != AppView.DAY) {
                         IconButton(onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
@@ -575,6 +582,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         }
     }
 
+    if (showLayers) LayersSheet(vm, s) { showLayers = false }
+
     viewing?.let { e ->
         EventDetails(
             s, e,
@@ -639,7 +648,7 @@ private fun SyncDialogs(vm: AppViewModel, s: Settings) {
 @Composable
 private fun TitleBlock(title: String, subtitle: String?) {
     Column {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        Text(title, fontFamily = Amiri, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
@@ -730,6 +739,38 @@ private fun PillNav(
                     }
                 }
             }
+        }
+    }
+}
+
+/** What to draw on the calendar: the layers of general events and stars. */
+@Composable
+private fun LayersSheet(vm: AppViewModel, s: Settings, onDismiss: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    @Composable
+    fun Row2(title: String, on: Boolean, set: (Boolean) -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().clickable { set(!on) }.padding(horizontal = 24.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, Modifier.weight(1f), fontSize = 16.sp, color = cs.onSurface)
+            androidx.compose.material3.Switch(checked = on, onCheckedChange = set)
+        }
+    }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = cs.surface,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    ) {
+        Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(
+                s.t("Layers", "الطبقات"), Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                fontFamily = Amiri, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = cs.primary,
+            )
+            Row2(s.t("Islamic occasions", "المناسبات الإسلامية"), s.occasions) { vm.put(K.occasions, it) }
+            Row2(s.t("White days", "الأيام البيض"), s.whiteDays) { vm.put(K.whiteDays, it) }
+            Row2(s.t("Season line", "سطر الموسم"), s.starsSeason) { vm.put(K.starsSeason, it) }
+            Row2(s.t("Star of the day", "نجم اليوم"), s.starsNawh) { vm.put(K.starsNawh, it) }
         }
     }
 }
