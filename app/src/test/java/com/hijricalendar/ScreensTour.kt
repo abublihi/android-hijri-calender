@@ -125,6 +125,15 @@ class ScreensTour {
             step("onboarding-1") {}
             for (i in 2..5) step("onboarding-$i") { text("التالي") }
         }
+        // The widget settings screen (opened when a widget is added or long-pressed).
+        runCatching {
+            val i = android.content.Intent(ctx, WidgetConfigActivity::class.java).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 42)
+            ActivityScenario.launch<WidgetConfigActivity>(i).use {
+                runCatching { rule.waitUntil(5_000) { rule.onAllNodesWithText("تم").fetchSemanticsNodes().isNotEmpty() } }
+                step("widget-settings") {}
+                step("widget-settings-2") { scroll() }
+            }
+        }.onFailure { log.append("widget-settings: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
         File(out, "log.txt").writeText(log.toString().ifEmpty { "all steps ran\n" })
     }
 
