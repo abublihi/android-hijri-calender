@@ -3,6 +3,7 @@
 package com.hijricalendar
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.snapshotFlow
@@ -68,9 +69,9 @@ fun eventColor(i: Int) = Color(EVENT_COLORS[i.coerceIn(0, EVENT_COLORS.lastIndex
 // ================================================================ YEAR OVERVIEW
 
 /**
- * All twelve months on one screen: three columns by four rows (four by three in landscape).
- * The boxes share the available height, so nothing scrolls at normal text sizes. Only when the
- * text is enlarged (system or app setting) does it switch to a scrolling two-column grid.
+ * All twelve months on one screen (design: Year): legend chips on top, then three columns of month cards.
+ * Each card keeps its natural height; general events are tinted runs inside the card.
+ * When the text is enlarged it switches to a scrolling two-column grid.
  */
 @Composable
 fun YearScreen(
@@ -90,56 +91,62 @@ fun YearScreen(
     val currentMonth = remember(s, today) { s.monthOf(today).first }
     val fontScale = LocalDensity.current.fontScale
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (fontScale <= 1.15f) {
+    if (fontScale <= 1.15f) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val cols = if (maxWidth > maxHeight) 4 else 3
-            val rows = 12 / cols
-            Column(
-                Modifier.fillMaxSize().padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (r in 0 until rows) {
-                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (c in 0 until cols) {
-                            val m = months[r * cols + c]
-                            MiniMonth(
-                                s, m, today, m.first == currentMonth, byDay, true, onDay, onMonth,
-                                Modifier.weight(1f).fillMaxHeight(),
-                            )
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                YearLegend(s)
+                Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (r in 0 until 12 / cols) {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (c in 0 until cols) {
+                                val m = months[r * cols + c]
+                                MiniMonth(s, m, today, m.first == currentMonth, byDay, onDay, onMonth, Modifier.weight(1f).fillMaxHeight())
+                            }
                         }
                     }
                 }
-                YearLegend(s)
             }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(months) { m ->
-                    MiniMonth(s, m, today, m.first == currentMonth, byDay, false, onDay, onMonth, Modifier)
-                }
+        }
+    } else {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { YearLegend(s) }
+            items(months) { m ->
+                MiniMonth(s, m, today, m.first == currentMonth, byDay, onDay, onMonth, Modifier)
             }
         }
     }
 }
 
-/** Colour key under the year overview. */
+/** Colour key above the year: one chip per layer that is switched on. */
 @Composable
 private fun YearLegend(s: Settings) {
-    val cs = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
-        listOf(
-            cs.primary to s.t("Today", "اليوم"),
-            cs.tertiary to s.t("Holidays", "الإجازات"),
-            cs.secondary to s.t("School", "الدراسة"),
-        ).forEach { (c, label) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.size(8.dp).background(c, CircleShape))
-                Text(label, fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 1)
+    val tn = tones()
+    val items = buildList {
+        if (s.country != 0 && s.holidays) add(BandKind.HOLIDAY to s.t("Official holidays", "العطل الرسمية"))
+        if (s.country == 1 && s.schoolCalendar) add(BandKind.SCHOOL to s.t("School", "الدراسي"))
+        if (s.occasions) add(BandKind.RAMADAN to s.t("Ramadan", "رمضان"))
+    }
+    if (items.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        items.forEach { (k, label) ->
+            val (fill, text) = bandColors(k, tn)
+            Row(
+                Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(fill).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(bandAccent(k, tn)))
+                Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = text, maxLines = 1)
             }
         }
     }
@@ -152,113 +159,109 @@ private fun MiniMonth(
     today: LocalDate,
     isCurrent: Boolean,
     byDay: Map<LocalDate, List<EventEntity>>,
-    fill: Boolean,
     onDay: (LocalDate) -> Unit,
     onMonth: (LocalDate) -> Unit,
     modifier: Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
+    val tn = tones()
     val cells = remember(s, m) { s.cells(m) }
     val off = s.offset(m.first)
-    val shape = RoundedCornerShape(if (fill) 14.dp else 18.dp)
-    val titleSize = if (fill) 11.sp else 13.sp
+    val rows = (off + cells.size + 6) / 7
+    val bands = remember(s, cells) {
+        val around = listOf(m.first.minusDays(1)) + cells.map { it.date } + m.first.plusDays(m.len.toLong())
+        around.map { d -> s.topBand(d, HijriEngine.toHijri(d)) }
+    }
+    val shape = RoundedCornerShape(20.dp)
 
     Column(
         modifier
             .clip(shape)
-            .background(if (isCurrent) cs.primaryContainer.copy(alpha = 0.45f) else cs.surfaceVariant.copy(alpha = 0.35f))
-            .border(if (isCurrent) 1.5.dp else 0.5.dp, if (isCurrent) cs.primary else cs.outlineVariant, shape)
-            .padding(horizontal = 3.dp, vertical = if (fill) 3.dp else 6.dp)
+            .background(if (isCurrent) cs.primaryContainer else cs.surfaceContainerLowest)
+            .border(1.dp, if (isCurrent) cs.primary else cs.outlineVariant, shape)
+            .clickable { onMonth(m.first) }
+            .padding(start = 7.dp, end = 7.dp, top = 10.dp, bottom = 8.dp),
     ) {
-        Text(
-            m.name,
-            fontSize = titleSize,
-            lineHeight = titleSize,
-            fontWeight = FontWeight.Bold,
-            color = cs.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onMonth(m.first) }
-                .padding(start = 3.dp, end = 3.dp, top = 1.dp, bottom = 2.dp),
-        )
-        Row(Modifier.fillMaxWidth()) {
-            s.weekdayOrder().forEach { d ->
-                Text(
-                    s.dowName(d, narrow = true),
-                    fontSize = 8.sp,
-                    lineHeight = 9.sp,
-                    textAlign = TextAlign.Center,
-                    color = if (s.isWeekend(d)) cs.error else cs.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                )
-            }
+        Row(Modifier.fillMaxWidth().padding(bottom = 5.dp), verticalAlignment = Alignment.Bottom) {
+            Text(
+                m.name, Modifier.weight(1f),
+                fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold,
+                color = if (isCurrent) cs.onPrimaryContainer else cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(s.num(m.len), fontSize = 9.sp, lineHeight = 11.sp, color = if (isCurrent) cs.onPrimaryContainer else cs.onSurfaceVariant)
         }
-        // Always six rows so every month box has the same layout.
-        for (r in 0 until 6) {
-            Row(if (fill) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth()) {
+        for (r in 0 until rows) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 1.dp)) {
                 for (c in 0..6) {
-                    val cell = cells.getOrNull(r * 7 + c - off)
-                    MiniDay(s, cell, today, cell?.let { byDay[it.date] }.orEmpty(), fill) { cell?.let { onDay(it.date) } }
+                    val i = r * 7 + c - off
+                    val cell = cells.getOrNull(i)
+                    if (cell == null) { Spacer(Modifier.weight(1f).height(15.dp)); continue }
+                    val b = bands[i + 1]
+                    val joinS = b != null && c > 0 && bands[i] == b
+                    val joinE = b != null && c < 6 && bands[i + 2] == b
+                    val isToday = cell.date == today
+                    val weekend = s.isWeekend(cell.date.dayOfWeek)
+                    val occ = s.occasionOf(cell.hijri)
+                    val list = byDay[cell.date].orEmpty()
+                    val (fill, bandText) = if (b != null) bandColors(b.kind, tn) else (Color.Transparent to cs.onSurface)
+                    val heat = s.markers == 1 && list.isNotEmpty()
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(15.dp)
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = if (joinS) 0.dp else 6.dp, bottomStart = if (joinS) 0.dp else 6.dp,
+                                    topEnd = if (joinE) 0.dp else 6.dp, bottomEnd = if (joinE) 0.dp else 6.dp,
+                                )
+                            )
+                            .background(if (heat && b == null) cs.primary.copy(alpha = (0.15f * list.size + 0.1f).coerceAtMost(0.6f)) else fill)
+                            .clickable { onDay(cell.date) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isToday) {
+                            Box(Modifier.size(15.dp).clip(CircleShape).background(cs.primary), contentAlignment = Alignment.Center) {
+                                Text(s.num(cell.primary), fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, color = cs.onPrimary, style = Tight)
+                            }
+                        } else {
+                            Text(
+                                s.num(cell.primary),
+                                fontSize = 9.5.sp, lineHeight = 10.sp, style = Tight, maxLines = 1, softWrap = false,
+                                fontWeight = if (b?.kind == BandKind.HOLIDAY || occ?.major == true) FontWeight.Bold else FontWeight.Medium,
+                                color = when {
+                                    b != null -> bandText
+                                    occ?.major == true -> tn.gold
+                                    weekend -> tn.wk
+                                    isCurrent -> cs.onPrimaryContainer
+                                    else -> cs.onSurface
+                                },
+                            )
+                        }
+                        if (s.markers == 0 && list.isNotEmpty() && !isToday) {
+                            Box(Modifier.align(Alignment.BottomCenter).size(3.dp).clip(CircleShape).background(eventColor(list[0].color)))
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun RowScope.MiniDay(
-    s: Settings,
-    cell: Cell?,
-    today: LocalDate,
-    list: List<EventEntity>,
-    fill: Boolean,
-    onClick: () -> Unit,
-) {
-    val cs = MaterialTheme.colorScheme
-    var bg = Color.Transparent
-    var fg = cs.onSurface
-    var shape = RoundedCornerShape(4.dp)
-    var occ: Occasion? = null
-    if (cell != null) {
-        occ = s.occasionOf(cell.hijri)
-        val sp = s.specialsOn(cell.date, cell.hijri)
-        val holiday = sp.any { it.kind == SpecialKind.HOLIDAY }
-        val school = sp.any { it.kind == SpecialKind.SCHOOL }
-        val major = occ?.major == true || holiday
-        val isToday = cell.date == today
-        val inRamadan = s.occasions && cell.hijri.month == 9
-        val white = s.whiteDays && cell.hijri.day in 13..15
-        if (s.isWeekend(cell.date.dayOfWeek)) fg = cs.error
-        if (inRamadan) bg = cs.primary.copy(alpha = 0.14f)
-        if (white) bg = cs.secondary.copy(alpha = 0.18f)
-        if (s.markers == 1 && list.isNotEmpty()) bg = cs.primary.copy(alpha = (0.15f * list.size + 0.1f).coerceAtMost(0.75f))
-        if (school && !major) bg = cs.secondary.copy(alpha = 0.24f)
-        if (major) { bg = cs.tertiary.copy(alpha = 0.26f); fg = cs.tertiary }
-        if (isToday) { bg = cs.primary; fg = cs.onPrimary; shape = RoundedCornerShape(50) }
-    }
+/** Text style without the font's extra top and bottom padding, centred in its line (small labels). */
+internal val Tight = androidx.compose.ui.text.TextStyle(
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+        alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+        trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+    ),
+)
 
-    var m = Modifier.weight(1f).padding(0.5.dp).clip(shape).background(bg)
-    if (occ?.major == false && cell?.date != today) m = m.border(BorderStroke(1.dp, cs.tertiary), shape)
-    if (cell != null) m = m.clickable(onClick = onClick)
-    m = if (fill) m.fillMaxHeight() else m.padding(vertical = 3.dp)
-    Box(m, contentAlignment = Alignment.Center) {
-        Text(
-            if (cell != null) s.num(cell.primary) else "0",
-            fontSize = 10.sp,
-            lineHeight = 10.sp,
-            color = if (cell != null) fg else Color.Transparent,
-            maxLines = 1,
-            softWrap = false,
-        )
-        if (s.markers == 0 && list.isNotEmpty()) {
-            Row(Modifier.align(Alignment.BottomCenter), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                list.take(3).forEach { e -> Box(Modifier.size(2.5.dp).background(eventColor(e.color), CircleShape)) }
-            }
-        }
-    }
+/** Dot colour of a band kind in the legend. */
+fun bandAccent(k: BandKind, tn: Tones): Color = when (k) {
+    BandKind.HOLIDAY -> if (tn.dark) Color(0xFFE9B65A) else Color(0xFFB88A1E)
+    BandKind.SCHOOL -> if (tn.dark) Color(0xFF3DBBCB) else Color(0xFF14A3B3)
+    BandKind.EXAM -> if (tn.dark) Color(0xFFE86FA0) else Color(0xFFD6457F)
+    BandKind.RAMADAN -> if (tn.dark) Color(0xFF5FD0B4) else Color(0xFF0E7C66)
 }
 
 // ================================================================ MONTH
@@ -343,8 +346,9 @@ fun MonthScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                b.label, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = text,
-                                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                                shortLabel(b.label, cnt), fontSize = 9.5.sp, lineHeight = 11.sp, style = Tight,
+                                fontWeight = FontWeight.Bold, color = text,
+                                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 3.dp),
                             )
                         }
@@ -354,6 +358,20 @@ fun MonthScreen(
             }
         }
     }
+}
+
+/**
+ * Band label for a run of [cells] days: without the bracketed part, and for one or two days without
+ * the leading "break"/"start" word, so it fits ("إجازة الخريف (مدارس)" → "إجازة الخريف" → "الخريف").
+ */
+internal fun shortLabel(label: String, cells: Int): String {
+    var t = label.replace(Regex("\\s*\\(.*?\\)"), "").trim()
+    if (cells < 3) {
+        val words = t.split(" ")
+        if (words.size > 1 && words[0] in setOf("إجازة", "بداية", "عودة")) t = words.drop(1).joinToString(" ")
+        else if (words.size > 1 && words.last().lowercase() in setOf("break", "begins", "holiday")) t = words.dropLast(1).joinToString(" ")
+    }
+    return t
 }
 
 /** Height of a day in the month grid (design: 68). */
@@ -456,8 +474,8 @@ private fun RowScope.MonthCell(
             val col = eventColor(events[0].color)
             Text(
                 events[0].title.ifBlank { s.t("(No title)", "(بدون عنوان)") } + if (events.size > 1) " +" + s.num(events.size - 1) else "",
-                fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                fontSize = 9.5.sp, lineHeight = 15.sp, style = Tight, fontWeight = FontWeight.SemiBold, color = cs.onSurface,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(start = 3.dp, end = 3.dp, bottom = 3.dp)

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipeUp
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ActivityScenario
@@ -100,7 +101,12 @@ class ScreensTour {
 
     private fun tourAll(mode: String) {
         step("$mode-01-month") {}
-        step("$mode-02-event") { text("اجتماع الفريق") }
+        step("$mode-02-event") {
+            text("اجتماع الفريق")
+            rule.waitForIdle()
+            log.append("after event click: roots=${rule.onAllNodes(isRoot()).fetchSemanticsNodes().size}, edit=${rule.onAllNodesWithContentDescription("تعديل").fetchSemanticsNodes().size}\n")
+            if (mode == "light") log.append(rule.onAllNodes(isRoot())[0].printToString(maxDepth = 40).take(6000) + "\n")
+        }
         step("$mode-03-event-scrolled") { scroll() }
         step("$mode-04-editor") { desc("تعديل") }
         step("$mode-05-timepick") { text("٩:٠٠ ص") }
@@ -115,7 +121,7 @@ class ScreensTour {
         step("$mode-14-nawh") { text("المواسم"); text("الموسم الحالي") }
         step("$mode-15-nawh-scrolled") { scroll() }
         step("$mode-16-nawh-scrolled2") { scroll() }
-        step("$mode-17-day") { desc("رجوع"); desc("الشهر"); text(" · اليوم", sub = true) }
+        step("$mode-17-day") { back(); desc("الشهر"); text(" · اليوم", sub = true) }
         step("$mode-18-new-event") { back(); desc("حدث جديد") }
         step("$mode-19-settings") { desc("إلغاء"); desc("الإعدادات") }
         step("$mode-20-settings-2") { scroll() }
