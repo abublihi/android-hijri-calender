@@ -85,7 +85,8 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
     androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = cs.background, contentColor = cs.onSurface) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         // ---- night sky with the crescent; Skip sits on it
-        Box(Modifier.fillMaxWidth().height(210.dp)) {
+        val heroH by androidx.compose.animation.core.animateDpAsState(if (step == 1) 150.dp else 210.dp, label = "hero")
+        Box(Modifier.fillMaxWidth().height(heroH)) {
             NightHero(Modifier.fillMaxSize())
             Text(
                 s.t("Skip", "تخطي"),
@@ -140,36 +141,31 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                     }
                 }
                 1 -> {
-                    Header(s.t("Your country", "بلدك"), s.t("Shows official holidays and sets your week.", "لإظهار العطل الرسمية وضبط أسبوعك."))
-                    DCard {
-                        // Saudi Arabia, the other countries, then "no official holidays" last as in the design.
-                        (COUNTRIES.indices.drop(1) + 0).forEach { i ->
-                            val on = s.country == i
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .rowLine()
-                                    .background(if (on) cs.primaryContainer else Color.Transparent)
-                                    .clickable { vm.put(K.country, i) }
-                                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    if (i == 0) s.t("No official holidays", "بدون عطل رسمية") else s.t(COUNTRIES[i].second, COUNTRIES[i].first),
-                                    Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                                )
-                                Radio(on)
+                    // Design: OnboardingCountry2. Country, what shows in the calendar (the general layers), and the week.
+                    Header(s.t("Your country and calendar", "بلدك وتقويمك"), s.t("The holidays and occasions you see, and where your week starts.", "العطل والمناسبات التي تظهر لك، وبداية أسبوعك."))
+                    Column {
+                        LabelRow(s.t("Country", "البلد"), s.t("for its official holidays", "لعطله الرسمية"))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            (COUNTRIES.indices.drop(1) + 0).forEach { i ->
+                                Pill(if (i == 0) s.t("None", "بدون") else s.t(COUNTRIES[i].second, COUNTRIES[i].first), s.country == i, height = 40.dp) { vm.put(K.country, i) }
                             }
                         }
                     }
-                    if (s.country == 1) {
-                        DCard { DSwitchRow(Ic.school, s.t("School calendar", "التقويم الدراسي"), s.t("Saudi school year dates", "مواعيد العام الدراسي في السعودية"), s.schoolCalendar) { vm.put(K.school, it) } }
+                    Column {
+                        LabelRow(s.t("What shows in your calendar", "ما يظهر في تقويمك"), s.t("month, year and agenda", "الشهر والسنة والأجندة"))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (s.country != 0) LayerPill(s.t("Official holidays", "العطل الرسمية"), s.holidays, bandAccent(BandKind.HOLIDAY, tn)) { vm.put(K.holidays, !s.holidays) }
+                            if (s.country == 1) LayerPill(s.t("School calendar", "التقويم الدراسي"), s.schoolCalendar, bandAccent(BandKind.SCHOOL, tn)) { vm.put(K.school, !s.schoolCalendar) }
+                            LayerPill(s.t("Ramadan and occasions", "رمضان والمناسبات"), s.occasions, cs.primary) { vm.put(K.occasions, !s.occasions) }
+                            LayerPill(s.t("White days", "الأيام البيض"), s.whiteDays, tn.gold) { vm.put(K.whiteDays, !s.whiteDays) }
+                        }
+                        Hint(s.t("Seasons and stars come in the stars step; change all of these later from the layers button.", "المواسم والأنواء في خطوة النجوم، وتغيّرها كلها لاحقًا من زر الطبقات."))
                     }
                     Column {
-                        SectionLabel(s.t("Week starts on", "بداية الأسبوع"))
+                        LabelRow(s.t("Week starts on", "بداية الأسبوع"), "")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(6 to s.t("Saturday", "السبت"), 7 to s.t("Sunday", "الأحد"), 1 to s.t("Monday", "الاثنين")).forEach { (v, t) ->
-                                Pill(t, s.weekStart == v, Modifier.weight(1f)) { vm.put(K.weekStart, v) }
+                                Pill(t, s.weekStart == v, Modifier.weight(1f), height = 40.dp) { vm.put(K.weekStart, v) }
                             }
                         }
                     }
@@ -315,7 +311,7 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
 @Composable
 private fun Header(title: String, subtitle: String) {
     Column {
-        Text(title, fontFamily = Amiri, fontSize = 40.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(title, fontFamily = Amiri, fontSize = 38.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Text(subtitle, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -323,6 +319,37 @@ private fun Header(title: String, subtitle: String) {
 @Composable
 private fun Hint(text: String) {
     Text(text, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 6.dp))
+}
+
+/** Small bold label in the accent with a grey note beside it. */
+@Composable
+private fun LabelRow(label: String, note: String) {
+    Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        if (note.isNotEmpty()) Text(note, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A layer you can switch: mint with a check when shown, white when hidden; the dot is the layer's colour. */
+@Composable
+private fun LayerPill(text: String, on: Boolean, dot: Color, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .height(40.dp)
+            .clip(shape)
+            .background(if (on) cs.primaryContainer else cs.surfaceContainerLowest)
+            .border(if (on) 1.5.dp else 1.dp, if (on) cs.primary else cs.outlineVariant, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        if (on) androidx.compose.material3.Icon(Ic.check, contentDescription = null, tint = cs.onPrimaryContainer, modifier = Modifier.size(15.dp))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+        Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
+    }
 }
 
 /** Radio circle of the design: thick accent ring when chosen, thin grey ring otherwise. */
@@ -337,14 +364,14 @@ private fun Radio(on: Boolean) {
 
 /** Rounded choice button: accent when chosen, white with a thin border otherwise. */
 @Composable
-private fun Pill(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Pill(text: String, on: Boolean, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 44.dp, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Box(
         modifier
-            .height(44.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
             .background(if (on) cs.primary else cs.surfaceContainerLowest)
-            .then(if (on) Modifier else Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(22.dp)))
+            .then(if (on) Modifier else Modifier.border(1.dp, cs.outlineVariant, RoundedCornerShape(height / 2)))
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
