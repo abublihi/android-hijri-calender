@@ -107,6 +107,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -122,13 +123,29 @@ private fun fontOf(i: Int): FontFamily = when (i) {
     2 -> FontFamily.Serif
     3 -> FontFamily.Monospace
     4 -> FontFamily.Cursive
-    else -> FontFamily.Default
+    else -> PlexArabic
 }
 
+val PlexArabic = FontFamily(
+    Font(R.font.ibmplexsansarabic_regular, FontWeight.Normal),
+    Font(R.font.ibmplexsansarabic_medium, FontWeight.Medium),
+    Font(R.font.ibmplexsansarabic_semibold, FontWeight.SemiBold),
+    Font(R.font.ibmplexsansarabic_bold, FontWeight.Bold),
+)
+
+/** Display face for titles and big numbers (month title, day number). */
+val Amiri = FontFamily(
+    Font(R.font.amiri_regular, FontWeight.Normal),
+    Font(R.font.amiri_bold, FontWeight.Bold),
+)
+
 private fun Typography.withFont(f: FontFamily) = copy(
-    displayLarge = displayLarge.copy(fontFamily = f), displayMedium = displayMedium.copy(fontFamily = f),
-    displaySmall = displaySmall.copy(fontFamily = f), headlineLarge = headlineLarge.copy(fontFamily = f),
-    headlineMedium = headlineMedium.copy(fontFamily = f), headlineSmall = headlineSmall.copy(fontFamily = f),
+    displayLarge = displayLarge.copy(fontFamily = if (f === PlexArabic) Amiri else f),
+    displayMedium = displayMedium.copy(fontFamily = if (f === PlexArabic) Amiri else f),
+    displaySmall = displaySmall.copy(fontFamily = if (f === PlexArabic) Amiri else f),
+    headlineLarge = headlineLarge.copy(fontFamily = if (f === PlexArabic) Amiri else f),
+    headlineMedium = headlineMedium.copy(fontFamily = if (f === PlexArabic) Amiri else f),
+    headlineSmall = headlineSmall.copy(fontFamily = if (f === PlexArabic) Amiri else f),
     titleLarge = titleLarge.copy(fontFamily = f), titleMedium = titleMedium.copy(fontFamily = f),
     titleSmall = titleSmall.copy(fontFamily = f), bodyLarge = bodyLarge.copy(fontFamily = f),
     bodyMedium = bodyMedium.copy(fontFamily = f), bodySmall = bodySmall.copy(fontFamily = f),
@@ -152,47 +169,47 @@ private fun buildScheme(dark: Boolean, accent: Color, amoled: Boolean): ColorSch
         onPrimary = Color.White,
         primaryContainer = lerp(accent, Color.White, 0.82f),
         onPrimaryContainer = lerp(accent, Color.Black, 0.55f),
-        secondary = lerp(accent, Color(0xFF6B7570), 0.5f),
-        secondaryContainer = lerp(accent, Color.White, 0.82f),
-        onSecondaryContainer = lerp(accent, Color.Black, 0.55f),
+        secondary = Color(0xFF0F8F9E),
+        secondaryContainer = Color(0xFFD2EEF1),
+        onSecondaryContainer = Color(0xFF0A5C66),
         outline = Color(0xFF7A847F),
         surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color(0xFFF6F8F6),
-        surfaceContainerHighest = Color(0xFFE1E5E2),
-        tertiary = Color(0xFFB7791F),
+        surfaceContainerLow = Color(0xFFF7F6F1),
+        surfaceContainerHighest = Color(0xFFE4E8E0),
+        tertiary = Color(0xFF8F6410),
         onTertiary = Color.White,
-        background = Color(0xFFFAFAF7),
-        onBackground = Color(0xFF1B1F1D),
-        surface = Color(0xFFFAFAF7),
-        onSurface = Color(0xFF1B1F1D),
-        surfaceVariant = Color(0xFFE8EDEA),
-        onSurfaceVariant = Color(0xFF4A524E),
-        outlineVariant = Color(0xFFD9DFDB),
-        error = Color(0xFFC0392B),
-        surfaceContainer = Color(0xFFF1F4F2),
+        background = Color(0xFFF7F6F1),
+        onBackground = Color(0xFF17201C),
+        surface = Color(0xFFF7F6F1),
+        onSurface = Color(0xFF17201C),
+        surfaceVariant = Color(0xFFEFF1EA),
+        onSurfaceVariant = Color(0xFF58635D),
+        outlineVariant = Color(0xFFE2E5DD),
+        error = Color(0xFFB3261E),
+        surfaceContainer = Color(0xFFEFF1EA),
     ) else darkColorScheme(
-        primary = lerp(accent, Color.White, 0.35f),
-        onPrimary = Color(0xFF06231C),
+        primary = lerp(accent, Color.White, 0.45f),
+        onPrimary = Color(0xFF04281F),
         primaryContainer = lerp(accent, Color.Black, 0.55f),
         onPrimaryContainer = lerp(accent, Color.White, 0.8f),
-        secondary = lerp(accent, Color(0xFFB4BDB8), 0.5f),
-        secondaryContainer = lerp(accent, Color.Black, 0.55f),
-        onSecondaryContainer = lerp(accent, Color.White, 0.8f),
+        secondary = Color(0xFF5CC8D6),
+        secondaryContainer = Color(0xFF0F3E45),
+        onSecondaryContainer = Color(0xFFC4EEF3),
         outline = Color(0xFF8A948F),
         surfaceContainerLowest = if (amoled) Color(0xFF050606) else Color(0xFF171B19),
         surfaceContainerLow = if (amoled) Color(0xFF0A0C0B) else Color(0xFF151917),
-        surfaceContainerHighest = Color(0xFF2F3532),
-        tertiary = Color(0xFFE0A84F),
+        surfaceContainerHighest = Color(0xFF2A3430),
+        tertiary = Color(0xFFE9B65A),
         onTertiary = Color(0xFF3A2600),
-        background = if (amoled) Color.Black else Color(0xFF111413),
-        onBackground = Color(0xFFE3E7E4),
-        surface = if (amoled) Color.Black else Color(0xFF111413),
-        onSurface = Color(0xFFE3E7E4),
-        surfaceVariant = Color(0xFF2A302D),
-        onSurfaceVariant = Color(0xFFB4BDB8),
-        outlineVariant = Color(0xFF3B4440),
-        error = Color(0xFFFF8A80),
-        surfaceContainer = if (amoled) Color(0xFF0A0C0B) else Color(0xFF1A1E1C),
+        background = if (amoled) Color.Black else Color(0xFF0E1311),
+        onBackground = Color(0xFFE9EFEB),
+        surface = if (amoled) Color.Black else Color(0xFF0E1311),
+        onSurface = Color(0xFFE9EFEB),
+        surfaceVariant = Color(0xFF1E2622),
+        onSurfaceVariant = Color(0xFFA3B0A9),
+        outlineVariant = Color(0xFF2A3430),
+        error = Color(0xFFF28B82),
+        surfaceContainer = if (amoled) Color(0xFF0A0C0B) else Color(0xFF161C19),
     )
 
 @Composable

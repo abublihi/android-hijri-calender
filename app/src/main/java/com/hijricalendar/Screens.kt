@@ -255,6 +255,9 @@ fun MonthScreen(
     val byDay = remember(events, m) { expand(events, m.first, m.first.plusDays(m.len - 1L)) }
     val off = s.offset(m.first)
     val rows = (off + cells.size + 6) / 7
+    val specials = remember(s, cells) { cells.map { s.specialsOn(it.date, it.hijri) } }
+    // With no general event in the month the cells have room for the titles of personal events.
+    val showTitles = specials.all { it.isEmpty() }
     val maxBars = when {
         s.fontScale > 1.5f -> 1
         s.fontScale > 1.25f -> 2
@@ -281,7 +284,13 @@ fun MonthScreen(
                     val idx = r * 7 + c - off
                     if (idx in cells.indices) {
                         val cell = cells[idx]
-                        MonthCell(s, cell, today, cell.date == selectedDay, byDay[cell.date].orEmpty(), maxBars) { onDay(cell.date) }
+                        val mine = specials[idx]
+                        val bands = mine.map { sp ->
+                            val prev = idx > 0 && c > 0 && specials[idx - 1].any { it.ar == sp.ar && it.kind == sp.kind }
+                            val next = idx < cells.lastIndex && c < 6 && specials[idx + 1].any { it.ar == sp.ar && it.kind == sp.kind }
+                            Band(sp, !prev, !next)
+                        }
+                        MonthCell(s, cell, today, cell.date == selectedDay, byDay[cell.date].orEmpty(), bands, showTitles, maxBars) { onDay(cell.date) }
                     } else {
                         val edge = cs.outlineVariant.copy(alpha = 0.7f)
                         Spacer(
@@ -303,6 +312,9 @@ fun MonthScreen(
     }
 }
 
+/** One general-event band on a day: the label shows on the first day of a run in the row. */
+private class Band(val sp: Special, val start: Boolean, val end: Boolean)
+
 @Composable
 private fun RowScope.MonthCell(
     s: Settings,
@@ -310,12 +322,13 @@ private fun RowScope.MonthCell(
     today: LocalDate,
     selected: Boolean,
     events: List<EventEntity>,
+    bands: List<Band>,
+    showTitles: Boolean,
     maxBars: Int,
     onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
     val occ = s.occasionOf(cell.hijri)
-    val specials = remember(s, cell.date) { s.specialsOn(cell.date, cell.hijri) }
     val isToday = cell.date == today
     val weekend = s.isWeekend(cell.date.dayOfWeek)
     val inRamadan = s.occasions && cell.hijri.month == 9
@@ -339,7 +352,7 @@ private fun RowScope.MonthCell(
             .fillMaxHeight()
             .background(
                 when {
-                    selected -> cs.primaryContainer.copy(alpha = 0.45f)
+                    selected -> cs.primaryContainer.copy(alpha = 0.55f)
                     inRamadan -> cs.primary.copy(alpha = 0.06f)
                     weekend -> cs.onSurface.copy(alpha = 0.03f)
                     else -> Color.Transparent
@@ -354,9 +367,9 @@ private fun RowScope.MonthCell(
                 }
             }
             .clickable(onClick = onClick)
-            .padding(horizontal = 3.dp, vertical = 2.dp),
+            .padding(top = 2.dp, bottom = 2.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(24.dp)
@@ -374,7 +387,7 @@ private fun RowScope.MonthCell(
             ) {
                 Text(
                     s.num(cell.primary),
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = if (isToday || occ?.major == true) FontWeight.Bold else FontWeight.Medium,
                     color = when {
                         isToday -> cs.onPrimary
@@ -385,57 +398,81 @@ private fun RowScope.MonthCell(
                 )
             }
             Spacer(Modifier.weight(1f))
-            if (cell.secondary != null) {
-                Text(s.num(cell.secondary), fontSize = 10.sp, color = cs.onSurfaceVariant, maxLines = 1)
+            // Small second-calendar number with the day's event dots on the same line.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (!showTitles) {
+                    events.take(3).forEach { e -> Box(Modifier.size(4.dp).background(eventColor(e.color), CircleShape)) }
+                }
+                if (cell.secondary != null) {
+                    Text(s.num(cell.secondary), fontSize = 10.sp, color = cs.onSurfaceVariant, maxLines = 1)
+                }
             }
         }
         if (occ != null) {
-            Text(occ.label(s), fontSize = 9.sp, color = cs.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                occ.label(s), fontSize = 9.sp, color = cs.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 3.dp),
+            )
         }
         Column(Modifier.fillMaxWidth().clipToBounds()) {
-            val shownSpecials = specials.take(maxBars)
-            shownSpecials.forEach { sp ->
-                val col = if (sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary
-                Row(
+            val shownBands = bands.take(maxBars)
+            shownBands.forEach { b ->
+                val col = if (b.sp.kind == SpecialKind.SCHOOL) cs.secondary else cs.tertiary
+                val r = 6.dp
+                val shape = RoundedCornerShape(
+                    topStart = if (b.start) r else 0.dp, bottomStart = if (b.start) r else 0.dp,
+                    topEnd = if (b.end) r else 0.dp, bottomEnd = if (b.end) r else 0.dp,
+                )
+                Box(
                     Modifier
-                        .padding(top = 2.dp)
+                        .padding(top = 2.dp, start = if (b.start) 2.dp else 0.dp, end = if (b.end) 2.dp else 0.dp)
                         .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
-                        .clip(RoundedCornerShape(4.dp))
-                        .border(1.dp, col.copy(alpha = 0.8f), RoundedCornerShape(4.dp)),
+                        .height(15.dp)
+                        .clip(shape)
+                        .background(col.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Text(sp.label(s), fontSize = 9.sp, color = col, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.padding(horizontal = 3.dp))
+                    if (b.start) {
+                        Text(
+                            b.sp.label(s), fontSize = 9.sp, color = col, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Clip, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
                 }
             }
-            val room = (maxBars - shownSpecials.size).coerceAtLeast(0)
-            events.take(room).forEach { e ->
-                val col = eventColor(e.color)
-                Row(
-                    Modifier
-                        .padding(top = 2.dp)
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(col.copy(alpha = 0.16f)),
-                ) {
-                    Box(Modifier.width(2.5.dp).fillMaxHeight().background(col))
+            val room = (maxBars - shownBands.size).coerceAtLeast(0)
+            if (showTitles) {
+                events.take(room).forEach { e ->
+                    val col = eventColor(e.color)
+                    Row(
+                        Modifier
+                            .padding(top = 2.dp, start = 3.dp, end = 3.dp)
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(col.copy(alpha = 0.16f)),
+                    ) {
+                        Box(Modifier.width(2.5.dp).fillMaxHeight().background(col))
+                        Text(
+                            e.title,
+                            fontSize = 9.sp,
+                            color = cs.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Clip,
+                            modifier = Modifier.padding(horizontal = 3.dp),
+                        )
+                    }
+                }
+                if (events.size > room) {
                     Text(
-                        e.title,
+                        "+" + s.num(events.size - room) + " " + s.t("more", "أخرى"),
                         fontSize = 9.sp,
-                        color = cs.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
+                        fontWeight = FontWeight.SemiBold,
+                        color = cs.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 3.dp),
                     )
                 }
-            }
-            if (events.size > room) {
-                Text(
-                    "+" + s.num(events.size - room) + " " + s.t("more", "أخرى"),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = cs.onSurfaceVariant,
-                )
             }
         }
     }
