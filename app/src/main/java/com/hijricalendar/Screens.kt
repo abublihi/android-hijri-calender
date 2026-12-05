@@ -102,7 +102,7 @@ fun YearScreen(
     if (fontScale <= 1.15f) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val cols = if (maxWidth > maxHeight) 4 else 3
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBarInset.current)) {
                 YearLegend(s)
                 Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (r in 0 until 12 / cols) {
@@ -119,7 +119,7 @@ fun YearScreen(
     } else {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(8.dp),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp + LocalBarInset.current),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
@@ -574,7 +574,7 @@ private fun DayCardContent(
     val k = remember(day) { Stars.at(day) }
     val entry = s.seasonEntry(day)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp + LocalBarInset.current),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Header: the date opens the agenda on this day; the small button opens the day's timeline.
@@ -825,7 +825,7 @@ fun AgendaScreen(
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 96.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = maxOf(96.dp, 24.dp + LocalBarInset.current))) {
         items(rows.size) { idx ->
             val r = rows[idx]
             if (r is Int) {

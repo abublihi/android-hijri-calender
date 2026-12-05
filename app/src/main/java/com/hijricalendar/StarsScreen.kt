@@ -120,7 +120,7 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + LocalBarInset.current),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (tab == 0) item {

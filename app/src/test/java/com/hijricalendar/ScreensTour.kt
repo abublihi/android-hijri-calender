@@ -172,7 +172,9 @@ class ScreensTour {
         step("$mode-09-layers") { desc("الطبقات") }
         step("$mode-10-year") { text("تم"); desc("السنة") }
         step("$mode-11-agenda") { desc("الأجندة") }
+        step("$mode-11b-agenda-scrolled") { scroll() }
         step("$mode-12-stars") { desc("النجوم") }
+        step("$mode-12b-stars-end") { repeat(8) { scroll() } }
         step("$mode-13-stars-list") { text("الأنواء") }
         step("$mode-14-nawh") { text("المواسم"); text("الموسم الحالي") }
         step("$mode-15-nawh-scrolled") { scroll() }

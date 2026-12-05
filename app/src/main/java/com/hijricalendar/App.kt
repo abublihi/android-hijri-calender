@@ -66,6 +66,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
@@ -421,8 +424,13 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val rootW = rootView.width.toFloat().coerceAtLeast(1f)
     val rootH = rootView.height.toFloat().coerceAtLeast(1f)
     val density = androidx.compose.ui.platform.LocalDensity.current.density
+    // The pill and + float over the content (design: floating nav); screens add [LocalBarInset] at their end.
+    val barVisible = !isSub && !wide
+    var barH by remember { mutableStateOf(0.dp) }
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().recordTaps()) {
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             // The star page draws its own night header with the back button.
             // Design app bar: title and subtitle on the start side, 44 dp tiles on the end (padding 16/16/6).
@@ -480,39 +488,13 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 }
             }
         },
-        bottomBar = {
-            AnimatedVisibility(
-                visible = !isSub && !wide,
-                enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
-                exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    PillNav(
-                        if (view == AppView.DAY) dayReturn else view,
-                        listOf(
-                            Triple(AppView.MONTH, s.t("Month", "الشهر")) { Icon(Ic.cal, contentDescription = null, modifier = Modifier.size(24.dp)) },
-                            Triple(AppView.YEAR, s.t("Year", "السنة")) { YearIcon() },
-                            Triple(AppView.AGENDA, s.t("Agenda", "الأجندة")) { Icon(Ic.agenda, contentDescription = null, modifier = Modifier.size(24.dp)) },
-                            Triple(AppView.STARS, s.t("Stars", "النجوم")) { Icon(Ic.star, contentDescription = null, modifier = Modifier.size(24.dp)) },
-                        ),
-                        Modifier.weight(1f),
-                    ) { pickTab(it) }
-                    // The add button sits beside the pill on every tab, so the pill never changes width.
-                    AddButton(s) { editing = newEvent(anchor) }
-                }
-            }
-        },
         floatingActionButton = {
             if (wide && !isSub) AddButton(s) { editing = newEvent(anchor) }
         },
     ) { pad ->
       Row(
           Modifier
-              .padding(top = if (view == AppView.NAWH) 0.dp else pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
+              .padding(top = if (view == AppView.NAWH) 0.dp else pad.calculateTopPadding(), bottom = if (barVisible) 0.dp else navBottom)
               .fillMaxSize(),
       ) {
         if (wide && view != AppView.DAY && !isSub) {
@@ -537,6 +519,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 .weight(1f)
                 .fillMaxSize()
         ) {
+          androidx.compose.runtime.CompositionLocalProvider(LocalBarInset provides if (barVisible) barH else 0.dp) {
             AnimatedContent(
                 targetState = screen,
                 contentKey = { it.view to 0L },
@@ -692,10 +675,46 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 }
                 }
             }
+          }
         }
       }
     }
-
+    AnimatedVisibility(
+        visible = barVisible,
+        modifier = Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
+    ) {
+        val bg = MaterialTheme.colorScheme.background
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        // A soft fade under the bar, so text passing beneath it gives way instead of clashing with the icons.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { barH = with(dens) { it.size.height.toDp() } }
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg.copy(alpha = 0f), bg.copy(alpha = 0.55f), bg.copy(alpha = 0.8f))))
+                .padding(top = 20.dp),
+        ) {
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    PillNav(
+                        if (view == AppView.DAY) dayReturn else view,
+                        listOf(
+                            Triple(AppView.MONTH, s.t("Month", "الشهر")) { Icon(Ic.cal, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                            Triple(AppView.YEAR, s.t("Year", "السنة")) { YearIcon() },
+                            Triple(AppView.AGENDA, s.t("Agenda", "الأجندة")) { Icon(Ic.agenda, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                            Triple(AppView.STARS, s.t("Stars", "النجوم")) { Icon(Ic.star, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        ),
+                        Modifier.weight(1f),
+                    ) { pickTab(it) }
+                    // The add button sits beside the pill on every tab, so the pill never changes width.
+                    AddButton(s) { editing = newEvent(anchor) }
+                }
+        }
+    }
     }
 
     if (showLayers) LayersSheet(vm, s) { showLayers = false }

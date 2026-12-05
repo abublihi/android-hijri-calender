@@ -159,7 +159,7 @@ fun DayScreen(
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)) {
+        Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(bottom = LocalBarInset.current)) {
             Box(Modifier.fillMaxWidth().height(HOUR_HEIGHT * 24)) {
                 // hour lines and labels
                 for (h in 0..23) {

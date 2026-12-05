@@ -362,3 +362,9 @@ fun Modifier.reveal(r: Reveal): Modifier = this.graphicsLayer {
     shape = RoundedCornerShape(((1f - v) * 28f).dp)
     clip = true
 }
+
+/**
+ * Height of the floating bottom bar (pill navigation and +) that the content scrolls under, including the
+ * system navigation area. Scrolling screens add it at their end so the last item can rise above the bar.
+ */
+val LocalBarInset = androidx.compose.runtime.compositionLocalOf { 0.dp }
