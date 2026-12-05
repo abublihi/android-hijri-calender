@@ -646,6 +646,15 @@ private class MonthWidget : BaseWidget() {
                                             )
                                         }
                                         if (showSec && cl.secondary != null) Text(s.num(cl.secondary), style = txt(c, secSize, p.tx2, align = TextAlign.Center), maxLines = 1)
+                                        if (c.holidays) {
+                                            val sp = s.specialsOn(cl.date, cl.hijri)
+                                            val band = when {
+                                                sp.any { it.kind == SpecialKind.HOLIDAY } -> Color(0xFFC9972B)
+                                                sp.any { it.kind == SpecialKind.SCHOOL } -> Color(0xFF14A3B3)
+                                                else -> null
+                                            }
+                                            if (band != null) Box(GlanceModifier.fillMaxWidth().height(3.dp).background(ColorProvider(band))) {}
+                                        }
                                         if (evs.isNotEmpty()) {
                                             if (maxBars > 0) {
                                                 val shown = if (evs.size > maxBars) maxBars - 1 else evs.size
