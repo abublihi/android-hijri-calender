@@ -2,6 +2,8 @@ package com.hijricalendar
 
 import android.content.Context
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.compose
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -30,7 +32,7 @@ import java.time.LocalDate
  * Opens the real app and walks through every screen, light then dark, saving a picture of each to
  * build/screens. Used to compare the app with docs/design; it checks nothing by itself.
  */
-@OptIn(ExperimentalRoborazziApi::class)
+@OptIn(ExperimentalRoborazziApi::class, androidx.glance.ExperimentalGlanceApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "ar-w393dp-h851dp-xxhdpi")
@@ -111,11 +113,13 @@ class ScreensTour {
         ActivityScenario.launch(MainActivity::class.java).use {
             rule.waitForIdle()
             tourAll("light")
+            widgets("light")
             prefs { p -> p[K.theme] = 2 }
             rule.waitForIdle()
             back(); back()
             runCatching { desc("الشهر") }
             tourAll("dark")
+            widgets("dark")
             prefs { p -> p[K.onboarded] = false; p[K.theme] = 1 }
             rule.waitForIdle()
             step("onboarding-1") {}
@@ -175,4 +179,40 @@ class ScreensTour {
         step("$mode-24-pick-sheet") { back(); desc("الإعدادات"); text("اللغة") }
         step("$mode-25-after") { back(); back() }
     }
+    /** Every widget at the sizes of docs/design (WidgetsAll, MonthWidget), drawn from its real RemoteViews. */
+    private fun widgets(mode: String) {
+        if (mode == "dark") org.robolectric.RuntimeEnvironment.setQualifiers("+night")
+        val dp = ctx.resources.displayMetrics.density
+        val list = listOf(
+            Triple("moon-1x1", MoonWidget() as androidx.glance.appwidget.GlanceAppWidget, 72 to 72),
+            Triple("strip-1x4", StripWidget(), 310 to 76),
+            Triple("today-2x2", TodayWidget(), 150 to 166),
+            Triple("season-2x2", SeasonWidget(), 150 to 166),
+            Triple("next-2x2", NextWidget(), 150 to 166),
+            Triple("agenda-3x4", AgendaWidget(), 310 to 256),
+            Triple("month-3x4", MonthWidget(), 310 to 256),
+            Triple("month-4x4", MonthWidget(), 310 to 346),
+            Triple("month-full", MonthWidget(), 358 to 700),
+            Triple("month-6x4", MonthWidget(), 470 to 346),
+        )
+        for ((name, w, size) in list) {
+            runCatching {
+                val rv = runBlocking { w.compose(ctx, size = androidx.compose.ui.unit.DpSize(size.first.dp, size.second.dp)) }
+                val parent = android.widget.FrameLayout(ctx)
+                val v = rv.apply(ctx, parent)
+                val wpx = (size.first * dp).toInt(); val hpx = (size.second * dp).toInt()
+                v.measure(android.view.View.MeasureSpec.makeMeasureSpec(wpx, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(hpx, android.view.View.MeasureSpec.EXACTLY))
+                v.layout(0, 0, wpx, hpx)
+                val pad = (16 * dp).toInt()
+                val bmp = android.graphics.Bitmap.createBitmap(wpx + 2 * pad, hpx + 2 * pad, android.graphics.Bitmap.Config.ARGB_8888)
+                val cv = android.graphics.Canvas(bmp)
+                // A wallpaper-like backdrop, as in the design.
+                cv.drawColor(if (mode == "dark") 0xFF1B2A3A.toInt() else 0xFFE8C6A6.toInt())
+                cv.translate(pad.toFloat(), pad.toFloat())
+                v.draw(cv)
+                File(out, "widget-$mode-$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }.onFailure { log.append("widget $name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
+        }
+    }
+
 }

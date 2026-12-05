@@ -114,7 +114,7 @@ object WidgetCfg {
 
 // ================================================================ colors and data
 
-private class WPal(val card: Color, val tx: Color, val tx2: Color, val accent: Color, val onAccent: Color, val red: Color)
+internal class WPal(val card: Color, val tx: Color, val tx2: Color, val accent: Color, val onAccent: Color, val red: Color)
 
 private fun isCustom(v: Int) = v != 0 && v != 1
 
@@ -150,7 +150,7 @@ private fun palette(ctx: Context, c: WCfg, s: Settings): WPal {
     return WPal(card, tx, tx2, acc, onAcc, if (dark) Color(0xFFF28B82) else Color(0xFFB3261E))
 }
 
-private class WSnap(val s: Settings, val today: LocalDate, val all: List<EventEntity>, val byDay: Map<LocalDate, List<EventEntity>>)
+internal class WSnap(val s: Settings, val today: LocalDate, val all: List<EventEntity>, val byDay: Map<LocalDate, List<EventEntity>>)
 
 private suspend fun loadSnap(ctx: Context): WSnap {
     val s = loadSettings(ctx)
@@ -287,7 +287,7 @@ private fun ActionButton(ctx: Context, c: WCfg, p: WPal, default: Int, size: Int
     }
 }
 
-private abstract class BaseWidget : GlanceAppWidget() {
+internal abstract class BaseWidget : GlanceAppWidget() {
     open val pad: Int = 16
     open val padH: Int get() = pad
     @Composable abstract fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal)
@@ -320,7 +320,7 @@ object WidgetBus {
 
 // ================================================================ the five widgets
 
-private class StripWidget : BaseWidget() {
+internal class StripWidget : BaseWidget() {
     override val pad = 6
     override val padH get() = 20
     @Composable
@@ -341,7 +341,7 @@ private class StripWidget : BaseWidget() {
     }
 }
 
-private class TodayWidget : BaseWidget() {
+internal class TodayWidget : BaseWidget() {
     override val pad = 12
     override val padH get() = 16
     @Composable
@@ -364,7 +364,7 @@ private class TodayWidget : BaseWidget() {
     }
 }
 
-private class MoonWidget : BaseWidget() {
+internal class MoonWidget : BaseWidget() {
     override val pad = 10
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
@@ -385,7 +385,7 @@ private class MoonWidget : BaseWidget() {
     }
 }
 
-private class SeasonWidget : BaseWidget() {
+internal class SeasonWidget : BaseWidget() {
     override val pad = 12
     override val padH get() = 16
     @Composable
@@ -420,7 +420,7 @@ private class SeasonWidget : BaseWidget() {
     }
 }
 
-private class NextWidget : BaseWidget() {
+internal class NextWidget : BaseWidget() {
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
@@ -463,7 +463,7 @@ private class NextWidget : BaseWidget() {
     }
 }
 
-private class AgendaWidget : BaseWidget() {
+internal class AgendaWidget : BaseWidget() {
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal) {
         val s = snap.s
@@ -554,7 +554,7 @@ private fun AgendaPanel(ctx: Context, snap: WSnap, c: WCfg, p: WPal, maxRows: In
  * The month grid. It reads the real widget size: numbers grow with the cells, the day circle and dots scale,
  * and on very wide sizes (foldables, tablets) an agenda panel appears beside the grid.
  */
-private class MonthWidget : BaseWidget() {
+internal class MonthWidget : BaseWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
     override val pad = 12
     override val padH get() = 14
