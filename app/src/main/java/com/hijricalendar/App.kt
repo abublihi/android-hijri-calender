@@ -53,6 +53,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -430,32 +433,15 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
                 exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(160)),
             ) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = view == AppView.MONTH,
-                        onClick = { view = AppView.MONTH },
-                        icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-                        label = { Text(s.t("Month", "الشهر")) },
-                    )
-                    NavigationBarItem(
-                        selected = view == AppView.YEAR,
-                        onClick = { view = AppView.YEAR },
-                        icon = { YearIcon() },
-                        label = { Text(s.t("Year", "السنة")) },
-                    )
-                    NavigationBarItem(
-                        selected = view == AppView.AGENDA,
-                        onClick = { view = AppView.AGENDA },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-                        label = { Text(s.t("Agenda", "الأجندة")) },
-                    )
-                    NavigationBarItem(
-                        selected = view == AppView.STARS,
-                        onClick = { view = AppView.STARS },
-                        icon = { Icon(Icons.Default.Star, contentDescription = null) },
-                        label = { Text(s.t("Stars", "النجوم")) },
-                    )
-                }
+                PillNav(
+                    view,
+                    listOf(
+                        Triple(AppView.MONTH, s.t("Month", "الشهر")) { Icon(Icons.Default.DateRange, contentDescription = null) },
+                        Triple(AppView.YEAR, s.t("Year", "السنة")) { YearIcon() },
+                        Triple(AppView.AGENDA, s.t("Agenda", "الأجندة")) { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                        Triple(AppView.STARS, s.t("Stars", "النجوم")) { Icon(Icons.Default.Star, contentDescription = null) },
+                    ),
+                ) { view = it }
             }
         },
         floatingActionButton = {
@@ -688,5 +674,51 @@ private fun TodayButton(number: String, description: String, onClick: () -> Unit
             modifier = Modifier.align(Alignment.Center).padding(top = 8.dp),
             color = cs.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp,
         )
+    }
+}
+
+/** Floating pill navigation: the selected item shows its label inside a tinted capsule. */
+@Composable
+private fun PillNav(
+    current: AppView,
+    items: List<Triple<AppView, String, @Composable () -> Unit>>,
+    onPick: (AppView) -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 88.dp, bottom = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = cs.surfaceContainer,
+            shadowElevation = 8.dp,
+            tonalElevation = 0.dp,
+        ) {
+            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                items.forEach { (v, label, icon) ->
+                    val sel = v == current
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(if (sel) cs.primaryContainer else Color.Transparent)
+                            .clickable { onPick(v) }
+                            .padding(horizontal = if (sel) 14.dp else 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.material3.LocalContentColor provides (if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant),
+                        ) {
+                            icon()
+                            if (sel) Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
