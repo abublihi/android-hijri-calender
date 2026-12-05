@@ -1070,9 +1070,9 @@ internal class MonthWidget : BaseWidget() {
         val ranges = if (c.holidays) snap.rangesIn(m.first, m.len).take(2) else emptyList()
         val showSec = c.greg && s.mode != CalMode.HIJRI_ONLY
         val cw = w / 7f
-        // Header 52, chips 42 and weekdays 18 always show. The grid comes next (design cells: 64), then the
+        // Header about 62 (title and subtitle, never clipped), chips 42 and weekdays 18 always show. The grid comes next (design cells: 64), then the
         // general-event cards (56) and today's list (41 + 39 a row) if there is room; otherwise the grid grows.
-        val avail = h - (52f + 42f + 18f)
+        val avail = h - (62f + 42f + 18f)
         var ch = 64f
         var showRanges = false
         var listRows = 0
@@ -1089,7 +1089,7 @@ internal class MonthWidget : BaseWidget() {
 
         Column(GlanceModifier.fillMaxSize()) {
             // Header: title and subtitle, and the round +.
-            Row(GlanceModifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
                     BmpText(ctx, c, snap.monthTitle(c, today), 28f, p.accent, R.font.amiri_bold, w - 12f - 56f)
                     if (sub != null) Text(sub, style = txt(c, 12.5f, p.tx2), maxLines = 1)
