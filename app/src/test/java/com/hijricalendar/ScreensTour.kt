@@ -139,7 +139,7 @@ class ScreensTour {
             runCatching { desc("إلغاء") }; rule.waitForIdle()
             runCatching { desc("السنة") }; rule.waitForIdle()
             mid("motion-5-year-to-month-200ms", 200) { text("جمادى الآخرة") }
-            runCatching { desc("الشهر") }; rule.waitForIdle()
+            runCatching { desc("اليوم") }; rule.waitForIdle()
         }
         step("$mode-02-event") {
             text("اجتماع الفريق")
