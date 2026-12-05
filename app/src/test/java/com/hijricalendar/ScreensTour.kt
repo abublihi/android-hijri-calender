@@ -108,6 +108,9 @@ class ScreensTour {
     private fun tourAll(mode: String) {
         step("$mode-01-month") {}
         step("$mode-02-event") {
+            rule.onAllNodesWithText("اجتماع الفريق", substring = true).fetchSemanticsNodes().forEach {
+                log.append("match: ${it.boundsInWindow} click=${it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)} text=${it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)}\n")
+            }
             text("اجتماع الفريق")
             rule.waitForIdle()
             log.append("after event click: roots=${rule.onAllNodes(isRoot()).fetchSemanticsNodes().size}, edit=${rule.onAllNodesWithContentDescription("تعديل").fetchSemanticsNodes().size}\n")
