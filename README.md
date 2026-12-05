@@ -82,6 +82,8 @@
 - ألوان ورقية دافئة في الوضع الفاتح وأخضر فحمي في الداكن، مع خطّ أميري للعناوين والأرقام الكبيرة وIBM Plex Sans Arabic للواجهة.
 - شريط تنقل عائم على شكل حبّة بدل الشريط التقليدي.
 - أحداث عامة (إجازات، دراسة، اختبارات) كأشرطة ممتدة عبر أيام الشهر، والنقاط بجانب الرقم الميلادي.
+- بطاقة اليوم المحدد أسفل الشهر (وبجانبه على الشاشات الكبيرة)، وقائمة الطبقات، ووسيلة إيضاح في عرض السنة.
+- ويدجت جديد للموسم والنجم، وأشرطة الإجازات والدراسة في ويدجت الشهر.
 - نظام التصميم الكامل في [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 ### التثبيت
@@ -168,6 +170,8 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance ل
 - Warm paper light theme and green-charcoal dark theme; Amiri for titles and big numbers, IBM Plex Sans Arabic for the interface.
 - Floating pill navigation instead of the standard bar.
 - General events (holidays, school, exams) drawn as bands across the days of a month, with event dots next to the Gregorian number.
+- A card for the selected day under the month (beside it on large screens), a layers menu, and a legend in the year view.
+- A new season and star widget, and holiday and school bands in the month widget.
 - The full design system is in [docs/design/DESIGN.md](docs/design/DESIGN.md).
 
 ### Install
