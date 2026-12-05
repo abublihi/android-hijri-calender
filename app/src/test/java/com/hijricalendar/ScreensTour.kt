@@ -53,7 +53,7 @@ class ScreensTour {
     /** Clicks the first match that is on screen (the pagers keep neighbouring pages laid out off screen). */
     private fun clickVisible(all: androidx.compose.ui.test.SemanticsNodeInteractionCollection) {
         val nodes = all.fetchSemanticsNodes()
-        val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.left >= 0f && b.right <= 1179f + 1f && b.top >= 0f && b.bottom <= 2553f + 1f }
+        val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.width > 0f && b.height > 0f && b.left >= 0f && b.right <= 1179f + 1f && b.top >= 0f && b.bottom <= 2553f + 1f }
         all[if (i >= 0) i else 0].performClick()
     }
     private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
@@ -108,9 +108,6 @@ class ScreensTour {
     private fun tourAll(mode: String) {
         step("$mode-01-month") {}
         step("$mode-02-event") {
-            rule.onAllNodesWithText("اجتماع الفريق", substring = true).fetchSemanticsNodes().forEach {
-                log.append("match: ${it.boundsInWindow} click=${it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)} text=${it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }}\n")
-            }
             text("اجتماع الفريق")
             rule.waitForIdle()
             log.append("after event click: roots=${rule.onAllNodes(isRoot()).fetchSemanticsNodes().size}, edit=${rule.onAllNodesWithContentDescription("تعديل").fetchSemanticsNodes().size}\n")
