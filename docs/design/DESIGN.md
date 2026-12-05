@@ -50,13 +50,13 @@ Floating pill bar at the bottom (Month, Year, Agenda, Stars) with a side FAB for
 
 ## Checking screens against the design
 `app/src/test/.../ScreensTour.kt` opens the real app in Robolectric, walks every screen in light and dark
-and saves pictures. The `Screens` workflow runs it on each push to `redesign` and force-pushes the pictures
+and saves pictures. The `Screens` workflow runs it on each push to `main` and force-pushes the pictures
 to the `screens` branch. Widgets are drawn from their real `RemoteViews` at the design's sizes (`widget-<mode>-<name>.png`); Robolectric does not draw rounded corners.
 
 ## Widgets
 Sizes small, wide, tall, large, full-screen month, season + star (boards Widgets, WidgetsAll, MonthWidget). Every month title carries the month number: «جمادى الآخرة (٦) ١٤٤٨». The app's colours are the default; Material You is an option per widget. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
 
-## Revision 2 (built on `redesign`)
+## Revision 2 (built on the former `redesign` branch, now in `main`)
 Artboards in the section «المراجعة الثانية» and «الانتقالات» of the canvas (`gen_h.py`, `canvas_rev2.py`).
 - **Day card:** part of the page under the grid, a 1 px line above it; no box, border, shadow or handle. Events are rows with a 4 px colour bar, separated by inset lines. General events and a season entry are 38 px tinted lines.
 - **Card header:** tapping the date opens the Agenda tab on that day, outlined in the accent; Back returns to the month. A 40 px button beside it opens the day's timeline.
