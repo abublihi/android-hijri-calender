@@ -421,18 +421,6 @@ private fun skyBitmap(ctx: Context, wDp: Float, hDp: Float): Bitmap {
     return bmp
 }
 
-/** Outlined circle of the "today" button (Glance has no borders). */
-private fun ringBitmap(ctx: Context, sizeDp: Int, color: Color): Bitmap {
-    val d = ctx.resources.displayMetrics.density
-    val px = (sizeDp * d).toInt().coerceAtLeast(4)
-    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.5f * d; this.color = color.toArgb()
-    }
-    android.graphics.Canvas(bmp).drawCircle(px / 2f, px / 2f, px / 2f - paint.strokeWidth, paint)
-    return bmp
-}
-
 /** The round button in a corner: adds an event, shows the moon, or is hidden, as chosen for the widget. */
 @Composable
 private fun ActionButton(ctx: Context, c: WCfg, p: WPal, default: Int, size: Int = 32) {
@@ -1094,15 +1082,11 @@ internal class MonthWidget : BaseWidget() {
         val pillA = if (p.tn.dark) 0.25f else 0.15f
 
         Column(GlanceModifier.fillMaxSize()) {
-            // Header: title and subtitle, today, and the round +.
+            // Header: title and subtitle, and the round +.
             Row(GlanceModifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
-                    BmpText(ctx, c, snap.monthTitle(c, today), 28f, p.accent, R.font.amiri_bold, w - 12f - 108f)
+                    BmpText(ctx, c, snap.monthTitle(c, today), 28f, p.accent, R.font.amiri_bold, w - 12f - 56f)
                     if (sub != null) Text(sub, style = txt(c, 12.5f, p.tx2), maxLines = 1)
-                }
-                Box(GlanceModifier.size(44.dp).clickable(openDayAction(ctx, today)), contentAlignment = Alignment.Center) {
-                    Image(ImageProvider(ringBitmap(ctx, 44, p.accent)), null, GlanceModifier.size(44.dp))
-                    Text(snap.dayNumber(today), style = txt(c, 17f, p.accent, 2, TextAlign.Center), maxLines = 1)
                 }
                 Spacer(GlanceModifier.width(8.dp))
                 ActionButton(ctx, c, p, 1, 48)
