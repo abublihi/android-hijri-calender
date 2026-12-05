@@ -311,7 +311,7 @@ private fun DateTimeRow(
         CalendarPickerDialog(s, date, onPick = { onDay(it.toEpochDay()); pickDate = false }, onDismiss = { pickDate = false })
     }
     if (pickTime) {
-        PickTimeDialog(s, minutes, title = if (label.isNotEmpty()) label else "", onPick = { onMin(it); pickTime = false }, onDismiss = { pickTime = false })
+        PickTimeDialog(s, minutes, title = if (label == s.t("Starts", "يبدأ")) s.t("Start time", "وقت البدء") else s.t("End time", "وقت الانتهاء"), onPick = { onMin(it); pickTime = false }, onDismiss = { pickTime = false })
     }
 }
 

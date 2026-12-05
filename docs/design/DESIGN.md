@@ -48,6 +48,11 @@ Floating pill bar at the bottom (Month, Year, Agenda, Stars) with a side FAB for
 - `Seg` (pill segmented control), `DChip` (season/star/occasion chips), `DSwitch`, `BarTile` (44 dp app-bar buttons).
 - Pickers: `PickSheet` (choices), `CalendarPickerDialog` (date sheet), the wheel time sheet in `Editor.kt`.
 
+## Checking screens against the design
+`app/src/test/.../ScreensTour.kt` opens the real app in Robolectric, walks every screen in light and dark
+and saves pictures. The `Screens` workflow runs it on each push to `redesign` and force-pushes the pictures
+to the `screens` branch. Widgets are not covered.
+
 ## Widgets
 Sizes small, wide, tall, large, full-screen month, season + star. Layouts in `res/layout/preview_*.xml` must match the real widgets (see WIDGETS.md).
 
