@@ -930,11 +930,15 @@ private fun WSnap.rangeText(r: Range): String {
  * full height shows the app's month: bands, event pills, general-event cards and today's list.
  */
 internal class MonthWidget : BaseWidget() {
-    override fun pad(w: Float, h: Float) = when { h >= 520f -> 14; h >= 300f || w >= 400f -> 14; else -> 12 }
+    /** From this inner height (dp) the month shows the app's full layout. Launchers report less than they draw, so it is kept low. */
+    private val FULL_H = 360f
+
+    override fun pad(w: Float, h: Float) = if (h >= 300f || w >= 400f) 14 else 12
 
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal, w: Float, h: Float) {
         when {
+            h >= FULL_H -> Full(ctx, snap, c, p, w, h)
             w >= 400f -> Row(GlanceModifier.fillMaxSize()) {
                 val side = minOf(200f, w * 0.36f)
                 Column(GlanceModifier.width((w - side - 29f).dp).fillMaxHeight()) { Compact(ctx, snap, c, p, w - side - 29f, h, big = true, chips = false) }
@@ -943,7 +947,6 @@ internal class MonthWidget : BaseWidget() {
                 Spacer(GlanceModifier.width(14.dp))
                 Column(GlanceModifier.defaultWeight().fillMaxHeight()) { TodaySide(ctx, snap, c, p, h) }
             }
-            h >= 520f -> Full(ctx, snap, c, p, w, h)
             else -> Compact(ctx, snap, c, p, w, h, big = h >= 300f, chips = h >= 300f)
         }
     }
@@ -969,7 +972,7 @@ internal class MonthWidget : BaseWidget() {
         val head = 38f
         val wk = 16f
         val chipH = if (chips) 38f else 0f
-        val rh = ((h - head - wk - chipH) / weeks - 1f).coerceIn(18f, if (big) 36f else 28f)
+        val rh = ((h - head - wk - chipH) / weeks - 1f).coerceIn(18f, 48f)
         val num = (rh * 0.5f).coerceIn(11f, 15f)
         Column(GlanceModifier.fillMaxSize()) {
             Header(ctx, snap, c, p, w, big)
@@ -1011,8 +1014,16 @@ internal class MonthWidget : BaseWidget() {
                                         maxLines = 1,
                                     )
                                     Box(
-                                        GlanceModifier.size(4.dp).cornerRadius(2.dp).background(
+                                        GlanceModifier.size(5.dp).cornerRadius(3.dp).background(
                                             ColorProvider(if (evs.isEmpty() || isToday) Color.Transparent else eventColor(evs.first().color)),
+                                        ),
+                                    ) {}
+                                    // Holidays, school terms and Ramadan as a short line under the day.
+                                    val band = if (c.holidays) s.topBand(cl.date, cl.hijri) else null
+                                    Spacer(GlanceModifier.height(1.dp))
+                                    Box(
+                                        GlanceModifier.width(16.dp).height(3.dp).cornerRadius(2.dp).background(
+                                            ColorProvider(if (band == null || isToday) Color.Transparent else bandAccent(band.kind, p.tn)),
                                         ),
                                     ) {}
                                 }
@@ -1065,10 +1076,21 @@ internal class MonthWidget : BaseWidget() {
         val ranges = if (c.holidays) snap.rangesIn(m.first, m.len).take(2) else emptyList()
         val showSec = c.greg && s.mode != CalMode.HIJRI_ONLY
         val cw = w / 7f
-        // Fixed parts: header 56, chips 42, weekdays 18, range cards 58, line 21; today's list gets the rest.
-        val fixed = 56f + 42f + 18f + (if (ranges.isEmpty()) 0f else 58f) + 21f
-        val ch = ((h - fixed - 100f) / weeks).coerceIn(44f, 70f)
-        val listRows = ((h - fixed - ch * weeks + 20f) / 39f).toInt().coerceIn(1, 4)
+        // Header 52, chips 42 and weekdays 18 always show. The grid comes next (design cells: 64), then the
+        // general-event cards (56) and today's list (41 + 39 a row) if there is room; otherwise the grid grows.
+        val avail = h - (52f + 42f + 18f)
+        var ch = 64f
+        var showRanges = false
+        var listRows = 0
+        var rest = avail - (ch + 2f) * weeks
+        if (rest < 0f) ch = (avail / weeks - 2f).coerceAtLeast(40f)
+        else {
+            if (ranges.isNotEmpty() && rest >= 56f + 80f) { showRanges = true; rest -= 56f }
+            listRows = ((rest - 41f) / 39f).toInt().coerceIn(0, 4)
+            if (listRows == 0) ch = (ch + rest / weeks).coerceAtMost(76f)
+        }
+        val tight = ch < 62f
+        val bandH = if (tight) 13f else 15f
         val pillA = if (p.tn.dark) 0.25f else 0.15f
 
         Column(GlanceModifier.fillMaxSize()) {
@@ -1107,12 +1129,12 @@ internal class MonthWidget : BaseWidget() {
                                 GlanceModifier.defaultWeight().fillMaxHeight()
                                     .let { if (cl != null) it.clickable(openDayAction(ctx, cl.date)) else it },
                             ) {
-                                if (cl != null) FullCell(ctx, snap, c, p, cl, byDay[cl.date].orEmpty(), bands[col] != null, showSec, pillA)
+                                if (cl != null) FullCell(ctx, snap, c, p, cl, byDay[cl.date].orEmpty(), bands[col] != null, showSec, pillA, tight)
                             }
                         }
                     }
                     // Bands of general events across the row, labelled at the start of each run.
-                    if (bands.any { it != null }) Row(GlanceModifier.fillMaxWidth().padding(bottom = 3.dp)) {
+                    if (bands.any { it != null }) Row(GlanceModifier.fillMaxWidth().padding(bottom = if (tight) 2.dp else 3.dp)) {
                         var col = 0
                         while (col < 7) {
                             val b = bands[col]
@@ -1122,16 +1144,16 @@ internal class MonthWidget : BaseWidget() {
                             else Box(GlanceModifier.width((cw * k).dp).padding(horizontal = 3.dp)) {
                                 val (fill, fg) = bandColors(b.kind, p.tn)
                                 Box(
-                                    GlanceModifier.fillMaxWidth().height(15.dp).background(ColorProvider(fill)).cornerRadius(8.dp).padding(horizontal = 5.dp),
+                                    GlanceModifier.fillMaxWidth().height(bandH.dp).background(ColorProvider(fill)).cornerRadius(8.dp).padding(horizontal = 5.dp),
                                     contentAlignment = Alignment.Center,
-                                ) { Text(if (k >= 2) b.label else "", style = txt(c, 9.5f, fg, 1, TextAlign.Center), maxLines = 1) }
+                                ) { Text(if (k >= 2) b.label else "", style = txt(c, if (tight) 8.5f else 9.5f, fg, 1, TextAlign.Center), maxLines = 1) }
                             }
                             col += k
                         }
                     }
                 }
             } }
-            if (ranges.isNotEmpty()) Row(GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+            if (showRanges) Row(GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
                 ranges.forEachIndexed { i, r ->
                     if (i > 0) Spacer(GlanceModifier.width(8.dp))
                     val (fill, fg) = bandColors(r.kind, p.tn)
@@ -1149,7 +1171,7 @@ internal class MonthWidget : BaseWidget() {
                     }
                 }
             }
-            Box(GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp)) {
+            if (listRows > 0) Box(GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp)) {
                 Box(GlanceModifier.fillMaxWidth().height(1.dp).background(ColorProvider(p.line))) {}
             }
             // Today's events, or the next day that has some.
@@ -1160,11 +1182,11 @@ internal class MonthWidget : BaseWidget() {
                 val it = snap.itemsOf(d, c)
                 if (it.isNotEmpty()) { day = d; items = it; break }
             }
-            Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 6.dp)) {
+            if (listRows > 0) Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 6.dp)) {
                 Text(snap.dayHead(c, day), style = txt(c, 12f, p.tx2, 2), maxLines = 1)
                 Spacer(GlanceModifier.height(6.dp))
                 if (items.isEmpty()) Text(s.t("No events", "لا توجد أحداث"), style = txt(c, 12.5f, p.tx2), maxLines = 1)
-                items.take(listRows.coerceAtLeast(1)).forEachIndexed { j, it ->
+                items.take(listRows).forEachIndexed { j, it ->
                     if (j > 0) Spacer(GlanceModifier.height(9.dp))
                     ItemRow(ctx, c, p, it)
                 }
@@ -1174,7 +1196,7 @@ internal class MonthWidget : BaseWidget() {
 
     /** One day of the full-height grid (design: month_grid): number, second calendar and dots, a title pill. */
     @Composable
-    private fun FullCell(ctx: Context, snap: WSnap, c: WCfg, p: WPal, cl: Cell, evs: List<EventEntity>, hasBand: Boolean, showSec: Boolean, pillA: Float) {
+    private fun FullCell(ctx: Context, snap: WSnap, c: WCfg, p: WPal, cl: Cell, evs: List<EventEntity>, hasBand: Boolean, showSec: Boolean, pillA: Float, tight: Boolean) {
         val s = snap.s
         val isToday = cl.date == snap.today
         val band = if (c.holidays) s.topBand(cl.date, cl.hijri) else null
@@ -1184,14 +1206,15 @@ internal class MonthWidget : BaseWidget() {
             s.isWeekend(cl.date.dayOfWeek) -> p.red
             else -> p.tx
         }
-        Column(GlanceModifier.fillMaxSize().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val box = if (tight) 26 else 30
+        Column(GlanceModifier.fillMaxSize().padding(top = if (tight) 3.dp else 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                GlanceModifier.size(30.dp).background(ColorProvider(if (isToday) p.accent else Color.Transparent)).cornerRadius(15.dp),
+                GlanceModifier.size(box.dp).background(ColorProvider(if (isToday) p.accent else Color.Transparent)).cornerRadius((box / 2).dp),
                 contentAlignment = Alignment.Center,
             ) { Text(s.num(cl.primary), style = txt(c, if (isToday) 16f else 16.5f, numColor, if (isToday) 2 else 1, TextAlign.Center), maxLines = 1) }
             val pill = !hasBand && evs.isNotEmpty()
-            Row(GlanceModifier.height(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (showSec && cl.secondary != null) Text(s.num(cl.secondary), style = txt(c, 10f, p.tx2), maxLines = 1)
+            Row(GlanceModifier.height(if (tight) 11.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (showSec && cl.secondary != null) Text(s.num(cl.secondary), style = txt(c, if (tight) 9.5f else 10f, p.tx2), maxLines = 1)
                 if (!pill) evs.take(3).forEach { e ->
                     Spacer(GlanceModifier.width(3.dp))
                     Box(GlanceModifier.size(5.dp).background(ColorProvider(eventColor(e.color))).cornerRadius(3.dp)) {}
@@ -1200,14 +1223,14 @@ internal class MonthWidget : BaseWidget() {
             Spacer(GlanceModifier.defaultWeight())
             if (pill) {
                 val e = evs.first()
-                Box(GlanceModifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = 3.dp)) {
+                Box(GlanceModifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = if (tight) 2.dp else 3.dp)) {
                     Box(
-                        GlanceModifier.fillMaxWidth().height(15.dp).background(ColorProvider(eventColor(e.color).copy(alpha = pillA))).cornerRadius(8.dp).padding(horizontal = 4.dp),
+                        GlanceModifier.fillMaxWidth().height(if (tight) 13.dp else 15.dp).background(ColorProvider(eventColor(e.color).copy(alpha = pillA))).cornerRadius(8.dp).padding(horizontal = 4.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
                             e.title.ifBlank { "•" } + if (evs.size > 1) " +" + s.num(evs.size - 1) else "",
-                            style = txt(c, 9.5f, p.tx, 1), maxLines = 1,
+                            style = txt(c, if (tight) 8.5f else 9.5f, p.tx, 1), maxLines = 1,
                         )
                     }
                 }

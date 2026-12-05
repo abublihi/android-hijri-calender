@@ -43,10 +43,10 @@ Widgets are reconfigurable (`android:widgetFeatures="reconfigurable"`). The sett
 
 ## Month widget
 
-- 4×3: Amiri title with the month number and a round +, weekday letters, the grid; today is a filled pill, days with events get a dot.
+- 4×3: Amiri title with the month number and a round +, weekday letters, the grid; today is a filled pill, days with events get a dot, and holidays, school terms and Ramadan a short coloured line under the day.
 - 4×4: the same, larger, with the season and star chips under the grid.
 - 6×4 and wider (400dp and up): the grid on one side, today's date, events and the season chip on the other.
-- Full height (520dp and up, design: MonthWidget): title and other-calendar subtitle, a ring with today's number, a round + of 48dp, season and star chips, full weekday names, the app's cells (number, second-calendar number, up to three dots, or the first event's title as a pill), bands of holidays and school terms across each row (labelled when a run is two days or more), cards for the month's general events, and today's events (or the next day's) at the bottom.
+- Full height (inner height 360dp and up, design: MonthWidget). Launchers report less height than they draw, so this starts low. The grid keeps the design's 64dp cells when it can; the general-event cards and today's list only show when there is room, otherwise the cells grow. Below 62dp the cells use a tighter number circle and pill: title and other-calendar subtitle, a ring with today's number, a round + of 48dp, season and star chips, full weekday names, the app's cells (number, second-calendar number, up to three dots, or the first event's title as a pill), bands of holidays and school terms across each row (labelled when a run is two days or more), cards for the month's general events, and today's events (or the next day's) at the bottom.
 
 ## Moon phase
 

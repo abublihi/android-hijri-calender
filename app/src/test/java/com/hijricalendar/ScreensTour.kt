@@ -201,6 +201,8 @@ class ScreensTour {
             Triple("month-3x4", MonthWidget(), 310 to 256),
             Triple("month-4x4", MonthWidget(), 310 to 346),
             Triple("month-full", MonthWidget(), 358 to 700),
+            Triple("month-tall", MonthWidget(), 350 to 512),
+            Triple("month-tall6", MonthWidget(), 340 to 430),
             Triple("month-6x4", MonthWidget(), 470 to 346),
         )
         for ((name, w, size) in list) {
