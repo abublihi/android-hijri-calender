@@ -100,24 +100,40 @@ class WidgetConfigActivity : ComponentActivity() {
                             }
                             val sysOk = android.os.Build.VERSION.SDK_INT >= 31
                             var pick by remember { mutableStateOf<String?>(null) }
-                            Text(s.t("Background color", "لون الخلفية"), Modifier.padding(horizontal = 20.dp))
-                            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Swatch(null, c.bg == 0, s.t("App", "التطبيق")) { c = c.copy(bg = 0) }
-                                if (sysOk) Swatch(null, c.bg == 1, s.t("System", "النظام")) { c = c.copy(bg = 1) }
-                                BG_CHOICES.forEach { col -> Swatch(col, c.bg == col.toArgb(), null) { c = c.copy(bg = col.toArgb()) } }
-                                val customBg = c.bg != 0 && c.bg != 1 && BG_CHOICES.none { it.toArgb() == c.bg }
-                                Swatch(if (customBg) Color(c.bg) else null, customBg, if (customBg) null else s.t("Custom", "مخصص")) { pick = "bg" }
-                            }
-                            Text(s.t("Accent color", "لون التمييز") + if (showAction) s.t(" and button", " والزر") else "", Modifier.padding(horizontal = 20.dp))
-                            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Swatch(null, c.accent == 0, s.t("App", "التطبيق")) { c = c.copy(accent = 0) }
-                                if (sysOk) Swatch(null, c.accent == 1, s.t("System", "النظام")) { c = c.copy(accent = 1) }
-                                ACCENT_CHOICES.forEach { col -> Swatch(col, c.accent == col.toArgb(), null) { c = c.copy(accent = col.toArgb()) } }
-                                val customAcc = c.accent != 0 && c.accent != 1 && ACCENT_CHOICES.none { it.toArgb() == c.accent }
-                                Swatch(if (customAcc) Color(c.accent) else null, customAcc, if (customAcc) null else s.t("Custom", "مخصص")) { pick = "accent" }
+                            val dark = tones().dark
+                            val appBg = if (dark) Color(0xFF161C19) else Color.White
+                            val appAccent = MaterialTheme.colorScheme.primary
+                            // Colours on one row each, small dots at the end (like the app's «اللون»).
+                            Group {
+                                DRow(null, s.t("Background", "الخلفية"), trailing = {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Dot(appBg, c.bg == 0, Ic.moon, appAccent) { c = c.copy(bg = 0) }
+                                        if (sysOk) Dot(null, c.bg == 1, null, null, gradient = true) { c = c.copy(bg = 1) }
+                                        BG_CHOICES.forEach { col -> Dot(col, c.bg == col.toArgb(), null, null) { c = c.copy(bg = col.toArgb()) } }
+                                        val customBg = c.bg != 0 && c.bg != 1 && BG_CHOICES.none { it.toArgb() == c.bg }
+                                        Dot(if (customBg) Color(c.bg) else null, customBg, if (customBg) null else Ic.plus, null) { pick = "bg" }
+                                    }
+                                })
+                                DRow(null, if (showAction) s.t("Accent and button", "التمييز والزر") else s.t("Accent", "التمييز"), trailing = {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Dot(appAccent, c.accent == 0, Ic.moon, Color.White) { c = c.copy(accent = 0) }
+                                        if (sysOk) Dot(null, c.accent == 1, null, null, gradient = true) { c = c.copy(accent = 1) }
+                                        ACCENT_CHOICES.forEach { col -> Dot(col, c.accent == col.toArgb(), null, null) { c = c.copy(accent = col.toArgb()) } }
+                                        val customAcc = c.accent != 0 && c.accent != 1 && ACCENT_CHOICES.none { it.toArgb() == c.accent }
+                                        Dot(if (customAcc) Color(c.accent) else null, customAcc, if (customAcc) null else Ic.plus, null) { pick = "accent" }
+                                    }
+                                })
+                                DRow(null, s.t("Background opacity", "شفافية الخلفية"), value = s.num(c.opacity) + s.t("%", "٪"))
+                                Slider(
+                                    c.opacity.toFloat(), { c = c.copy(opacity = it.toInt()) }, valueRange = 20f..100f,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                                )
                             }
                             Text(
-                                s.t("App uses the app's colors. System follows your phone's colors (Android 12 and up).", "التطبيق يستخدم ألوان التطبيق، والنظام يتبع ألوان هاتفك (أندرويد ١٢ فما فوق)."),
+                                s.t(
+                                    "Crescent: the app's colours · gradient: your phone's colours (Android 12 and up) · +: any colour.",
+                                    "الهلال: ألوان التطبيق · المتدرّج: ألوان هاتفك (أندرويد ١٢ فما فوق) · +: لون من اختيارك.",
+                                ),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 20.dp),
                             )
@@ -129,8 +145,6 @@ class WidgetConfigActivity : ComponentActivity() {
                                     onDismiss = { pick = null },
                                 )
                             }
-                            Text(s.t("Background opacity: ${c.opacity}%", "شفافية الخلفية: ${s.num(c.opacity)}٪"), Modifier.padding(horizontal = 20.dp))
-                            Slider(c.opacity.toFloat(), { c = c.copy(opacity = it.toInt()) }, valueRange = 20f..100f, modifier = Modifier.padding(horizontal = 20.dp))
                             Button(
                                 onClick = {
                                     WidgetCfg.save(this@WidgetConfigActivity, wid, c)
@@ -150,18 +164,30 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 }
 
+/**
+ * A small colour choice (26 dp). [icon] marks the special ones: the crescent for the app's colours, + for a
+ * colour of your own; [gradient] is the phone's colours. The chosen one gets a ring.
+ */
 @Composable
-private fun Swatch(color: Color?, selected: Boolean, label: String?, onClick: () -> Unit) {
-    val ring = MaterialTheme.colorScheme.outline
+private fun Dot(
+    color: Color?, selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector?, iconTint: Color?,
+    gradient: Boolean = false, onClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
     Box(
-        Modifier.size(46.dp).clip(CircleShape)
-            .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
-            .border(BorderStroke(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else ring), CircleShape)
+        Modifier.size(26.dp).clip(CircleShape)
+            .border(BorderStroke(2.dp, if (selected) cs.primary else Color.Transparent), CircleShape)
+            .padding(if (selected) 3.dp else 0.dp).clip(CircleShape)
+            .then(
+                if (gradient) Modifier.background(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(ACCENTS[0], ACCENTS[1], ACCENTS[2], ACCENTS[4], ACCENTS[3], ACCENTS[0])))
+                else Modifier.background(color ?: cs.surfaceVariant),
+            )
+            .border(BorderStroke(1.dp, cs.outlineVariant), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (label != null) Text(label, fontSize = 10.sp, maxLines = 1)
-        else if (selected) Text("✓", color = if ((color ?: Color.Black).luminanceOk()) Color.Black else Color.White)
+        if (icon != null) Icon(icon, contentDescription = null, tint = iconTint ?: cs.onSurfaceVariant, modifier = Modifier.size(13.dp))
+        else if (selected && !gradient) Icon(Ic.check, contentDescription = null, tint = if ((color ?: Color.Black).luminanceOk()) Color.Black else Color.White, modifier = Modifier.size(13.dp))
     }
 }
 
