@@ -465,6 +465,7 @@ private fun WChip(c: WCfg, text: String, bg: Color, fg: Color, icon: Int?) {
 @Composable
 private fun SeasonChip(snap: WSnap, c: WCfg, p: WPal, d: LocalDate = snap.today) {
     val s = snap.s
+    if (!s.starsSeason) return   // the app's «إظهار الموسم»
     val k = Stars.at(d)
     WChip(c, SEASONS[k.season].name(s) + " · " + s.t("${k.seasonDay} of ${k.seasonLen}", "${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"), p.tn.seaC, p.tn.sea, R.drawable.ic_star_fill)
 }
@@ -472,6 +473,7 @@ private fun SeasonChip(snap: WSnap, c: WCfg, p: WPal, d: LocalDate = snap.today)
 @Composable
 private fun NawhChip(snap: WSnap, c: WCfg, p: WPal, full: Boolean) {
     val s = snap.s
+    if (!s.starsNawh) return   // the app's «إظهار النوء»
     val k = Stars.at(snap.today)
     val text = NAWHS[k.nawh].name(s) + if (full) " · " + s.t("${k.nawhDay} of ${k.nawhLen}", "${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}") else ""
     WChip(c, text, p.tn.stC, p.tn.st, if (full) R.drawable.ic_moon_line else null)
@@ -548,7 +550,10 @@ internal abstract class BaseWidget : GlanceAppWidget() {
                     c = WidgetCfg.load(context, wid)
                 }
             }
-            val p = palette(context, c, snap.s)
+            // What a widget shows (holidays, school, occasions, the other calendar, season and star) follows the
+            // app's settings; the widget's own settings are only about how it looks.
+            val cfg = c.copy(holidays = true, greg = true)
+            val p = palette(context, cfg, snap.s)
             val size = LocalSize.current
             val W = size.width.value; val H = size.height.value
             val pd = pad(W, H)
@@ -556,12 +561,12 @@ internal abstract class BaseWidget : GlanceAppWidget() {
             val radius = when { H < 100f -> 22; H >= 520f -> 36; else -> 28 }
             Box(
                 GlanceModifier.fillMaxSize()
-                    .background(ColorProvider(if (night) SKY_TOP else p.card.copy(alpha = c.opacity / 100f)))
+                    .background(ColorProvider(if (night) SKY_TOP else p.card.copy(alpha = cfg.opacity / 100f)))
                     .cornerRadius(radius.dp)
                     .clickable(openApp(context)),
             ) {
                 if (night) Image(ImageProvider(skyBitmap(context, W, H)), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                Box(GlanceModifier.fillMaxSize().padding(pd.dp)) { Body(context, snap, c, p, W - 2 * pd, H - 2 * pd) }
+                Box(GlanceModifier.fillMaxSize().padding(pd.dp)) { Body(context, snap, cfg, p, W - 2 * pd, H - 2 * pd) }
             }
         }
     }
@@ -875,7 +880,7 @@ internal class AgendaWidget : BaseWidget() {
             days.forEachIndexed { i, (d, items) ->
                 Column(GlanceModifier.fillMaxWidth()) {
                     var head = snap.dayHead(c, d)
-                    if (i == 0 && h >= 330f) Stars.at(d).let { k -> head += " · " + SEASONS[k.season].name(s) + " " + s.num(k.seasonDay) + "/" + s.num(k.seasonLen) }
+                    if (i == 0 && h >= 330f && s.starsSeason) Stars.at(d).let { k -> head += " · " + SEASONS[k.season].name(s) + " " + s.num(k.seasonDay) + "/" + s.num(k.seasonLen) }
                     Text(
                         head, style = txt(c, 12f, p.tx2, 2), maxLines = 1,
                         modifier = GlanceModifier.padding(top = if (i == 0) 0.dp else 8.dp, bottom = 4.dp),
@@ -941,7 +946,7 @@ internal class MonthWidget : BaseWidget() {
                 Spacer(GlanceModifier.width(14.dp))
                 Column(GlanceModifier.defaultWeight().fillMaxHeight()) { TodaySide(ctx, snap, c, p, h) }
             }
-            else -> Compact(ctx, snap, c, p, w, h, big = h >= 300f, chips = h >= 300f)
+            else -> Compact(ctx, snap, c, p, w, h, big = h >= 300f, chips = h >= 300f && (snap.s.starsSeason || snap.s.starsNawh))
         }
     }
 
@@ -1030,7 +1035,7 @@ internal class MonthWidget : BaseWidget() {
                 Spacer(GlanceModifier.height(10.dp))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SeasonChip(snap, c, p)
-                    Spacer(GlanceModifier.width(6.dp))
+                    if (s.starsSeason && s.starsNawh) Spacer(GlanceModifier.width(6.dp))
                     NawhChip(snap, c, p, full = false)
                 }
             }
@@ -1072,7 +1077,8 @@ internal class MonthWidget : BaseWidget() {
         val cw = w / 7f
         // Header about 62 (title and subtitle, never clipped), chips 42 and weekdays 18 always show. The grid comes next (design cells: 64), then the
         // general-event cards (56) and today's list (41 + 39 a row) if there is room; otherwise the grid grows.
-        val avail = h - (62f + 42f + 18f)
+        val stars = s.starsSeason || s.starsNawh
+        val avail = h - (62f + (if (stars) 42f else 8f) + 18f)
         var ch = 64f
         var showRanges = false
         var listRows = 0
@@ -1097,9 +1103,9 @@ internal class MonthWidget : BaseWidget() {
                 Spacer(GlanceModifier.width(8.dp))
                 ActionButton(ctx, c, p, 1, 48)
             }
-            Row(GlanceModifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (stars) Row(GlanceModifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SeasonChip(snap, c, p)
-                Spacer(GlanceModifier.width(6.dp))
+                if (s.starsSeason && s.starsNawh) Spacer(GlanceModifier.width(6.dp))
                 NawhChip(snap, c, p, full = true)
             }
             Row(GlanceModifier.fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically) {

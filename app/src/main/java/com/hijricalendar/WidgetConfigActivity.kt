@@ -56,8 +56,6 @@ class WidgetConfigActivity : ComponentActivity() {
             setContent {
                 var c by remember { mutableStateOf(WidgetCfg.load(this@WidgetConfigActivity, wid).let { if (it.action < 0) it.copy(action = defaultAction) else it }) }
                 val showLabel = kind in listOf("strip", "today", "month", "moon")
-                val showGreg = kind in listOf("strip", "today", "month", "moon")
-                val showHolidays = kind in listOf("today", "agenda", "month")
                 val showEvents = kind in listOf("today", "next", "agenda", "month")
                 val showAction = kind != "moon"
                 AppTheme(s) {
@@ -75,7 +73,15 @@ class WidgetConfigActivity : ComponentActivity() {
                                 },
                                 style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 20.dp),
                             )
-                            if (showLabel || showGreg || showHolidays || showEvents) Group {
+                            Text(
+                                s.t(
+                                    "Holidays, school, occasions, the other calendar, the season and the star follow the app's settings.",
+                                    "العطل والدراسة والمناسبات والتقويم الثاني والموسم والنوء تتبع إعدادات التطبيق.",
+                                ),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+                            if (showLabel || showEvents) Group {
                                 if (showLabel) PickRow(
                                     null,
                                     if (kind == "strip") s.t("Date format", "شكل التاريخ") else s.t("Month label", "عرض الشهر"),
@@ -83,8 +89,6 @@ class WidgetConfigActivity : ComponentActivity() {
                                     else listOf(s.t("Number and name", "رقم مع اسم الشهر"), s.t("Number only", "رقم فقط"), s.t("Name only", "اسم الشهر فقط")),
                                     c.label, s,
                                 ) { c = c.copy(label = it) }
-                                if (showGreg) SwitchRow(null, s.t("Second calendar", "التقويم الثاني"), null, c.greg) { c = c.copy(greg = it) }
-                                if (showHolidays) SwitchRow(null, s.t("Occasions and holidays", "المناسبات والعطل"), null, c.holidays) { c = c.copy(holidays = it) }
                                 if (showEvents) SwitchRow(null, s.t("My events", "أحداثي"), null, c.events) { c = c.copy(events = it) }
                             }
                             if (showAction) Group {

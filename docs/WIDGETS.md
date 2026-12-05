@@ -25,8 +25,8 @@ never cut short. Month titles carry the month number unless the app's «رقم �
 Stored in SharedPreferences `widget_cfg`, keyed by the appWidgetId (`WCfg`, loaded by `WidgetCfg`):
 
 - `label`: 0 = name and number, 1 = number only, 2 = name only.
-- `greg`: show the other calendar (the Gregorian line and the small day numbers in the Month grid).
-- `holidays`, `events`: what to show.
+- `greg`, `holidays`: kept in storage but no longer shown. What a widget shows follows the app's settings: holidays, school, occasions and Ramadan (layers), the other calendar (`showSecondary`, `titleSub`), the season chip (`starsSeason`), the star chip (`starsNawh`), season-start boxes (`starsCard`). The widget's own settings are about looks: month label, my events, corner button, colours, opacity.
+- `events`: the user's own events.
 - `bg`, `accent`: `0` = the app's colours (the design tokens), `1` = system (Material You, Android 12+), any other value = a custom ARGB colour. Defaults are `0`. Widgets saved earlier with `1` keep Material You until changed in their settings.
 - `opacity`: card opacity in percent.
 - `action`: `-1` = the kind's default, `0` = none, `1` = new event, `2` = moon phase.

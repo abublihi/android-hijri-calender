@@ -462,6 +462,12 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         dao.all().debounce(500).collect { WidgetUpdater.all(app) }
     }
 
+    /** Widgets follow the app's settings (layers, stars, digits, colours), so redraw them when those change. */
+    @OptIn(FlowPreview::class)
+    private val widgetSettingsRefresh = viewModelScope.launch {
+        app.ds.data.drop(1).debounce(800).collect { WidgetUpdater.all(app) }
+    }
+
     @OptIn(FlowPreview::class)
     private val autoWrite = viewModelScope.launch {
         dao.all().drop(1).onEach { dirty = true }.debounce(1000).collect { saveIfDirty() }
