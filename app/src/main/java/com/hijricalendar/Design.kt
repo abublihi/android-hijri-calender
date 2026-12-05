@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -96,6 +98,7 @@ object Ic {
     val layers = line("layers", "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5")
     val up = line("up", "M12 19V5M6 11l6-6 6 6")
     val down = line("down", "M12 5v14M6 13l6 6 6-6")
+    val timeline = line("timeline", "M8 4v16M8 7h9a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H8M8 14h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H8", mirror = true)
     val lock = line("lock", "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3")
     val file = line("file", "M6 3h8l4 4v14H6zM14 3v4h4")
 }
@@ -315,3 +318,47 @@ fun BarTile(description: String, outlined: Boolean = false, onClick: () -> Unit,
 }
 
 private fun Modifier.androidxSemantics(desc: String) = this.semantics { contentDescription = desc }
+
+
+/** Where the last finger went down, in window pixels: the place a page grows from (container transform). */
+object TapOrigin {
+    var x = 0f
+    var y = 0f
+}
+
+/** Records every touch into [TapOrigin] without taking it from the content. */
+fun Modifier.recordTaps(): Modifier = this.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            e.changes.firstOrNull { it.pressed && !it.previousPressed }?.let { TapOrigin.x = it.position.x; TapOrigin.y = it.position.y }
+        }
+    }
+}
+
+/** A page that grows out of the place it was tapped from, and shrinks back there when closed. */
+class Reveal(val p: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, val ox: Float, val oy: Float) {
+    suspend fun close() = p.animateTo(0f, androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+}
+
+@Composable
+fun rememberReveal(ms: Int): Reveal {
+    val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    val o = androidx.compose.runtime.remember { TapOrigin.x to TapOrigin.y }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        p.animateTo(1f, androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    return androidx.compose.runtime.remember(p, o) { Reveal(p, o.first, o.second) }
+}
+
+fun Modifier.reveal(r: Reveal): Modifier = this.graphicsLayer {
+    val v = r.p.value
+    val w = size.width.coerceAtLeast(1f)
+    val h = size.height.coerceAtLeast(1f)
+    transformOrigin = androidx.compose.ui.graphics.TransformOrigin((r.ox / w).coerceIn(0f, 1f), (r.oy / h).coerceIn(0f, 1f))
+    scaleX = 0.3f + 0.7f * v
+    scaleY = 0.12f + 0.88f * v
+    alpha = (v * 1.8f).coerceAtMost(1f)
+    shape = RoundedCornerShape(((1f - v) * 28f).dp)
+    clip = true
+}

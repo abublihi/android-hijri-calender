@@ -39,6 +39,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import kotlinx.coroutines.coroutineScope
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -308,6 +314,9 @@ private fun AbsPager(
     }
 }
 
+/** How a screen change was started; it picks the transition (docs/design: الانتقالات). */
+private enum class How { TAB, DEEPER, CARD, CARD_BACK, ZOOM }
+
 private fun depth(v: AppView) = when (v) {
     AppView.YEAR -> 0
     AppView.MONTH, AppView.AGENDA -> 1
@@ -337,6 +346,10 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     var editing by remember { mutableStateOf<EventEntity?>(null) }
     var settingsReturn by rememberSaveable { mutableStateOf(AppView.MONTH) }
     var nawhIdx by rememberSaveable { mutableStateOf(0) }
+    // The agenda opened from the month's day card: which day it opens on, and Back returns to the month.
+    var agendaFocus by rememberSaveable { mutableStateOf<Long?>(null) }
+    // How the last screen change happened, so it gets the matching transition.
+    var how by remember { mutableStateOf(How.TAB) }
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val today = LocalDate.now()
@@ -353,6 +366,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val openReq by vm.openDayRequest.collectAsState()
     LaunchedEffect(newReq) { if (newReq > 0) editing = newEvent(LocalDate.now()) }
     fun openDay(d: LocalDate) {
+        how = How.DEEPER
         showSel = true
         anchorDay = d.toEpochDay()
         if (view != AppView.DAY) dayReturn = view
@@ -370,6 +384,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
 
     val isSub = isPage(view)
     fun goBack() {
+        if (view == AppView.DAY) how = How.DEEPER
         view = when (view) {
             AppView.DAY -> dayReturn
             AppView.NAWH -> AppView.STARS
@@ -377,6 +392,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         }
     }
     BackHandler(enabled = view == AppView.DAY || isSub) { goBack() }
+    BackHandler(enabled = view == AppView.AGENDA && agendaFocus != null) {
+        how = How.CARD_BACK; agendaFocus = null; view = AppView.MONTH
+    }
+    fun pickTab(v: AppView) { how = How.TAB; agendaFocus = null; view = v }
+    fun openAgendaOn(d: LocalDate) { how = How.CARD; anchorDay = d.toEpochDay(); agendaFocus = d.toEpochDay(); view = AppView.AGENDA }
 
     val sH = rememberUpdatedState(s)
     val eventsH = rememberUpdatedState(events)
@@ -392,6 +412,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
         AppView.NAWH -> NAWHS[nawhIdx].name(s) to SEASONS[NAWHS[nawhIdx].season].name(s)
     }
 
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    val rootW = rootView.width.toFloat().coerceAtLeast(1f)
+    val rootH = rootView.height.toFloat().coerceAtLeast(1f)
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    Box(Modifier.fillMaxSize().recordTaps()) {
     Scaffold(
         topBar = {
             // The star page draws its own night header with the back button.
@@ -426,7 +451,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 Icon(Ic.chevForward, contentDescription = null, modifier = Modifier.size(22.dp))
                             }
                         }
-                        if (view == AppView.MONTH || view == AppView.YEAR || view == AppView.AGENDA) {
+                        if (view == AppView.MONTH || view == AppView.YEAR) {
                             BarTile(s.t("Layers", "الطبقات"), onClick = { showLayers = true }) {
                                 Icon(Ic.layers, contentDescription = null, modifier = Modifier.size(22.dp))
                             }
@@ -438,11 +463,12 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 jumpTick++
                                 anchorDay = today.toEpochDay()
                                 // From the year overview, Today opens the month of today.
-                                if (view == AppView.YEAR) view = AppView.MONTH
+                                if (view == AppView.YEAR) { how = How.TAB; view = AppView.MONTH }
+                                if (view == AppView.AGENDA) agendaFocus = null
                             }) { Text(s.num(todayNum), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
                         }
                         if (!isSub && view != AppView.DAY) {
-                            BarTile(s.t("Settings", "الإعدادات"), onClick = { settingsReturn = view; view = AppView.SETTINGS }) {
+                            BarTile(s.t("Settings", "الإعدادات"), onClick = { how = How.TAB; settingsReturn = view; view = AppView.SETTINGS }) {
                                 Icon(Ic.gear, contentDescription = null, modifier = Modifier.size(22.dp))
                             }
                         }
@@ -469,14 +495,14 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                             Triple(AppView.STARS, s.t("Stars", "النجوم")) { Icon(Ic.star, contentDescription = null, modifier = Modifier.size(24.dp)) },
                         ),
                         Modifier.weight(1f),
-                    ) { view = it }
-                    // The add button sits beside the pill (not on Year and Stars, as in the design).
-                    if (view != AppView.YEAR && view != AppView.STARS) AddButton(s) { editing = newEvent(anchor) }
+                    ) { pickTab(it) }
+                    // The add button sits beside the pill on every tab, so the pill never changes width.
+                    AddButton(s) { editing = newEvent(anchor) }
                 }
             }
         },
         floatingActionButton = {
-            if (wide && !isSub && view != AppView.YEAR && view != AppView.STARS) AddButton(s) { editing = newEvent(anchor) }
+            if (wide && !isSub) AddButton(s) { editing = newEvent(anchor) }
         },
     ) { pad ->
       Row(
@@ -494,7 +520,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 ).forEach { (v, label, icon) ->
                     androidx.compose.material3.NavigationRailItem(
                         selected = view == v,
-                        onClick = { view = v },
+                        onClick = { pickTab(v) },
                         icon = { if (icon != null) Icon(icon, contentDescription = null) else YearIcon() },
                         label = { Text(label) },
                     )
@@ -512,36 +538,60 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 transitionSpec = {
                     val from = initialState
                     val to = targetState
+                    val ease = FastOutSlowInEasing
                     if (from.view == to.view) {
                         fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                    } else if (from.view == to.view) {
-                        // Same screen, another month / year / day: slide sideways.
-                        var dir = if (to.period >= from.period) 1 else -1
-                        if (rtl) dir = -dir
-                        ContentTransform(
-                            targetContentEnter = slideInHorizontally(tween(300)) { it * dir } + fadeIn(tween(300)),
-                            initialContentExit = slideOutHorizontally(tween(300)) { -it * dir } + fadeOut(tween(200)),
-                        )
                     } else if (isPage(from.view) || isPage(to.view)) {
                         // Settings slides over the calendar like a page; the calendar stays still underneath.
                         val opening = isPage(to.view)
                         val dir = (if (opening) 1 else -1) * (if (rtl) -1 else 1)
                         ContentTransform(
-                            targetContentEnter = if (opening) slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it * dir }
+                            targetContentEnter = if (opening) slideInHorizontally(tween(300, easing = ease)) { it * dir }
                             else fadeIn(tween(300)),
                             initialContentExit = if (opening) fadeOut(tween(300, delayMillis = 100))
-                            else slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it * dir },
+                            else slideOutHorizontally(tween(300, easing = ease)) { -it * dir },
                             targetContentZIndex = if (opening) 1f else 0f,
                             sizeTransform = null,
                         )
-                    } else if (depth(to.view) > depth(from.view)) {
-                        // Going deeper (year > month > day): zoom in.
-                        (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith
-                            (fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 1.06f))
+                    } else if (how == How.CARD && to.view == AppView.AGENDA) {
+                        // The day card grows upward into the agenda; the month shrinks a little and fades under it.
+                        ContentTransform(
+                            targetContentEnter = slideInVertically(tween(380, easing = ease)) { it * 45 / 100 } + fadeIn(tween(220)),
+                            initialContentExit = scaleOut(tween(380, easing = ease), targetScale = 0.96f, transformOrigin = TransformOrigin(0.5f, 0f)) + fadeOut(tween(300)),
+                            targetContentZIndex = 1f,
+                            sizeTransform = null,
+                        )
+                    } else if (how == How.CARD_BACK && to.view == AppView.MONTH) {
+                        ContentTransform(
+                            targetContentEnter = scaleIn(tween(380, easing = ease), initialScale = 0.96f, transformOrigin = TransformOrigin(0.5f, 0f)) + fadeIn(tween(300)),
+                            initialContentExit = slideOutVertically(tween(340, easing = ease)) { it * 45 / 100 } + fadeOut(tween(260)),
+                            targetContentZIndex = 0f,
+                            sizeTransform = null,
+                        )
+                    } else if (how == How.ZOOM && from.view == AppView.YEAR && to.view == AppView.MONTH) {
+                        // The month card of the year grows from where it was tapped into the month.
+                        val origin = TransformOrigin((TapOrigin.x / rootW).coerceIn(0f, 1f), (TapOrigin.y / rootH).coerceIn(0f, 1f))
+                        ContentTransform(
+                            targetContentEnter = scaleIn(tween(400, easing = ease), initialScale = 0.3f, transformOrigin = origin) + fadeIn(tween(250)),
+                            initialContentExit = scaleOut(tween(400, easing = ease), targetScale = 1.04f) + fadeOut(tween(250)),
+                            targetContentZIndex = 1f,
+                            sizeTransform = null,
+                        )
+                    } else if (how == How.DEEPER || (from.view == AppView.DAY)) {
+                        if (depth(to.view) > depth(from.view)) {
+                            (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith
+                                (fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 1.06f))
+                        } else {
+                            (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 1.06f)) togetherWith
+                                (fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 0.92f))
+                        }
                     } else {
-                        // Coming back: zoom out.
-                        (fadeIn(tween(260)) + scaleIn(tween(260), initialScale = 1.06f)) togetherWith
-                            (fadeOut(tween(200)) + scaleOut(tween(260), targetScale = 0.92f))
+                        // Tabs: fade through, the new screen rising 8 dp (out 90 ms, in 210 ms).
+                        ContentTransform(
+                            targetContentEnter = fadeIn(tween(210, delayMillis = 90)) + slideInVertically(tween(300, easing = ease)) { (8 * density).toInt() },
+                            initialContentExit = fadeOut(tween(90)),
+                            sizeTransform = null,
+                        )
                     }
                 },
                 label = "screen",
@@ -556,8 +606,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                     AppView.YEAR -> YearScreen(
                         s, today, today, events,
                         // The year overview always shows the current year. Tapping a day or month opens that month.
-                        onDay = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
-                        onMonth = { showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
+                        onDay = { how = How.ZOOM; showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
+                        onMonth = { how = How.ZOOM; showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
                     AppView.MONTH -> Row(Modifier.fillMaxSize()) {
                       Column(Modifier.weight(1f).fillMaxSize()) {
@@ -589,10 +639,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         if (!wide) {
                             DaySheet(
                                 s, anchor, today, events,
-                                onOpen = { openDay(anchor) },
+                                onAgenda = { openAgendaOn(anchor) },
                                 onEvent = { viewing = it },
                                 modifier = Modifier.weight(1f).padding(top = 4.dp),
                                 onToday = { jumpTick++; anchorDay = today.toEpochDay() },
+                                onTimeline = { openDay(anchor) },
                             )
                         }
                       }
@@ -600,10 +651,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                       if (wide) {
                           DaySheet(
                               s, anchor, today, events,
-                              onOpen = { openDay(anchor) },
+                              onAgenda = { openAgendaOn(anchor) },
                               onEvent = { viewing = it },
                               modifier = Modifier.width(360.dp).fillMaxHeight(),
                               onToday = { jumpTick++; anchorDay = today.toEpochDay() },
+                              onTimeline = { openDay(anchor) },
                           )
                       }
                     }
@@ -612,6 +664,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onVisibleDay = { d -> if (s.monthIndex(d) != s.monthIndex(anchorH.value)) anchorDay = d.toEpochDay() },
                         onOpenDay = { openDay(it) },
                         onEvent = { viewing = it },
+                        focusDay = agendaFocus?.let { LocalDate.ofEpochDay(it) },
                     )
                     AppView.DAY -> {
                         val dayBase = today.toEpochDay() - 10_000L
@@ -627,8 +680,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                     AppView.SETTINGS -> SettingsScreen(vm, s)
                     AppView.STARS -> StarsScreen(
                         s, today,
-                        onOpenNawh = { nawhIdx = it; view = AppView.NAWH },
-                        onOpenSettings = { settingsReturn = AppView.STARS; view = AppView.SETTINGS },
+                        onOpenNawh = { how = How.TAB; nawhIdx = it; view = AppView.NAWH },
+                        onOpenSettings = { how = How.TAB; settingsReturn = AppView.STARS; view = AppView.SETTINGS },
                     )
                     AppView.NAWH -> NawhScreen(s, today, nawhIdx, onBack = { goBack() }, onOpen = { nawhIdx = it })
                 }
@@ -636,6 +689,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
             }
         }
       }
+    }
+
     }
 
     if (showLayers) LayersSheet(vm, s) { showLayers = false }
@@ -740,7 +795,7 @@ private fun YearIcon() {
     }
 }
 
-/** The 64 dp add button: accent square with 22 dp corners and a soft shadow. */
+/** The 64 dp add button: an accent circle with a soft shadow, beside the pill on every tab. */
 @Composable
 private fun AddButton(s: Settings, onClick: () -> Unit) {
     FloatingActionButton(
@@ -748,14 +803,17 @@ private fun AddButton(s: Settings, onClick: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         elevation = FloatingActionButtonDefaults.elevation(6.dp, 6.dp, 8.dp, 8.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = CircleShape,
         modifier = Modifier.size(64.dp),
     ) {
         Icon(Ic.plus, contentDescription = s.t("New event", "حدث جديد"), modifier = Modifier.size(28.dp))
     }
 }
 
-/** Floating pill navigation: 64 dp tall, white with a thin border; the chosen tab shows its label in a mint capsule. */
+/**
+ * Floating pill navigation: 64 dp tall, white with a thin border. The mint capsule behind the chosen tab
+ * slides to the new tab (300 ms), its leading edge a little ahead so it stretches on the way.
+ */
 @Composable
 private fun PillNav(
     current: AppView,
@@ -764,36 +822,68 @@ private fun PillNav(
     onPick: (AppView) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    Box(modifier) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Left and right of every tab, in pixels from the pill's left edge.
+    val bounds = remember { mutableStateMapOf<AppView, Pair<Float, Float>>() }
+    val left = remember { androidx.compose.animation.core.Animatable(-1f) }
+    val right = remember { androidx.compose.animation.core.Animatable(-1f) }
+    val target = bounds[current]
+    LaunchedEffect(target) {
+        val t = target ?: return@LaunchedEffect
+        if (left.value < 0f) { left.snapTo(t.first); right.snapTo(t.second); return@LaunchedEffect }
+        val movingLeft = t.first < left.value
+        coroutineScope {
+            launch { left.animateTo(t.first, tween(300, delayMillis = if (movingLeft) 0 else 60, easing = FastOutSlowInEasing)) }
+            launch { right.animateTo(t.second, tween(300, delayMillis = if (movingLeft) 60 else 0, easing = FastOutSlowInEasing)) }
+        }
+    }
+    Box(
+        modifier
+            .height(64.dp)
+            .shadow(10.dp, RoundedCornerShape(32.dp), ambientColor = Color(0x2917201C), spotColor = Color(0x2917201C))
+            .clip(RoundedCornerShape(32.dp))
+            .background(cs.surfaceContainerLowest.copy(alpha = 0.96f))
+            .border(1.dp, cs.outlineVariant, RoundedCornerShape(32.dp)),
+    ) {
+        if (left.value >= 0f) {
+            Box(
+                Modifier
+                    .align(androidx.compose.ui.AbsoluteAlignment.CenterLeft)
+                    .absoluteOffset(x = with(density) { left.value.toDp() })
+                    .width(with(density) { (right.value - left.value).coerceAtLeast(0f).toDp() })
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(cs.primaryContainer),
+            )
+        }
         Row(
-            Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .shadow(10.dp, RoundedCornerShape(32.dp), ambientColor = Color(0x2917201C), spotColor = Color(0x2917201C))
-                .clip(RoundedCornerShape(32.dp))
-                .background(cs.surfaceContainerLowest.copy(alpha = 0.96f))
-                .border(1.dp, cs.outlineVariant, RoundedCornerShape(32.dp))
-                .padding(horizontal = 8.dp),
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { (v, label, icon) ->
                 val sel = v == current
+                val tint by androidx.compose.animation.animateColorAsState(if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant, tween(250), label = "navTint")
                 Row(
                     Modifier
                         .then(if (sel) Modifier else Modifier.weight(1f))
                         .height(48.dp)
+                        .onGloballyPositioned { c ->
+                            val x = c.positionInParent().x + with(density) { 8.dp.toPx() }
+                            bounds[v] = x to x + c.size.width
+                        }
                         .clip(RoundedCornerShape(24.dp))
-                        .background(if (sel) cs.primaryContainer else Color.Transparent)
                         .clickable(onClickLabel = label) { onPick(v) }
                         .semantics(mergeDescendants = true) { contentDescription = label }
                         .padding(horizontal = if (sel) 16.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides (if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant)) {
+                    CompositionLocalProvider(LocalContentColor provides tint) {
                         icon()
-                        if (sel) Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer, maxLines = 1)
+                        AnimatedVisibility(sel, enter = fadeIn(tween(200, delayMillis = 120)), exit = fadeOut(tween(80))) {
+                            Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+                        }
                     }
                 }
             }

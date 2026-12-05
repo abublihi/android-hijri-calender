@@ -53,6 +53,18 @@ class ScreensTour {
         }
     }
 
+    /** Freezes time after the action and saves the screen [ms] into the transition. */
+    private fun mid(name: String, ms: Long, block: () -> Unit) {
+        runCatching {
+            rule.mainClock.autoAdvance = false
+            block()
+            rule.mainClock.advanceTimeBy(ms)
+            runCatching { captureScreenRoboImage(File(out, "$name.png").path) }
+        }.onFailure { log.append("$name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+    }
+
     private fun step(name: String, block: () -> Unit) {
         runCatching { block(); shot(name) }.onFailure { log.append("$name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
     }
@@ -114,6 +126,21 @@ class ScreensTour {
 
     private fun tourAll(mode: String) {
         step("$mode-01-month") {}
+        if (mode == "light") {
+            // Transitions, frozen part way (compare with the storyboards in the design).
+            mid("motion-1-tabs-140ms", 140) { desc("الأجندة") }
+            step("motion-1-tabs-end") {}
+            runCatching { desc("الشهر") }; rule.waitForIdle()
+            mid("motion-3-card-to-agenda-180ms", 180) { text(" · اليوم", sub = true) }
+            runCatching { back() }; rule.waitForIdle()
+            mid("motion-4-event-150ms", 150) { text("اجتماع الفريق") }
+            runCatching { back() }; rule.waitForIdle()
+            mid("motion-6-add-170ms", 170) { desc("حدث جديد") }
+            runCatching { desc("إلغاء") }; rule.waitForIdle()
+            runCatching { desc("السنة") }; rule.waitForIdle()
+            mid("motion-5-year-to-month-200ms", 200) { text("جمادى الآخرة") }
+            runCatching { desc("الشهر") }; rule.waitForIdle()
+        }
         step("$mode-02-event") {
             text("اجتماع الفريق")
             rule.waitForIdle()
@@ -137,7 +164,8 @@ class ScreensTour {
         step("$mode-14-nawh") { text("المواسم"); text("الموسم الحالي") }
         step("$mode-15-nawh-scrolled") { scroll() }
         step("$mode-16-nawh-scrolled2") { scroll() }
-        step("$mode-17-day") { back(); desc("الشهر"); text(" · اليوم", sub = true) }
+        step("$mode-17-agenda-from-card") { back(); desc("الشهر"); text(" · اليوم", sub = true) }
+        step("$mode-17b-day-timeline") { back(); desc("الجدول الزمني لليوم") }
         step("$mode-18-new-event") { back(); desc("حدث جديد") }
         step("$mode-19-settings") { desc("إلغاء"); desc("الإعدادات") }
         step("$mode-20-settings-2") { scroll() }

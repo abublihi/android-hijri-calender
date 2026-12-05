@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,8 +72,12 @@ fun EventDetails(
     val col = eventColor(e.color)
     val header = androidx.compose.ui.graphics.lerp(col, cs.background, if (tn.dark) 0.78f else 0.84f)
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(Modifier.fillMaxSize(), color = cs.background) {
+    // The page grows out of the event row that was tapped, and shrinks back into it when closed.
+    val rv = rememberReveal(320)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { rv.close(); onDismiss() } }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize().reveal(rv), color = cs.background) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 // ---- tinted header: back, actions, title
                 Column(
@@ -84,7 +89,7 @@ fun EventDetails(
                         .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 22.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onDismiss) { Icon(Ic.back, contentDescription = s.t("Back", "رجوع"), modifier = Modifier.size(24.dp)) }
+                        IconButton(onClick = close) { Icon(Ic.back, contentDescription = s.t("Back", "رجوع"), modifier = Modifier.size(24.dp)) }
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { shareEvent(ctx, e) }) { Icon(Ic.share, contentDescription = s.t("Share", "مشاركة"), modifier = Modifier.size(22.dp)) }
                         IconButton(onClick = onEdit) { Icon(Ic.edit, contentDescription = s.t("Edit", "تعديل"), modifier = Modifier.size(22.dp)) }

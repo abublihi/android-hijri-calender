@@ -20,6 +20,9 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -125,16 +128,23 @@ fun EventEditor(
         focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
     )
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(Modifier.fillMaxSize(), color = cs.background) {
+    // The editor grows out of the add button (or the event) and shrinks back when closed; + turns into ×.
+    val rv = rememberReveal(350)
+    val revealScope = rememberCoroutineScope()
+    val close: () -> Unit = { revealScope.launch { rv.close(); onDismiss() } }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize().reveal(rv), color = cs.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
                 // ---- top bar: close, heading, Save
                 Row(
                     Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Ic.close, contentDescription = s.t("Cancel", "إلغاء"), modifier = Modifier.size(24.dp))
+                    IconButton(onClick = close) {
+                        Icon(
+                            Ic.close, contentDescription = s.t("Cancel", "إلغاء"),
+                            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = (1f - rv.p.value) * -45f },
+                        )
                     }
                     Text(
                         if (event.id == 0L) s.t("New event", "حدث جديد") else s.t("Edit event", "تعديل الحدث"),
