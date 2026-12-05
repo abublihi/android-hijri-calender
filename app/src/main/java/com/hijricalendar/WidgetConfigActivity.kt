@@ -131,8 +131,8 @@ class WidgetConfigActivity : ComponentActivity() {
                             }
                             Text(
                                 s.t(
-                                    "Crescent: the app's colours · gradient: your phone's colours (Android 12 and up) · +: any colour.",
-                                    "الهلال: ألوان التطبيق · المتدرّج: ألوان هاتفك (أندرويد ١٢ فما فوق) · +: لون من اختيارك.",
+                                    "The crescent is the app's colours, the gradient follows your phone (Android 12 and up), and + picks any colour.",
+                                    "الهلال ألوان التطبيق، والمتدرّج ألوان هاتفك (أندرويد ١٢ فما فوق)، و+ لون من اختيارك.",
                                 ),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 20.dp),
