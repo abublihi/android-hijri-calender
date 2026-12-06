@@ -269,12 +269,15 @@ fun FitText(
     minSize: androidx.compose.ui.unit.TextUnit = 8.sp,
     fontWeight: FontWeight? = null,
     color: Color = Color.Unspecified,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    textAlign: androidx.compose.ui.text.style.TextAlign? = null,
 ) {
     var size by androidx.compose.runtime.remember(text, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
     var ready by androidx.compose.runtime.remember(text, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
     Text(
         text, modifier.drawWithContent { if (ready) drawContent() },
         fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = 1, softWrap = false,
+        fontFamily = fontFamily, textAlign = textAlign,
         onTextLayout = { r -> if (r.didOverflowWidth && size > minSize.value) size -= 0.5f else ready = true },
     )
 }

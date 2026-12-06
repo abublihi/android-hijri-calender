@@ -356,9 +356,10 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 RoundNav(Ic.chevBack, s.t("Previous month", "الشهر السابق")) { shown = ps.shift(shown, AppView.MONTH, -1) }
-                Text(
+                // Smaller rather than losing the year («جمادى الآخرة (٦) ١٤٤٨») on narrow screens.
+                FitText(
                     m.title, Modifier.weight(1f),
-                    fontFamily = Amiri, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = cs.primary, maxLines = 1,
+                    fontFamily = Amiri, fontSize = 26.sp, minSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.primary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 RoundNav(Ic.chevForward, s.t("Next month", "الشهر التالي")) { shown = ps.shift(shown, AppView.MONTH, 1) }

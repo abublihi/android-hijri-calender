@@ -488,8 +488,10 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                 }
             }
         },
+        // Wide screens: the add button sits at the top of the navigation rail (see below); the day view has
+        // no rail, so there it floats.
         floatingActionButton = {
-            if (wide && !isSub) AddButton(s) { editing = newEvent(anchor) }
+            if (wide && view == AppView.DAY && !isSub) AddButton(s) { editing = newEvent(anchor) }
         },
     ) { pad ->
       Row(
@@ -498,7 +500,15 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
               .fillMaxSize(),
       ) {
         if (wide && view != AppView.DAY && !isSub) {
-            androidx.compose.material3.NavigationRail(containerColor = MaterialTheme.colorScheme.background) {
+            androidx.compose.material3.NavigationRail(
+                containerColor = MaterialTheme.colorScheme.background,
+                // The add button heads the rail, beside the tabs, as on phones it sits beside the pill.
+                header = {
+                    Box(Modifier.padding(top = 4.dp, bottom = 12.dp)) {
+                        AddButton(s, size = 56.dp) { editing = newEvent(anchor) }
+                    }
+                },
+            ) {
                 listOf(
                     Triple(AppView.MONTH, s.t("Month", "الشهر"), Ic.cal),
                     Triple(AppView.YEAR, s.t("Year", "السنة"), null),
@@ -848,14 +858,14 @@ private fun YearIcon() {
 
 /** The 64 dp add button: an accent circle with a soft shadow, beside the pill on every tab. */
 @Composable
-private fun AddButton(s: Settings, onClick: () -> Unit) {
+private fun AddButton(s: Settings, size: androidx.compose.ui.unit.Dp = 64.dp, onClick: () -> Unit) {
     FloatingActionButton(
         onClick = onClick,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         elevation = FloatingActionButtonDefaults.elevation(6.dp, 6.dp, 8.dp, 8.dp),
         shape = CircleShape,
-        modifier = Modifier.size(64.dp),
+        modifier = Modifier.size(size),
     ) {
         Icon(Ic.plus, contentDescription = s.t("New event", "حدث جديد"), modifier = Modifier.size(28.dp))
     }
