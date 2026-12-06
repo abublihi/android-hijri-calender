@@ -100,7 +100,7 @@ class E2eTour {
     private fun step(name: String, block: () -> Unit) {
         current = name
         runCatching { block(); shot(name) }
-            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(1600)}" }
+            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(3000)}" }
     }
 
     /**
@@ -117,6 +117,13 @@ class E2eTour {
         repeat(tries) { attempt ->
             val nodes = all.fetchSemanticsNodes()
             seen.append(" #$attempt:").append(nodes.joinToString(",") { n -> val b = n.boundsInWindow; "[${b.left.toInt()},${b.top.toInt()},${b.right.toInt()},${b.bottom.toInt()}]" })
+            if (nodes.isEmpty()) seen.append("{").append(
+                runCatching {
+                    rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text))
+                        .fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("/") { it.text } }
+                        .drop(4).take(6).joinToString("|")
+                }.getOrDefault("?"),
+            ).append("}")
             val last = attempt == tries - 1
             val minPx = if (last) 0f else minHeightDp * dm.density
             val i = nodes.indexOfFirst {
