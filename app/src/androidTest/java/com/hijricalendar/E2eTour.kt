@@ -264,12 +264,13 @@ class E2eTour {
         }
         section("stars-list") {
             tab("النجوم")
-            step("13-stars-list") { row("الأنواء") }
+            step("13-stars-list") { scrollTop(); row("الأنواء") }
             step("13-stars-list-scrolled") { scroll() }
         }
         section("nawh") {
             tab("النجوم")
-            step("14-nawh") { row("المواسم"); row("الموسم الحالي") }
+            // The stars page keeps where it was scrolled to; start from its top.
+            step("14-nawh") { scrollTop(); row("المواسم"); row("الموسم الحالي") }
             step("15-nawh-scrolled") { scroll() }
             step("16-nawh-scrolled2") { scroll() }
         }
