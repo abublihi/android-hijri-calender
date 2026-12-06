@@ -26,6 +26,11 @@ case "$SCREEN" in
 esac
 
 adb wait-for-device
+# The home screen app is not needed (widgets are drawn by the test) and, on a slow emulator, its
+# "isn't responding" dialog covered the app in the pictures. Turn it off, and hide error dialogs.
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0

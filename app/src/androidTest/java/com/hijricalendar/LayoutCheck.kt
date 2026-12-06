@@ -39,60 +39,110 @@ object LayoutCheck {
     // ---------------------------------------------------------------- Compose
 
     /** Checks every text in every window of the Compose UI that is on screen now. */
-    fun compose(rule: ComposeTestRule, screenW: Float, screenH: Float): List<Issue> {
+    fun compose(rule: ComposeTestRule, ctx: android.content.Context, screenW: Float, screenH: Float): List<Issue> {
         val roots = runCatching { rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes() }.getOrDefault(emptyList())
+        val resolver = androidx.compose.ui.text.font.createFontFamilyResolver(ctx)
         val issues = ArrayList<Issue>()
         for (root in roots) {
-            val texts = ArrayList<SemanticsNode>()
-            collectTexts(root, texts)
-            val visible = texts.filter { n ->
+            val texts = ArrayList<Pair<SemanticsNode, Int>>()
+            collectTexts(root, texts, scroller = 0)
+            val visible = texts.filter { (n, _) ->
                 val b = n.boundsInWindow
-                b.width >= 1f && b.height >= 1f && b.right > 0f && b.bottom > 0f && b.left < screenW && b.top < screenH
+                placed(n) && b.width >= 1f && b.height >= 1f && b.right > 0f && b.bottom > 0f && b.left < screenW && b.top < screenH
             }
-            // Text layout results are read on the UI thread.
-            val layouts = HashMap<Int, TextLayoutResult>()
+            // Text layouts and fonts are read on the UI thread.
+            val found = ArrayList<Issue>()
+            val placedTexts = ArrayList<Triple<String, RectF, Int>>()
             rule.runOnIdle {
-                for (n in visible) {
+                for ((n, scroller) in visible) {
                     val out = ArrayList<TextLayoutResult>()
                     runCatching { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(out) }
-                    out.firstOrNull()?.let { layouts[n.id] = it }
+                    val r = out.firstOrNull() ?: continue
+                    val text = r.layoutInput.text.text
+                    if (text.isBlank()) continue
+                    val b = n.boundsInWindow
+                    val pos = n.positionInWindow
+                    val rect = RectF(b.left, b.top, b.right, b.bottom)
+                    found += textIssues(r, text, rect, pos.x, pos.y, b, resolver)
+                    placedTexts += Triple(text, rect, scroller)
                 }
             }
-            val placed = ArrayList<Pair<String, RectF>>()
-            for (n in visible) {
-                val r = layouts[n.id] ?: continue
-                val text = r.layoutInput.text.text
-                if (text.isBlank()) continue
-                val b = n.boundsInWindow
-                val rect = RectF(b.left, b.top, b.right, b.bottom)
-                issues += textIssues(r, text, rect)
-                placed += text to rect
-            }
-            issues += overlaps(placed)
+            issues += found
+            issues += overlaps(placedTexts)
         }
         return issues
     }
 
-    private fun collectTexts(n: SemanticsNode, out: MutableList<SemanticsNode>) {
-        if (n.config.getOrNull(SemanticsProperties.Text) != null && n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null) out += n
-        n.children.forEach { collectTexts(it, out) }
+    /** False when the node or any parent is not placed (lazy lists keep prefetched items that are not on screen). */
+    private fun placed(n: SemanticsNode): Boolean {
+        var info: androidx.compose.ui.layout.LayoutInfo? = n.layoutInfo
+        while (info != null) {
+            if (!info.isPlaced || !info.isAttached) return false
+            info = info.parentInfo
+        }
+        return true
     }
 
-    private fun textIssues(r: TextLayoutResult, text: String, rect: RectF): List<Issue> {
+    /**
+     * Collects text nodes with the scroll container they are in (0 = none). Text in a list that scrolls under
+     * a fixed bar is not an overlap, so overlaps are only checked between texts in the same container.
+     */
+    private fun collectTexts(n: SemanticsNode, out: MutableList<Pair<SemanticsNode, Int>>, scroller: Int) {
+        val scrolls = n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null ||
+            n.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange) != null
+        val here = if (scrolls) n.id else scroller
+        if (n.config.getOrNull(SemanticsProperties.Text) != null && n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null) out += n to here
+        n.children.forEach { collectTexts(it, out, here) }
+    }
+
+    /**
+     * The letters' ink, measured with the text's real font, against the part of the text box that is drawn.
+     * The font's line box is often taller than the letters, so only ink that falls outside counts.
+     */
+    private fun textIssues(
+        r: TextLayoutResult, text: String, rect: RectF, x0: Float, y0: Float,
+        visibleInWindow: androidx.compose.ui.geometry.Rect, resolver: androidx.compose.ui.text.font.FontFamily.Resolver,
+    ): List<Issue> {
         val out = ArrayList<Issue>()
-        val density = r.layoutInput.density
-        val fs = r.layoutInput.style.fontSize
-        val fontPx = with(density) { (if (fs == TextUnit.Unspecified) 14f else fs.value) * fontScale * this.density }
+        val style = r.layoutInput.style
+        val fs = style.fontSize
+        val fontPx = with(r.layoutInput.density) { (if (fs == TextUnit.Unspecified) androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp) else fs).toPx() }
         val lines = r.lineCount
         val ellipsized = (0 until lines).any { r.isLineEllipsized(it) }
         if (ellipsized) out += Issue("shortened", text, rect)
 
-        // Taller than the box by more than a quarter of the font size: letters are cut, not only empty line space.
-        val overH = r.multiParagraph.height - r.size.height
-        if (overH > max(2f, fontPx * 0.25f)) out += Issue("cut-vertical", text, rect, "needs ${overH.toInt()}px more height")
+        val typeface = runCatching {
+            resolver.resolve(
+                style.fontFamily ?: androidx.compose.ui.text.font.FontFamily.Default,
+                style.fontWeight ?: androidx.compose.ui.text.font.FontWeight.Normal,
+                style.fontStyle ?: androidx.compose.ui.text.font.FontStyle.Normal,
+            ).value as? android.graphics.Typeface
+        }.getOrNull()
+        val paint = android.text.TextPaint().apply { textSize = fontPx; this.typeface = typeface }
+        val bounds = Rect()
+        var inkTop = Float.MAX_VALUE
+        var inkBottom = -Float.MAX_VALUE
+        for (i in 0 until lines) {
+            val s = r.getLineStart(i)
+            val e = r.getLineEnd(i, visibleEnd = true)
+            if (e <= s) continue
+            paint.getTextBounds(text, s, e, bounds)
+            if (bounds.isEmpty) continue
+            val base = r.getLineBaseline(i)
+            inkTop = min(inkTop, base + bounds.top)
+            inkBottom = max(inkBottom, base + bounds.bottom)
+        }
+        // What is drawn: the text's own box, cut further by any parent that clips it.
+        val boxTop = max(0f, visibleInWindow.top - y0)
+        val boxBottom = min(r.size.height.toFloat(), visibleInWindow.bottom - y0)
+        val tol = max(1.5f, fontPx * 0.06f)
+        if (inkTop != Float.MAX_VALUE && (inkTop < boxTop - tol || inkBottom > boxBottom + tol)) {
+            val by = max(boxTop - inkTop, inkBottom - boxBottom).toInt()
+            out += Issue("cut-vertical", text, rect, "letters reach ${by}px outside")
+        }
 
-        val widest = (0 until lines).maxOfOrNull { r.getLineRight(it) - r.getLineLeft(it) } ?: 0f
-        if (!ellipsized && widest - r.size.width > 1.5f) out += Issue("cut-horizontal", text, rect, "needs ${(widest - r.size.width).toInt()}px more width")
+        val overW = r.multiParagraph.width - r.size.width
+        if (!ellipsized && r.didOverflowWidth && overW > 1.5f) out += Issue("cut-horizontal", text, rect, "needs ${overW.toInt()}px more width")
 
         if (!ellipsized && r.multiParagraph.didExceedMaxLines) out += Issue("text-dropped", text, rect, "more lines than allowed")
 
@@ -107,11 +157,12 @@ object LayoutCheck {
     }
 
     /** Two texts overlap when they share more than a third of the smaller one's area. */
-    private fun overlaps(placed: List<Pair<String, RectF>>): List<Issue> {
+    private fun overlaps(placed: List<Triple<String, RectF, Int>>): List<Issue> {
         val out = ArrayList<Issue>()
         for (i in placed.indices) for (j in i + 1 until placed.size) {
-            val (ta, a) = placed[i]
-            val (tb, b) = placed[j]
+            val (ta, a, ga) = placed[i]
+            val (tb, b, gb) = placed[j]
+            if (ga != gb) continue
             val x = RectF()
             if (!x.setIntersect(a, b)) continue
             val smaller = min(a.width() * a.height(), b.width() * b.height())
@@ -127,19 +178,19 @@ object LayoutCheck {
     /** Checks every TextView under [root], which must be measured and laid out. */
     fun views(root: View): List<Issue> {
         val issues = ArrayList<Issue>()
-        val placed = ArrayList<Pair<String, RectF>>()
+        val placed = ArrayList<Triple<String, RectF, Int>>()
         walk(root, root, issues, placed)
         issues += overlaps(placed)
         return issues
     }
 
-    private fun walk(v: View, root: View, issues: MutableList<Issue>, placed: MutableList<Pair<String, RectF>>) {
+    private fun walk(v: View, root: View, issues: MutableList<Issue>, placed: MutableList<Triple<String, RectF, Int>>) {
         if (v.visibility != View.VISIBLE || v.width <= 0 || v.height <= 0) return
         if (v is TextView) checkTextView(v, root, issues, placed)
         if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i), root, issues, placed)
     }
 
-    private fun checkTextView(tv: TextView, root: View, issues: MutableList<Issue>, placed: MutableList<Pair<String, RectF>>) {
+    private fun checkTextView(tv: TextView, root: View, issues: MutableList<Issue>, placed: MutableList<Triple<String, RectF, Int>>) {
         val layout = tv.layout ?: return
         val text = tv.text?.toString().orEmpty()
         if (text.isBlank()) return
@@ -186,6 +237,6 @@ object LayoutCheck {
             issues += Issue("cut-horizontal", text, box, "letters reach ${(max(visible.left - ink.left, ink.right - visible.right)).toInt()}px outside")
         }
         issues += splitWords(text, (0 until layout.lineCount - 1).map { layout.getLineEnd(it) }, box)
-        placed += text to RectF(ink).apply { intersect(visible) }
+        placed += Triple(text, RectF(ink).apply { intersect(visible) }, 0)
     }
 }

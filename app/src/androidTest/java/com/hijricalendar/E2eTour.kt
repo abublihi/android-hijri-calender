@@ -85,7 +85,7 @@ class E2eTour {
         rule.waitForIdle()
         Thread.sleep(400)
         rule.waitForIdle()
-        val issues = LayoutCheck.compose(rule, dm.widthPixels.toFloat(), dm.heightPixels.toFloat())
+        val issues = LayoutCheck.compose(rule, ctx, dm.widthPixels.toFloat(), dm.heightPixels.toFloat())
         record(name, issues)
         save(name, runCatching { inst.uiAutomation.takeScreenshot() }.getOrNull(), issues)
     }
@@ -131,11 +131,9 @@ class E2eTour {
         }
         seedEvents()
 
-        ActivityScenario.launch(MainActivity::class.java).use {
-            rule.waitForIdle()
-            app()
-            prefs { p -> p[K.onboarded] = false }
-            rule.waitForIdle()
+        app()
+        prefs { p -> p[K.onboarded] = false }
+        section("onboarding") {
             step("onboarding-1") {}
             for (i in 2..5) step("onboarding-$i") { text("التالي") }
         }
@@ -170,40 +168,83 @@ class E2eTour {
         }
     }
 
+    /**
+     * Each part of the walk starts from a fresh launch of the app, so one step that goes wrong (a button
+     * missing on this screen size, a back that leaves the app) does not stop the parts after it.
+     */
+    private fun section(name: String, block: () -> Unit) {
+        runCatching {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                rule.waitForIdle()
+                block()
+            }
+        }.onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(200)}" }
+    }
+
     private fun app() {
-        step("01-month") {}
-        // Neighbouring months, including ones full of bands (school holidays, Ramadan, Eid).
-        for (k in 1..4) step("01-month-next-$k") { root().performTouchInput { swipeRight() }; rule.waitForIdle() }
-        step("01-month-prev") { repeat(5) { root().performTouchInput { swipeLeft() }; rule.waitForIdle() } }
-        step("01-month-today") { desc("اليوم") }
-        step("02-event") { text("اجتماع الفريق") }
-        step("03-event-scrolled") { scroll() }
-        step("04-editor") { desc("تعديل") }
-        step("05-timepick") { text("٩:٠٠ ص") }
-        step("06-datepick") { text("إلغاء"); text("يبدأ") }
-        step("07-editor-scrolled") { text("تم"); scroll() }
-        step("08-back-to-month") { desc("إلغاء"); back() }
-        step("09-layers") { desc("الطبقات") }
-        step("10-year") { text("تم"); tab("السنة") }
-        step("10-year-scrolled") { scroll() }
-        step("11-agenda") { tab("الأجندة") }
-        step("11-agenda-scrolled") { scroll() }
-        step("12-stars") { tab("النجوم") }
-        for (k in 1..6) step("12-stars-$k") { scroll() }
-        runCatching { scrollTop() }
-        step("13-stars-list") { text("الأنواء") }
-        step("13-stars-list-scrolled") { scroll() }
-        runCatching { scrollTop() }
-        step("14-nawh") { text("المواسم"); text("الموسم الحالي") }
-        step("15-nawh-scrolled") { scroll() }
-        step("16-nawh-scrolled2") { scroll() }
-        step("17-agenda-from-card") { back(); tab("الشهر"); text(" · اليوم", sub = true) }
-        step("17-day-timeline") { back(); tab("الشهر"); desc("الجدول الزمني لليوم") }
-        step("18-new-event") { back(); desc("حدث جديد") }
-        step("19-settings") { desc("إلغاء"); desc("الإعدادات") }
-        for (k in 2..7) step("19-settings-$k") { scroll() }
-        step("20-pick-sheet") { back(); desc("الإعدادات"); text("اللغة") }
-        runCatching { back(); back() }
+        section("month") {
+            runCatching { tab("الشهر") }
+            step("01-month") {}
+            // Neighbouring months, including ones full of bands (school holidays, Ramadan, Eid).
+            for (k in 1..4) step("01-month-next-$k") { root().performTouchInput { swipeRight() }; rule.waitForIdle() }
+            step("01-month-prev") { repeat(6) { root().performTouchInput { swipeLeft() }; rule.waitForIdle() } }
+            step("01-month-today") { desc("اليوم") }
+        }
+        section("event") {
+            runCatching { tab("الشهر") }
+            step("02-event") { text("اجتماع الفريق") }
+            step("03-event-scrolled") { scroll() }
+            step("04-editor") { desc("تعديل") }
+            step("05-timepick") { text("٩:٠٠ ص") }
+            step("06-datepick") { text("إلغاء"); text("يبدأ") }
+            step("07-editor-scrolled") { text("تم"); scroll() }
+        }
+        section("layers") { step("09-layers") { desc("الطبقات") } }
+        section("year") {
+            step("10-year") { tab("السنة") }
+            step("10-year-scrolled") { scroll() }
+        }
+        section("agenda") {
+            step("11-agenda") { tab("الأجندة") }
+            step("11-agenda-scrolled") { scroll() }
+            step("11-agenda-scrolled-2") { scroll() }
+        }
+        section("stars") {
+            step("12-stars") { tab("النجوم") }
+            for (k in 1..6) step("12-stars-$k") { scroll() }
+        }
+        section("stars-list") {
+            tab("النجوم")
+            step("13-stars-list") { text("الأنواء") }
+            step("13-stars-list-scrolled") { scroll() }
+        }
+        section("nawh") {
+            tab("النجوم")
+            step("14-nawh") { text("المواسم"); text("الموسم الحالي") }
+            step("15-nawh-scrolled") { scroll() }
+            step("16-nawh-scrolled2") { scroll() }
+        }
+        section("day-card") {
+            runCatching { tab("الشهر") }
+            step("17-agenda-from-card") { text(" · اليوم", sub = true) }
+        }
+        section("timeline") {
+            runCatching { tab("الشهر") }
+            step("17-day-timeline") { desc("الجدول الزمني لليوم") }
+            step("17-day-timeline-scrolled") { scroll() }
+        }
+        section("new-event") {
+            step("18-new-event") { desc("حدث جديد") }
+            step("18-new-event-scrolled") { scroll() }
+        }
+        section("settings") {
+            step("19-settings") { desc("الإعدادات") }
+            for (k in 2..7) step("19-settings-$k") { scroll() }
+        }
+        section("pick-sheet") {
+            desc("الإعدادات")
+            step("20-pick-sheet") { text("اللغة") }
+        }
     }
 
     // ---------------------------------------------------------------- widgets
