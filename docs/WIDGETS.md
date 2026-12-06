@@ -20,6 +20,11 @@ radius 22 for one row, 28 otherwise, 36 for the full-height month. Titles and bi
 never cut short. Month titles carry the month number unless the app's «رقم الشهر» is off or the widget label is
 "name only".
 
+Widget text is sized in dp: `txt()` divides by the system font scale, because every layout is worked out in dp
+from the space the widget gets, and a large system font made text taller than its row and cut it (weekday names,
+band labels, the second calendar's numbers, range cards). Weekday headers use `weekNames()`: full names when they
+fit the column, short names otherwise, single letters «ح ن ث ر خ ج س» last.
+
 ## Per-widget settings
 
 Stored in SharedPreferences `widget_cfg`, keyed by the appWidgetId (`WCfg`, loaded by `WidgetCfg`):

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -317,9 +318,17 @@ private fun SkySection(s: Settings, day: LocalDate, focus: String) {
 
     val tn = tones()
     DCard {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(s.t("Sky", "السماء"), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Seg(listOf(s.t("Dawn", "الفجر"), s.t("After sunset", "بعد المغرب")), if (dawn) 0 else 1, Modifier.width(190.dp), height = 40.dp) { dawn = it == 0 }
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(s.t("Sky", "السماء"), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(end = 16.dp))
+            // Wide enough for «بعد المغرب» at large text sizes; it only grows into the free space.
+            Seg(
+                listOf(s.t("Dawn", "الفجر"), s.t("After sunset", "بعد المغرب")), if (dawn) 0 else 1,
+                Modifier.weight(1f).widthIn(max = 300.dp), height = 40.dp,
+            ) { dawn = it == 0 }
         }
         Canvas(Modifier.fillMaxWidth().height(200.dp)) {
             val w = size.width
@@ -335,17 +344,36 @@ private fun SkySection(s: Settings, day: LocalDate, focus: String) {
             drawRect(Color(0xFF1B1F1D), topLeft = Offset(0f, horizon), size = Size(w, h - horizon))
             val small = androidx.compose.ui.text.TextStyle(color = labelColor, fontSize = 10.sp)
             val big = androidx.compose.ui.text.TextStyle(color = Color(0xFFFFE9B8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            view.forEach { st ->
-                if (st.alt < 1.0 || st.az < 50.0 || st.az > 310.0) return@forEach
-                val x = ((st.az - 50.0) / 260.0 * w).toFloat()
-                val y = (horizon - (st.alt / 75.0) * (horizon - 24.dp.toPx())).toFloat()
-                val isFocus = st.def.ar == focus
-                drawCircle(if (isFocus) Color(0xFFFFE9B8) else Color.White, radius = (if (isFocus) 3.5f else 2.2f).dp.toPx(), center = Offset(x, y))
-                if (isFocus) drawCircle(Color(0xFFFFD58A), radius = 11.dp.toPx(), center = Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-                val layout = measurer.measure(st.def.name(s), if (isFocus) big else small)
-                val lx = (x - layout.size.width / 2f).coerceIn(2.dp.toPx(), w - layout.size.width - 2.dp.toPx())
-                drawText(layout, topLeft = Offset(lx, y - layout.size.height - 7.dp.toPx()))
-            }
+            // Labels are placed focus star first, then the others; a label that would cover one already drawn
+            // moves below its star, or further up, so names never sit on top of each other.
+            val placed = ArrayList<androidx.compose.ui.geometry.Rect>()
+            val gap = 7.dp.toPx()
+            view.filter { st -> !(st.alt < 1.0 || st.az < 50.0 || st.az > 310.0) }
+                .sortedBy { if (it.def.ar == focus) 0 else 1 }
+                .forEach { st ->
+                    val x = ((st.az - 50.0) / 260.0 * w).toFloat()
+                    val y = (horizon - (st.alt / 75.0) * (horizon - 24.dp.toPx())).toFloat()
+                    val isFocus = st.def.ar == focus
+                    drawCircle(if (isFocus) Color(0xFFFFE9B8) else Color.White, radius = (if (isFocus) 3.5f else 2.2f).dp.toPx(), center = Offset(x, y))
+                    if (isFocus) drawCircle(Color(0xFFFFD58A), radius = 11.dp.toPx(), center = Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                    val layout = measurer.measure(st.def.name(s), if (isFocus) big else small)
+                    val lw = layout.size.width.toFloat()
+                    val lh = layout.size.height.toFloat()
+                    val lx = (x - lw / 2f).coerceIn(2.dp.toPx(), w - lw - 2.dp.toPx())
+                    val above = y - lh - gap
+                    val below = y + gap
+                    val tries = listOf(above, below, above - lh, below + lh, above - 2 * lh)
+                        .filter { it >= 0f && it + lh <= horizon }
+                    val ly = tries.firstOrNull { ty ->
+                        val r = androidx.compose.ui.geometry.Rect(lx, ty, lx + lw, ty + lh)
+                        placed.none { it.overlaps(r) }
+                    }
+                    // No free spot: leave the star without a label rather than drawing over another name.
+                    if (ly != null) {
+                        placed.add(androidx.compose.ui.geometry.Rect(lx, ly, lx + lw, ly + lh))
+                        drawText(layout, topLeft = Offset(lx, ly))
+                    }
+                }
             val edge = measurer.measure(s.t("East", "شرق"), big.copy(color = Color.White))
             drawText(edge, topLeft = Offset(8.dp.toPx(), h - edge.size.height - 4.dp.toPx()))
             val west = measurer.measure(s.t("West", "غرب"), big.copy(color = Color.White))
@@ -356,12 +384,9 @@ private fun SkySection(s: Settings, day: LocalDate, focus: String) {
         val rising = Sky.nearHorizon(view, east = true).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
         val setting = Sky.nearHorizon(view, east = false).joinToString(s.t(", then ", " ثم ")) { it.def.name(s) }
         Spacer(Modifier.height(4.dp))
-        DRow(Ic.up, s.t("Rising in the east", "يطلع في الشرق"), neutralTile = true) {
-            Text(rising.ifBlank { "—" }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tn.st)
-        }
-        DRow(Ic.down, s.t("Setting in the west", "يغيب في الغرب"), neutralTile = true) {
-            Text(setting.ifBlank { "—" }, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = tn.st)
-        }
+        // The star names go under the label, so a long list never squeezes the label into one letter per line.
+        SkyRow(Ic.up, s.t("Rising in the east", "يطلع في الشرق"), rising.ifBlank { "—" }, tn.st)
+        SkyRow(Ic.down, s.t("Setting in the west", "يغيب في الغرب"), setting.ifBlank { "—" }, tn.st)
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -371,6 +396,23 @@ private fun SkySection(s: Settings, day: LocalDate, focus: String) {
                 s.t("Worked out for ${place.name(s)} · ${s.dayMonth(day)}", "حسابًا " + place.name(s).let { if (it.startsWith("ال")) "لل" + it.drop(2) else "لـ$it" } + " · " + s.dayMonth(day)),
                 fontSize = 12.sp, color = cs.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** A row of the sky card: icon tile, the label, and the star names on the line below it. */
+@Composable
+private fun SkyRow(icon: ImageVector, label: String, names: String, color: Color) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().rowLine().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        IconTile(icon, cs.surfaceVariant, cs.onSurface)
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = 14.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant)
+            Text(names, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = color)
         }
     }
 }

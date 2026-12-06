@@ -50,12 +50,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.core.content.ContextCompat
 
 private const val STEPS = 5
+
+/** Widest the wizard's steps get on large screens. */
+private val MAX_W = 560.dp
 
 /** Shown on the first launch: the few choices that matter, with good defaults already selected. */
 @Composable
@@ -85,7 +89,11 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
     androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = cs.background, contentColor = cs.onSurface) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         // ---- night sky with the crescent; Skip sits on it
-        val heroH by androidx.compose.animation.core.animateDpAsState(if (step == 1) 150.dp else 210.dp, label = "hero")
+        // Shorter on low screens (a foldable or tablet held sideways), so the choices stay in view.
+        val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 600
+        val heroH by androidx.compose.animation.core.animateDpAsState(
+            if (low) (if (step == 1) 110.dp else 140.dp) else if (step == 1) 150.dp else 210.dp, label = "hero",
+        )
         Box(Modifier.fillMaxWidth().height(heroH)) {
             NightHero(Modifier.fillMaxSize())
             Text(
@@ -101,8 +109,11 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
             )
         }
 
+        // Foldables and tablets: the steps keep a phone-like width in the middle instead of stretching
+        // across the screen; the night sky above still spans the full width.
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 18.dp, bottom = 16.dp),
+            Modifier.weight(1f).align(Alignment.CenterHorizontally).widthIn(max = MAX_W).fillMaxWidth()
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 18.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             when (step) {
@@ -279,7 +290,7 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
 
         // ---- step dots, Back, Next / Start
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
+            Modifier.align(Alignment.CenterHorizontally).widthIn(max = MAX_W).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

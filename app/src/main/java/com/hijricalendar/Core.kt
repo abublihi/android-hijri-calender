@@ -184,6 +184,16 @@ fun Settings.gregMonthName(m: Int) = Month.of(m).getDisplayName(JTextStyle.FULL,
 fun Settings.dowName(d: DayOfWeek, narrow: Boolean = false) =
     d.getDisplayName(if (narrow) JTextStyle.NARROW else JTextStyle.FULL, loc)
 
+/** Weekday name without the article («أحد», «اثنين») or the English three letters, for narrow headers. */
+fun Settings.dowShort(d: DayOfWeek): String =
+    if (arabic) listOf("اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت", "أحد")[d.value - 1]
+    else d.getDisplayName(JTextStyle.SHORT, loc)
+
+/** One letter per weekday that tells them apart («ح ن ث ر خ ج س»; the first letters would repeat «أ»). */
+fun Settings.dowLetter(d: DayOfWeek): String =
+    if (arabic) listOf("ن", "ث", "ر", "خ", "ج", "س", "ح")[d.value - 1]
+    else d.getDisplayName(JTextStyle.NARROW, loc)
+
 fun Settings.hijriText(h: HijriDate) = "${num(h.day)} ${hijriMonthName(h.month)} ${num(h.year)}"
 fun Settings.gregText(d: LocalDate) = "${num(d.dayOfMonth)} ${gregMonthName(d.monthValue)} ${num(d.year)}"
 

@@ -367,7 +367,7 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
             Row(Modifier.fillMaxWidth()) {
                 ps.weekdayOrder().forEach { d ->
                     Text(
-                        ps.dowName(d, narrow = true), Modifier.weight(1f),
+                        ps.dowLetter(d), Modifier.weight(1f),
                         fontSize = 12.sp, color = cs.onSurfaceVariant, maxLines = 1,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )

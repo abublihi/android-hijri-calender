@@ -37,7 +37,9 @@ Floating pill bar at the bottom (Month, Year, Agenda, Stars) with a side FAB for
 - Cell: Hijri number large, Gregorian small on the same line as the event dots; today is a filled circle; weekend numbers red.
 - General events (holidays, school, exams, Ramadan) are bands across the row, built by grouping consecutive days with the same label (`Specials.kt`). Months without any general event show no band space; personal events then appear as title pills.
 - Tapping a day selects it and opens the bottom sheet for that day; tapping the sheet header (or the day again) opens Day. Today stays marked when another day is selected.
-- Year: twelve mini months tinted by the bands, legend chips below.
+- Year: twelve mini months tinted by the bands, legend chips above. Columns follow the width and the text size: four on foldables and tablets (LYear: 22 dp cells, 11.5 sp numbers, 14 sp titles), three on a phone, two on a phone with large text. Cards in a row share one height.
+- Weekday names in the month header are full when all seven fit their column; otherwise short without the article («أحد», «اثنين»), then single letters «ح ن ث ر خ ج س» (never the first letter, which repeats «أ»).
+- Wide screens: the month keeps about 60 % of the width; the day pane takes 40 % within 260–380 dp.
 - Layers sheet toggles: occasions, holidays, school, stars, white days.
 
 ## In code

@@ -302,9 +302,16 @@ private fun openDayAction(ctx: Context, d: LocalDate) = actionStartActivity(
 private fun scale(c: WCfg) = when (c.textSize) { 0 -> 0.9f; 2 -> 1.15f; else -> 1f }
 
 /** weight: 0 regular, 1 medium (the design's 600), 2 bold. */
+/**
+ * Widget text is sized in dp, not scaled again by the system font size: every widget layout is worked out in
+ * dp from the space it gets, and a large system font made the text taller than its row and cut it
+ * (weekday names, band labels, the second calendar's numbers). The titles in [BmpText] were already in dp.
+ */
+private val sysFontScale: Float get() = android.content.res.Resources.getSystem().configuration.fontScale.coerceAtLeast(0.5f)
+
 private fun txt(c: WCfg, size: Float, color: Color, weight: Int = 0, align: TextAlign? = null) =
     TextStyle(
-        color = ColorProvider(color), fontSize = (size * scale(c)).sp, textAlign = align,
+        color = ColorProvider(color), fontSize = (size * scale(c) / sysFontScale).sp, textAlign = align,
         fontWeight = when (weight) { 2 -> FontWeight.Bold; 1 -> FontWeight.Medium; else -> FontWeight.Normal },
     )
 
@@ -348,6 +355,24 @@ private fun textImg(ctx: Context, text: String, sizeSp: Float, color: Color, fon
     val pad = (2 * d).toInt()
     val t = (top - pad).coerceAtLeast(0); val b = (bot + pad).coerceAtMost(h - 1)
     return TextImg(Bitmap.createBitmap(full, 0, t, lw, b - t + 1), lw / d, (b - t + 1) / d)
+}
+
+/** Weekday names for a widget grid: full when they all fit [colW] dp at [sizeDp], else short, else one letter. */
+private fun weekNames(s: Settings, colW: Float, sizeDp: Float, bold: Boolean): List<String> {
+    val d = android.content.res.Resources.getSystem().displayMetrics.density
+    val paint = android.graphics.Paint().apply {
+        textSize = sizeDp * d
+        typeface = if (bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+    }
+    val room = (colW - 4f) * d
+    val days = s.weekdayOrder()
+    val full = days.map { s.dowName(it) }
+    val short = days.map { s.dowShort(it) }
+    return when {
+        full.all { paint.measureText(it) <= room } -> full
+        short.all { paint.measureText(it) <= room } -> short
+        else -> days.map { s.dowLetter(it) }
+    }
 }
 
 /** A title or a big number in the app's fonts. [font] is a font resource; [maxW] in dp. */
@@ -944,7 +969,7 @@ internal class MonthWidget : BaseWidget() {
                 Spacer(GlanceModifier.width(14.dp))
                 Box(GlanceModifier.width(1.dp).fillMaxHeight().background(ColorProvider(p.line))) {}
                 Spacer(GlanceModifier.width(14.dp))
-                Column(GlanceModifier.defaultWeight().fillMaxHeight()) { TodaySide(ctx, snap, c, p, h) }
+                Column(GlanceModifier.defaultWeight().fillMaxHeight()) { TodaySide(ctx, snap, c, p, side, h) }
             }
             else -> Compact(ctx, snap, c, p, w, h, big = h >= 300f, chips = h >= 300f && (snap.s.starsSeason || snap.s.starsNawh))
         }
@@ -979,7 +1004,7 @@ internal class MonthWidget : BaseWidget() {
             Row(GlanceModifier.fillMaxWidth().height(wk.dp), verticalAlignment = Alignment.CenterVertically) {
                 s.weekdayOrder().forEach { d ->
                     Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) {
-                        Text(s.dowName(d, narrow = true), style = txt(c, 10.5f, if (s.isWeekend(d)) p.red else p.tx2, align = TextAlign.Center), maxLines = 1)
+                        Text(s.dowLetter(d), style = txt(c, 10.5f, if (s.isWeekend(d)) p.red else p.tx2, align = TextAlign.Center), maxLines = 1)
                     }
                 }
             }
@@ -1044,12 +1069,13 @@ internal class MonthWidget : BaseWidget() {
 
     /** Beside the grid on wide sizes: today's date, its events, and the season at the bottom. */
     @Composable
-    private fun androidx.glance.layout.ColumnScope.TodaySide(ctx: Context, snap: WSnap, c: WCfg, p: WPal, h: Float) {
+    private fun androidx.glance.layout.ColumnScope.TodaySide(ctx: Context, snap: WSnap, c: WCfg, p: WPal, w: Float, h: Float) {
         val s = snap.s
         val today = snap.today
         val items = snap.itemsOf(today, c)
         val fit = ((h - 70f) / 38f).toInt().coerceIn(0, 4)
-        Text(s.dowName(today.dayOfWeek) + " · " + snap.dateLine(c, today, s.hijriPrimary, year = false), style = txt(c, 12.5f, p.accent, 2), maxLines = 1)
+        // Drawn smaller when the side is narrow, never cut («الأحد · ٢٦ جمادى الآخرة (٦)»).
+        BmpText(ctx, c, s.dowName(today.dayOfWeek) + " · " + snap.dateLine(c, today, s.hijriPrimary, year = false), 13f, p.accent, R.font.ibmplexsansarabic_bold, w)
         Spacer(GlanceModifier.height(8.dp))
         Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
             if (items.isEmpty()) Text(s.t("Nothing left today", "لا شيء متبقٍ اليوم"), style = txt(c, 12.5f, p.tx2), maxLines = 1)
@@ -1109,9 +1135,10 @@ internal class MonthWidget : BaseWidget() {
                 NawhChip(snap, c, p, full = true)
             }
             Row(GlanceModifier.fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                s.weekdayOrder().forEach { d ->
+                val names = weekNames(s, cw, 11f * scale(c), bold = true)
+                s.weekdayOrder().forEachIndexed { i, d ->
                     Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) {
-                        Text(s.dowName(d), style = txt(c, 11f, if (s.isWeekend(d)) p.red else p.tx2, 1, TextAlign.Center), maxLines = 1)
+                        Text(names[i], style = txt(c, 11f, if (s.isWeekend(d)) p.red else p.tx2, 1, TextAlign.Center), maxLines = 1)
                     }
                 }
             }
@@ -1142,7 +1169,10 @@ internal class MonthWidget : BaseWidget() {
                                 Box(
                                     GlanceModifier.fillMaxWidth().height(bandH.dp).background(ColorProvider(fill)).cornerRadius(8.dp).padding(horizontal = 5.dp),
                                     contentAlignment = Alignment.Center,
-                                ) { Text(if (k >= 2) b.label else "", style = txt(c, if (tight) 8.5f else 9.5f, fg, 1, TextAlign.Center), maxLines = 1) }
+                                ) {
+                                    // Same short label as the app's month («إجازة الخريف (مدارس)» → «إجازة الخريف» → «الخريف»).
+                                    Text(if (k >= 2) shortLabel(b.label, k) else "", style = txt(c, if (tight) 8.5f else 9f, fg, 1, TextAlign.Center), maxLines = 1)
+                                }
                             }
                             col += k
                         }

@@ -33,6 +33,15 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 - The Today widget day number was too small and too far from the month. It is now large and centred in the free space.
 - Foldable and tablet sizes: only the Month widget is responsive today. Making Today, Moon, Next event and Agenda responsive is open work.
 
+## Large text and foldables (December 2026)
+
+- With a large system font, text was cut in the month grid (Gregorian numbers), the widgets (weekday names, band labels, range cards) and the star page (one letter per line). The grid's small numbers now use the tight text style; widget text is sized in dp; the sky card puts the star names under the label.
+- Weekday letters were the first letter of each name, so Sunday and Wednesday were both «أ». They are now «ح ن ث ر خ ج س», as in the widget previews.
+- The two-pane month gave the day pane a fixed 360 dp, leaving the grid too narrow on an unfolded phone. Now about 40 %, within 260–380 dp.
+- The year switched to a two-column list at large text sizes even on a foldable. Columns now follow the width (LYear: four).
+- The first-run wizard keeps a 560 dp column in the middle of wide screens.
+- Star labels in the sky diagram no longer overlap: a label that would cover another moves below its star or higher up, or is left out.
+
 ## Star calendar
 
 - Its own bottom tab, not mixed with holidays: some people care about it much more than others.

@@ -597,7 +597,11 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         onDay = { how = How.ZOOM; showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                         onMonth = { how = How.ZOOM; showSel = true; anchorDay = it.toEpochDay(); view = AppView.MONTH },
                     )
-                    AppView.MONTH -> Row(Modifier.fillMaxSize()) {
+                    AppView.MONTH -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // Foldables: the month keeps most of the width (about 60 %), so weekday names and both
+                    // day numbers have room; the day pane takes the rest, within 260–380 dp.
+                    val dayPaneW = (maxWidth * 0.4f).coerceIn(260.dp, 380.dp)
+                    Row(Modifier.fillMaxSize()) {
                       Column(Modifier.weight(1f).fillMaxSize()) {
                         val base = remember(s.mode, s.method, s.adjust) { s.monthIndex(today) - 1800 }
                         // The grid keeps its natural height (68 dp days); the day card fills the rest below it.
@@ -641,11 +645,12 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                               s, anchor, today, events,
                               onAgenda = { openAgendaOn(anchor) },
                               onEvent = { viewing = it },
-                              modifier = Modifier.width(360.dp).fillMaxHeight(),
+                              modifier = Modifier.width(dayPaneW).fillMaxHeight(),
                               onToday = { jumpTick++; anchorDay = today.toEpochDay() },
                               onTimeline = { openDay(anchor) },
                           )
                       }
+                    }
                     }
                     AppView.AGENDA -> AgendaScreen(
                         s, today, events, jumpTick,
@@ -798,7 +803,15 @@ private fun TitleBlock(title: String, subtitle: String?) {
             )
         }
         if (subtitle != null) {
-            Text(subtitle, fontSize = 12.5.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            // The subtitle also shrinks rather than losing its year off the end («فبراير (٢) – مارس (٣) ٢٠٢٧»).
+            var subSize by remember(subtitle) { mutableStateOf(12.5f) }
+            var subReady by remember(subtitle) { mutableStateOf(false) }
+            Text(
+                subtitle, fontSize = subSize.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, softWrap = false,
+                modifier = Modifier.drawWithContent { if (subReady) drawContent() },
+                onTextLayout = { r -> if (r.didOverflowWidth && subSize > 8.5f) subSize -= 0.5f else subReady = true },
+            )
         }
     }
 }
