@@ -629,10 +629,11 @@ private fun DayCardContent(
                 Modifier.weight(1f).offset(x = (-8).dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onAgenda).padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
+                    // Smaller rather than «الأحد ٢٦ جماد…» in a narrow day pane or with large text.
+                    FitText(
                         s.dowName(day.dayOfWeek) + " " + if (s.hijriPrimary) "${s.num(h.day)} ${s.hijriMonthName(h.month)}" else "${s.num(day.dayOfMonth)} ${s.gregMonthName(day.monthValue)}",
-                        fontSize = 18.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        Modifier.weight(1f, fill = false),
+                        fontSize = 18.sp, minSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
                     )
                     Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
