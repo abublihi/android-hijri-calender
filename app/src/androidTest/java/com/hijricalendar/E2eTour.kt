@@ -110,8 +110,11 @@ class E2eTour {
      * With [minHeightDp], only matches at least that tall count until the last try (to pick the day card's
      * event row over the tiny label of the same event in the month grid).
      */
-    private fun clickVisible(query: () -> SemanticsNodeInteractionCollection, minHeightDp: Float = 0f) {
-        val w = screen.width() + 1f; val h = screen.height() + 1f
+    private fun clickVisible(query: () -> SemanticsNodeInteractionCollection, minHeightDp: Float = 0f, avoidBar: Boolean = false) {
+        val w = screen.width() + 1f
+        // On phones the tab pill floats over the bottom of the page: a tap on a row there would hit a tab.
+        val phone = screen.width() / dm.density < 600f
+        val h = screen.height() + 1f - if (phone && avoidBar) 120f * dm.density else 0f
         val tries = 8
         val seen = StringBuilder()
         repeat(tries) { attempt ->
@@ -146,6 +149,8 @@ class E2eTour {
     }
     private fun desc(d: String) = clickVisible({ rule.onAllNodesWithContentDescription(d) })
     private fun text(t: String, sub: Boolean = false, minHeightDp: Float = 0f) = clickVisible({ rule.onAllNodesWithText(t, substring = sub) }, minHeightDp)
+    /** A row in a page that scrolls under the floating tab pill. */
+    private fun row(t: String, sub: Boolean = false) = clickVisible({ rule.onAllNodesWithText(t, substring = sub) }, avoidBar = true)
     /** A tab: a described pill on phones, a labelled rail item on wide screens. */
     private fun tab(name: String) {
         val byDesc = rule.onAllNodesWithContentDescription(name)
@@ -236,7 +241,7 @@ class E2eTour {
         section("event") {
             runCatching { tab("الشهر") }
             // The event's row in the day card (its time is not in the month grid's small label).
-            step("02-event") { text("٩:٠٠ ص – ١٠:٠٠ ص", sub = true) }
+            step("02-event") { row("٩:٠٠ ص – ١٠:٠٠ ص", sub = true) }
             step("03-event-scrolled") { scroll() }
             step("04-editor") { desc("تعديل") }
             step("05-timepick") { text("٩:٠٠ ص") }
@@ -259,18 +264,18 @@ class E2eTour {
         }
         section("stars-list") {
             tab("النجوم")
-            step("13-stars-list") { text("الأنواء") }
+            step("13-stars-list") { row("الأنواء") }
             step("13-stars-list-scrolled") { scroll() }
         }
         section("nawh") {
             tab("النجوم")
-            step("14-nawh") { text("المواسم"); text("الموسم الحالي") }
+            step("14-nawh") { row("المواسم"); row("الموسم الحالي") }
             step("15-nawh-scrolled") { scroll() }
             step("16-nawh-scrolled2") { scroll() }
         }
         section("day-card") {
             runCatching { tab("الشهر") }
-            step("17-agenda-from-card") { text(" · اليوم", sub = true) }
+            step("17-agenda-from-card") { row(" · اليوم", sub = true) }
         }
         section("timeline") {
             runCatching { tab("الشهر") }
