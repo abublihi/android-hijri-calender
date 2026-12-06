@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -85,9 +86,10 @@ class E2eTour {
         rule.waitForIdle()
         Thread.sleep(400)
         rule.waitForIdle()
-        val issues = LayoutCheck.compose(rule, ctx, dm.widthPixels.toFloat(), dm.heightPixels.toFloat())
+        val pic = runCatching { inst.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
+        val issues = LayoutCheck.compose(rule, ctx, dm.widthPixels.toFloat(), dm.heightPixels.toFloat(), pic)
         record(name, issues)
-        save(name, runCatching { inst.uiAutomation.takeScreenshot() }.getOrNull(), issues)
+        save(name, pic, issues)
     }
 
     private fun step(name: String, block: () -> Unit) {
@@ -101,6 +103,11 @@ class E2eTour {
         check(nodes.isNotEmpty()) { "nothing to click" }
         val w = dm.widthPixels + 1f; val h = dm.heightPixels + 1f
         val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.width > 0f && b.height > 0f && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h }
+        if (i < 0) {
+            // Not on screen: scroll it into view first (a short screen keeps part of the page below).
+            runCatching { all[0].performScrollTo() }
+            rule.waitForIdle()
+        }
         all[if (i >= 0) i else 0].performClick()
         rule.waitForIdle()
     }
@@ -333,7 +340,7 @@ class E2eTour {
         problems.forEach { report.append("  ✗ ").append(it).append('\n') }
         report.append("\nSteps that could not run: ${broken.size}\n")
         broken.forEach { report.append("  ! ").append(it).append('\n') }
-        report.append("\nShortened with «…» (listed, not failing): ${shortened.size}\n")
+        report.append("\nListed, not failing (shortened with «…», or maybe cut inside a dialog): ${shortened.size}\n")
         shortened.forEach { report.append("  · ").append(it).append('\n') }
         File(out, "report.txt").writeText(report.toString())
         if (problems.isNotEmpty() || broken.isNotEmpty()) {

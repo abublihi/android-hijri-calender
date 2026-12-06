@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,8 +98,12 @@ fun DayScreen(
     val blocks = remember(timed) { layoutBlocks(timed) }
 
     val density = LocalDensity.current
+    // Hours grow with the system font size, so an hour-long event still has room for its title and time.
+    val hourH = HOUR_HEIGHT * density.fontScale.coerceIn(1f, 1.5f)
+    // Below this height a block shows title and time on one line instead of cutting the time off.
+    val twoLines = with(density) { (14.sp.toDp() + 11.sp.toDp()) * 1.45f } + 12.dp
     val firstHour = (blocks.minOfOrNull { it.start }?.div(60) ?: 7).coerceIn(0, 22)
-    val scroll = rememberScrollState(with(density) { (HOUR_HEIGHT * maxOf(firstHour - 1, 0)).roundToPx() })
+    val scroll = rememberScrollState(with(density) { (hourH * maxOf(firstHour - 1, 0)).roundToPx() })
 
     val tn = tones()
     val h = remember(day, s) { HijriEngine.toHijri(day) }
@@ -160,10 +165,10 @@ fun DayScreen(
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(bottom = LocalBarInset.current)) {
-            Box(Modifier.fillMaxWidth().height(HOUR_HEIGHT * 24)) {
+            Box(Modifier.fillMaxWidth().height(hourH * 24)) {
                 // hour lines and labels
                 for (h in 0..23) {
-                    Row(Modifier.offset(y = HOUR_HEIGHT * h).fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Row(Modifier.offset(y = hourH * h).fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         Text(
                             if (s.hour24) s.pad2(h) else s.num(if (h % 12 == 0) 12 else h % 12) + " " + if (h < 12) s.t("AM", "ص") else s.t("PM", "م"),
                             fontSize = 11.sp,
@@ -178,8 +183,8 @@ fun DayScreen(
                     val full = maxWidth
                     blocks.forEach { b ->
                         val colW: Dp = full / b.cols
-                        val top = HOUR_HEIGHT * (b.start / 60f) + 8.dp
-                        val blockH = HOUR_HEIGHT * ((b.end - b.start) / 60f)
+                        val top = hourH * (b.start / 60f) + 8.dp
+                        val blockH = hourH * ((b.end - b.start) / 60f)
                         val col = eventColor(b.e.color)
                         Column(
                             Modifier
@@ -192,20 +197,29 @@ fun DayScreen(
                                 .clickable { onEvent(b.e) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text(
-                                b.e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
-                                color = cs.onSurface, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                s.timeText(b.start) + " – " + s.timeText(b.end % 1440),
-                                color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1,
-                            )
+                            val title = b.e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }
+                            val time = s.timeText(b.start) + " – " + s.timeText(b.end % 1440)
+                            if (blockH - 3.dp < twoLines) {
+                                Text(
+                                    androidx.compose.ui.text.buildAnnotatedString {
+                                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = cs.onSurface)) { append(title) }
+                                        withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 11.sp, color = cs.onSurfaceVariant)) { append("  $time") }
+                                    },
+                                    fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            } else {
+                                Text(
+                                    title,
+                                    color = cs.onSurface, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                    maxLines = if (blockH - 3.dp < twoLines * 1.6f) 1 else 2, overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(time, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                            }
                         }
                     }
                     if (day == today) {
                         val now = LocalTime.now()
-                        val y = HOUR_HEIGHT * ((now.hour * 60 + now.minute) / 60f) + 8.dp
+                        val y = hourH * ((now.hour * 60 + now.minute) / 60f) + 8.dp
                         Box(Modifier.offset(y = y).fillMaxWidth().height(2.dp).background(tn.wk))
                         Box(Modifier.offset(x = (-5).dp, y = y - 4.dp).size(10.dp).clip(CircleShape).background(tn.wk))
                     }

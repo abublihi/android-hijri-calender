@@ -582,6 +582,7 @@ fun DaySheet(
     modifier: Modifier = Modifier,
     onToday: (() -> Unit)? = null,
     onTimeline: () -> Unit = onAgenda,
+    scroll: Boolean = true,
 ) {
     val cs = MaterialTheme.colorScheme
     // Part of the page (design revision 2): a thin line above, no box, border, shadow or handle.
@@ -594,7 +595,7 @@ fun DaySheet(
                     (fadeOut(tween(90)) + slideOutVertically(tween(160)) { it / 40 })
             },
             label = "dayCard",
-        ) { d -> DayCardContent(s, d, today, events, onAgenda, onEvent, onToday, onTimeline) }
+        ) { d -> DayCardContent(s, d, today, events, onAgenda, onEvent, onToday, onTimeline, scroll) }
     }
 }
 
@@ -608,6 +609,7 @@ private fun DayCardContent(
     onEvent: (EventEntity) -> Unit,
     onToday: (() -> Unit)?,
     onTimeline: () -> Unit,
+    scroll: Boolean = true,
 ) {
     val cs = MaterialTheme.colorScheme
     val tn = tones()
@@ -618,7 +620,7 @@ private fun DayCardContent(
     val k = remember(day) { Stars.at(day) }
     val entry = s.seasonEntry(day)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp + LocalBarInset.current),
+        Modifier.fillMaxWidth().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp + LocalBarInset.current),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Header: the date opens the agenda on this day; the small button opens the day's timeline.

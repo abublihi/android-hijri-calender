@@ -89,7 +89,7 @@ jobs:
           {
             echo "# E2E ${GITHUB_SHA::7}"
             echo
-            echo "| Screen · font | Problems | Steps not run | Shortened |"
+            echo "| Screen · font | Problems | Steps not run | Listed only |"
             echo "|---|---|---|---|"
             for d in */; do
               d=${d%/}
@@ -97,7 +97,7 @@ jobs:
               [ -f "$r" ] || continue
               p=$(grep -m1 '^Problems:' "$r" | awk '{print $2}')
               s=$(grep -m1 '^Steps that could not run:' "$r" | awk '{print $NF}')
-              e=$(grep -m1 '^Shortened' "$r" | awk '{print $NF}')
+              e=$(grep -m1 '^Listed' "$r" | awk '{print $NF}')
               echo "| [$d]($d/report.txt) | ${p:-?} | ${s:-?} | ${e:-?} |"
             done
           } > README.md

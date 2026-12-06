@@ -601,8 +601,14 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                     // Foldables: the month keeps most of the width (about 60 %), so weekday names and both
                     // day numbers have room; the day pane takes the rest, within 260–380 dp.
                     val dayPaneW = (maxWidth * 0.4f).coerceIn(260.dp, 380.dp)
+                    // Short screens (a phone on its side, a small phone with large text): the grid and the day
+                    // card scroll together instead of the grid being cut at the bottom and the card squeezed away.
+                    val fullGrid = 28.dp * gridScale() + (monthCell() + 2.dp) * 6
+                    val short = if (wide) maxHeight < fullGrid else maxHeight < fullGrid + 200.dp
                     Row(Modifier.fillMaxSize()) {
-                      Column(Modifier.weight(1f).fillMaxSize()) {
+                      Column(
+                          Modifier.weight(1f).then(if (short) Modifier.fillMaxHeight().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()),
+                      ) {
                         val base = remember(s.mode, s.method, s.adjust) { s.monthIndex(today) - 1800 }
                         // The grid keeps its natural height (68 dp days); the day card fills the rest below it.
                         val first = s.monthOf(anchor).first
@@ -634,7 +640,8 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                                 s, anchor, today, events,
                                 onAgenda = { openAgendaOn(anchor) },
                                 onEvent = { viewing = it },
-                                modifier = Modifier.weight(1f).padding(top = 4.dp),
+                                modifier = if (short) Modifier.padding(top = 4.dp) else Modifier.weight(1f).padding(top = 4.dp),
+                                scroll = !short,
                                 onToday = { jumpTick++; anchorDay = today.toEpochDay() },
                                 onTimeline = { openDay(anchor) },
                             )

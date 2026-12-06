@@ -31,15 +31,15 @@ import kotlin.math.min
  * `shortened` (cut with «…») is listed in the report but does not fail: some labels shorten on purpose.
  */
 object LayoutCheck {
-    data class Issue(val kind: String, val text: String, val rect: RectF, val detail: String = "") {
-        val fails get() = kind != "shortened"
+    data class Issue(val kind: String, val text: String, val rect: RectF, val detail: String = "", val sides: String = "") {
+        val fails get() = kind != "shortened" && kind != "maybe-cut"
         override fun toString() = "$kind: «${text.take(60)}» ${detail.ifEmpty { "" }} at [${rect.left.toInt()},${rect.top.toInt()} ${rect.width().toInt()}×${rect.height().toInt()}]".trim()
     }
 
     // ---------------------------------------------------------------- Compose
 
     /** Checks every text in every window of the Compose UI that is on screen now. */
-    fun compose(rule: ComposeTestRule, ctx: android.content.Context, screenW: Float, screenH: Float): List<Issue> {
+    fun compose(rule: ComposeTestRule, ctx: android.content.Context, screenW: Float, screenH: Float, shot: android.graphics.Bitmap?): List<Issue> {
         val roots = runCatching { rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes() }.getOrDefault(emptyList())
         val resolver = androidx.compose.ui.text.font.createFontFamilyResolver(ctx)
         val issues = ArrayList<Issue>()
@@ -66,10 +66,54 @@ object LayoutCheck {
                     placedTexts += Triple(text, rect, scroller)
                 }
             }
-            issues += found
+            // A cut found from the layout is kept only when the picture shows letters running into the box's
+            // edge. Windows that are not full screen (dialogs) have no known place on the picture: listed only.
+            val rb = root.boundsInWindow
+            val fullScreen = rb.left <= 1f && rb.top <= 1f && rb.width >= screenW - 2f && rb.height >= screenH * 0.9f
+            for (i in found) {
+                if (i.kind != "cut-vertical" && i.kind != "cut-horizontal") { issues += i; continue }
+                issues += when {
+                    shot == null || !fullScreen -> i.copy(kind = "maybe-cut", detail = i.kind + ", " + i.detail + " (not checked on the picture)")
+                    i.sides.any { inkAtEdge(shot, i.rect, it) } -> i
+                    else -> null
+                } ?: continue
+            }
             issues += overlaps(placedTexts)
         }
         return issues
+    }
+
+    /**
+     * True when the picture has letter pixels on the [side] edge (T, B, L or R) of [rect]: the letters run into
+     * the edge and go on past it. Letters are pixels far from the box's most common colour (its background).
+     */
+    fun inkAtEdge(bmp: android.graphics.Bitmap, rect: RectF, side: Char): Boolean {
+        val l = rect.left.toInt().coerceIn(0, bmp.width - 1)
+        val r = (rect.right.toInt() - 1).coerceIn(0, bmp.width - 1)
+        val t = rect.top.toInt().coerceIn(0, bmp.height - 1)
+        val b = (rect.bottom.toInt() - 1).coerceIn(0, bmp.height - 1)
+        if (r - l < 2 || b - t < 2) return false
+        val counts = HashMap<Int, Int>()
+        val sx = max(1, (r - l) / 30); val sy = max(1, (b - t) / 15)
+        var y = t
+        while (y <= b) { var x = l; while (x <= r) { val p = bmp.getPixel(x, y); counts[p] = (counts[p] ?: 0) + 1; x += sx }; y += sy }
+        val bg = counts.maxByOrNull { it.value }?.key ?: return false
+        fun ink(p: Int) = Math.abs(((p shr 16) and 255) - ((bg shr 16) and 255)) + Math.abs(((p shr 8) and 255) - ((bg shr 8) and 255)) + Math.abs((p and 255) - (bg and 255)) > 120
+        // Ink on the edge inside the box, and none just outside it: the letters were cut there. Letters
+        // that are drawn past a box that does not clip have ink on both sides and are fine.
+        fun count(line: Int, horizontal: Boolean): Int {
+            var n = 0
+            if (horizontal) { if (line !in 0 until bmp.height) return 0; for (x in l..r) if (ink(bmp.getPixel(x, line))) n++ }
+            else { if (line !in 0 until bmp.width) return 0; for (yy in t..b) if (ink(bmp.getPixel(line, yy))) n++ }
+            return n
+        }
+        val (inside, outside) = when (side) {
+            'T' -> count(t, true) to count(t - 1, true)
+            'B' -> count(b, true) to count(b + 1, true)
+            'L' -> count(l, false) to count(l - 1, false)
+            else -> count(r, false) to count(r + 1, false)
+        }
+        return inside >= 2 && outside * 3 < inside
     }
 
     /** False when the node or any parent is not placed (lazy lists keep prefetched items that are not on screen). */
@@ -139,11 +183,16 @@ object LayoutCheck {
         val tol = max(1.5f, fontPx * 0.06f)
         if (clipsV && inkTop != Float.MAX_VALUE && (inkTop < -tol || inkBottom > r.size.height + tol)) {
             val by = max(-inkTop, inkBottom - r.size.height).toInt()
-            out += Issue("cut-vertical", text, rect, "letters reach ${by}px outside")
+            out += Issue("cut-vertical", text, rect, "letters reach ${by}px outside", sides = (if (inkTop < -tol) "T" else "") + (if (inkBottom > r.size.height + tol) "B" else ""))
         }
 
-        val widest = (0 until lines).maxOfOrNull { r.getLineRight(it) - r.getLineLeft(it) } ?: 0f
-        if (!ellipsized && widest - r.size.width > 1.5f) out += Issue("cut-horizontal", text, rect, "needs ${(widest - r.size.width).toInt()}px more width")
+        // One-line text wider than its box, measured with the real font (the width the semantics layout
+        // reports can be the parent's, so it is not used).
+        if (!ellipsized && lines == 1) {
+            val natural = paint.measureText(text)
+            val over = natural - rect.width()
+            if (over > max(2f, natural * 0.04f)) out += Issue("cut-horizontal", text, rect, "needs ${over.toInt()}px more width", sides = "LR")
+        }
 
         if (!ellipsized && r.multiParagraph.didExceedMaxLines) out += Issue("text-dropped", text, rect, "more lines than allowed")
 

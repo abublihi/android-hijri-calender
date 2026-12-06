@@ -194,77 +194,66 @@ fun DRow(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
-    val lineColor = cs.outlineVariant
-    // A title with wide content at the end (the widget's colour dots): side by side when both fit,
-    // otherwise the content goes under the title, so the title is never squeezed to a letter per line.
-    if (trailing != null && icon == null && leading == null && value == null && !chevron) {
-        androidx.compose.ui.layout.Layout(
-            content = {
-                Column {
-                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, color = titleColor ?: cs.onSurface)
-                    if (subtitle != null) Text(subtitle, fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .rowLine()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) { ms, cons ->
-            val w = cons.maxWidth
-            val gap = 14.dp.roundToPx()
-            val end = ms[1].measure(androidx.compose.ui.unit.Constraints(maxWidth = w))
-            val titleW = ms[0].maxIntrinsicWidth(Int.MAX_VALUE)
-            if (titleW + gap + end.width <= w) {
-                val head = ms[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = w - gap - end.width))
-                val h = maxOf(head.height, end.height, cons.minHeight)
-                layout(w, h) {
-                    head.placeRelative(0, (h - head.height) / 2)
-                    end.placeRelative(w - end.width, (h - end.height) / 2)
-                }
-            } else {
-                val head = ms[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = w))
-                val space = 8.dp.roundToPx()
-                val h = maxOf(head.height + space + end.height, cons.minHeight)
-                layout(w, h) {
-                    head.placeRelative(0, 0)
-                    end.placeRelative(0, head.height + space)
+    // Title and end (value, chevron or control) side by side when they fit. A short end keeps its place and
+    // the title wraps between words; a wide end (a long value, colour dots) goes under the title. The title
+    // is never squeezed to a letter per line, and a long value is not cut short.
+    androidx.compose.ui.layout.Layout(
+        content = {
+            Box {
+                when {
+                    leading != null -> leading()
+                    icon != null -> if (neutralTile) IconTile(icon, cs.surfaceVariant, cs.onSurface) else IconTile(icon)
                 }
             }
-        }
-        return
-    }
-    Row(
-        Modifier
+            Column {
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, color = titleColor ?: cs.onSurface)
+                if (subtitle != null) Text(subtitle, fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (value != null) Text(value, fontSize = 14.sp, color = cs.onSurfaceVariant)
+                if (chevron) Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                trailing?.invoke(this)
+            }
+        },
+        modifier = Modifier
             .fillMaxWidth()
             // Every row draws the thin line above it; on the first row it falls on the card's border.
-            .drawBehind {
-                val inset = 16.dp.toPx()
-                drawLine(lineColor, Offset(inset, 0f), Offset(size.width - inset, 0f), 1.dp.toPx())
-            }
+            .rowLine()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        when {
-            leading != null -> leading()
-            icon != null -> if (neutralTile) IconTile(icon, cs.surfaceVariant, cs.onSurface) else IconTile(icon)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, color = titleColor ?: cs.onSurface)
-            if (subtitle != null) Text(subtitle, fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
-        }
-        if (value != null || chevron) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (value != null) Text(value, fontSize = 14.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (chevron) Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+    ) { ms, cons ->
+        val w = cons.maxWidth
+        val gap = 14.dp.roundToPx()
+        val loose = androidx.compose.ui.unit.Constraints(maxWidth = w)
+        val lead = ms[0].measure(loose)
+        val x0 = if (lead.width > 0) lead.width + gap else 0
+        val avail = (w - x0).coerceAtLeast(0)
+        val end = ms[2].measure(androidx.compose.ui.unit.Constraints(maxWidth = avail))
+        val minH = cons.minHeight
+        val sideW = if (end.width > 0) avail - gap - end.width else avail
+        val titleMax = ms[1].maxIntrinsicWidth(Int.MAX_VALUE)
+        val titleMin = ms[1].minIntrinsicWidth(Int.MAX_VALUE)
+        val side = end.width == 0 || titleMax <= sideW || (end.width <= avail * 0.4f && titleMin <= sideW)
+        if (side) {
+            val head = ms[1].measure(androidx.compose.ui.unit.Constraints(maxWidth = sideW.coerceAtLeast(0)))
+            val h = maxOf(lead.height, head.height, end.height, minH)
+            layout(w, h) {
+                lead.placeRelative(0, (h - lead.height) / 2)
+                head.placeRelative(x0, (h - head.height) / 2)
+                end.placeRelative(w - end.width, (h - end.height) / 2)
+            }
+        } else {
+            val head = ms[1].measure(androidx.compose.ui.unit.Constraints(maxWidth = avail))
+            val space = 6.dp.roundToPx()
+            val h = maxOf(lead.height, head.height + space + end.height, minH)
+            val top = (h - (head.height + space + end.height)) / 2
+            layout(w, h) {
+                lead.placeRelative(0, (h - lead.height) / 2)
+                head.placeRelative(x0, top)
+                end.placeRelative(x0, top + head.height + space)
             }
         }
-        trailing?.invoke(this)
     }
 }
 
