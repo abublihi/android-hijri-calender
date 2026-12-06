@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.hijricalendar
 
@@ -347,6 +347,8 @@ fun MonthScreen(
         }
         // The chosen day's mint square glides from day to day (design: transitions, 220 ms).
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val cellH = monthCell()
+        val k = gridScale()
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val cw = maxWidth / 7
             val selIdx = if (selectedDay == null) -1 else cells.indexOfFirst { it.date == selectedDay }
@@ -354,21 +356,21 @@ fun MonthScreen(
                 val pos = selIdx + off
                 val c = pos % 7
                 val tx = if (rtl) maxWidth - cw * (c + 1) else cw * c
-                val ty = (MONTH_CELL + 2.dp) * (pos / 7)
+                val ty = (cellH + 2.dp) * (pos / 7)
                 val ax by androidx.compose.animation.core.animateDpAsState(tx, tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "selX")
                 val ay by androidx.compose.animation.core.animateDpAsState(ty, tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "selY")
                 Box(
                     Modifier
                         .align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
                         .absoluteOffset(x = ax + 1.dp, y = ay)
-                        .size(cw - 2.dp, MONTH_CELL)
+                        .size(cw - 2.dp, cellH)
                         .clip(RoundedCornerShape(16.dp))
                         .background(cs.primaryContainer),
                 )
             }
             Column {
             for (r in 0 until rows) {
-                Box(Modifier.fillMaxWidth().height(MONTH_CELL + 2.dp).padding(bottom = 2.dp)) {
+                Box(Modifier.fillMaxWidth().height(cellH + 2.dp).padding(bottom = 2.dp)) {
                     Row(Modifier.fillMaxSize()) {
                         for (c in 0..6) {
                             val idx = r * 7 + c - off
@@ -398,7 +400,7 @@ fun MonthScreen(
                                 Modifier
                                     .weight(cnt.toFloat())
                                     .padding(horizontal = 2.dp)
-                                    .height(15.dp)
+                                    .height(15.dp * k)
                                     .clip(
                                         RoundedCornerShape(
                                             topStart = if (starts) round else 3.dp, bottomStart = if (starts) round else 3.dp,
@@ -442,6 +444,18 @@ internal fun shortLabel(label: String, cells: Int): String {
 
 /** Height of a day in the month grid (design: 68). */
 internal val MONTH_CELL = 68.dp
+
+/**
+ * How much the month grid's fixed boxes grow with the system font size (1 at normal text, at most 1.5).
+ * With large text the numbers, the Gregorian line, the bands and the event pills need taller boxes, or they
+ * were cut and the pills covered the Gregorian numbers.
+ */
+@Composable
+internal fun gridScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+
+/** Height of a day in the month grid at the current font size. */
+@Composable
+internal fun monthCell(): androidx.compose.ui.unit.Dp = MONTH_CELL * gridScale()
 
 /** Kinds of general event drawn as bands, in priority order. */
 enum class BandKind { HOLIDAY, EXAM, SCHOOL, RAMADAN }
@@ -494,6 +508,7 @@ private fun RowScope.MonthCell(
     val seasonStart = remember(cell.date, s.starsSeason) { s.starsSeason && Stars.at(cell.date).isSeasonStart }
     val white = s.whiteDays && cell.hijri.day in 13..15
     val pill = !hasBand && events.isNotEmpty()
+    val k = gridScale()
 
     Box(
         Modifier
@@ -510,7 +525,7 @@ private fun RowScope.MonthCell(
         }
         Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.height(30.dp).then(if (isToday) Modifier.size(30.dp).clip(CircleShape).background(cs.primary) else Modifier),
+                Modifier.height(30.dp * k).then(if (isToday) Modifier.size(30.dp * k).clip(CircleShape).background(cs.primary) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -526,7 +541,7 @@ private fun RowScope.MonthCell(
                 )
             }
             // Tight style: the Arabic font's tall line box otherwise pushes the digits below this row and cuts them.
-            Row(Modifier.height(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.height(14.dp * k), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (cell.secondary != null) {
                     Text(
                         s.num(cell.secondary), fontSize = 10.sp, lineHeight = 12.sp, style = androidx.compose.material3.LocalTextStyle.current.merge(Tight), maxLines = 1, softWrap = false,
@@ -546,7 +561,7 @@ private fun RowScope.MonthCell(
                     .align(Alignment.BottomCenter)
                     .padding(start = 3.dp, end = 3.dp, bottom = 3.dp)
                     .fillMaxWidth()
-                    .height(15.dp)
+                    .height(15.dp * k)
                     .clip(RoundedCornerShape(8.dp))
                     .background(col.copy(alpha = if (tn.dark) 0.25f else 0.15f))
                     .padding(horizontal = 5.dp),
@@ -627,7 +642,12 @@ private fun DayCardContent(
                 contentAlignment = Alignment.Center,
             ) { Icon(Ic.timeline, contentDescription = s.t("Day timeline", "الجدول الزمني لليوم"), tint = cs.onSurface, modifier = Modifier.size(20.dp)) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clipToBounds()) {
+        // The chips wrap onto a second line when they do not fit (narrow phones, large text); in one row the
+        // last ones were squeezed to a few pixels.
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             if (day != today && onToday != null) {
                 Text(
                     s.t("Back to today", "العودة لليوم"),
@@ -904,7 +924,7 @@ fun AgendaScreen(
                     Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         r.starLine?.let { Text(it, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = tn.sea) }
                         if (r.occ != null || r.specials.isNotEmpty()) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clipToBounds()) {
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 r.occ?.let { DChip(it.label(s), tn.goldC, tn.gold, Ic.moon) }
                                 r.specials.forEach { sp ->
                                     val school = sp.kind == SpecialKind.SCHOOL

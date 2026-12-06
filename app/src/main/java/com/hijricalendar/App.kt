@@ -607,8 +607,9 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
                         // The grid keeps its natural height (68 dp days); the day card fills the rest below it.
                         val first = s.monthOf(anchor).first
                         val rowsShown = (s.offset(first) + s.monthOf(anchor).len + 6) / 7
+                        val cellH = monthCell()
                         val gridH by androidx.compose.animation.core.animateDpAsState(
-                            28.dp + (MONTH_CELL + 2.dp) * rowsShown, tween(220), label = "gridH",
+                            28.dp * gridScale() + (cellH + 2.dp) * rowsShown, tween(220), label = "gridH",
                         )
                         Box(Modifier.fillMaxWidth().height(gridH)) {
                             AbsPager(
@@ -799,7 +800,7 @@ private fun TitleBlock(title: String, subtitle: String?) {
                 title, fontFamily = Amiri, fontSize = size.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false, style = Tight,
                 modifier = Modifier.drawWithContent { if (ready) drawContent() },
-                onTextLayout = { r -> if (r.didOverflowWidth && size > 18f) size -= 1.5f else ready = true },
+                onTextLayout = { r -> if (r.didOverflowWidth && size > 12f) size -= 1.5f else ready = true },
             )
         }
         if (subtitle != null) {

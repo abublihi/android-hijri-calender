@@ -195,6 +195,47 @@ fun DRow(
 ) {
     val cs = MaterialTheme.colorScheme
     val lineColor = cs.outlineVariant
+    // A title with wide content at the end (the widget's colour dots): side by side when both fit,
+    // otherwise the content goes under the title, so the title is never squeezed to a letter per line.
+    if (trailing != null && icon == null && leading == null && value == null && !chevron) {
+        androidx.compose.ui.layout.Layout(
+            content = {
+                Column {
+                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp, color = titleColor ?: cs.onSurface)
+                    if (subtitle != null) Text(subtitle, fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) { trailing() }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .rowLine()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) { ms, cons ->
+            val w = cons.maxWidth
+            val gap = 14.dp.roundToPx()
+            val end = ms[1].measure(androidx.compose.ui.unit.Constraints(maxWidth = w))
+            val titleW = ms[0].maxIntrinsicWidth(Int.MAX_VALUE)
+            if (titleW + gap + end.width <= w) {
+                val head = ms[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = w - gap - end.width))
+                val h = maxOf(head.height, end.height, cons.minHeight)
+                layout(w, h) {
+                    head.placeRelative(0, (h - head.height) / 2)
+                    end.placeRelative(w - end.width, (h - end.height) / 2)
+                }
+            } else {
+                val head = ms[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = w))
+                val space = 8.dp.roundToPx()
+                val h = maxOf(head.height + space + end.height, cons.minHeight)
+                layout(w, h) {
+                    head.placeRelative(0, 0)
+                    end.placeRelative(0, head.height + space)
+                }
+            }
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -288,7 +329,7 @@ fun Seg(items: List<String>, selected: Int, modifier: Modifier = Modifier, heigh
 @Composable
 fun DChip(text: String, bg: Color, fg: Color, icon: ImageVector? = null, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(26.dp).clip(RoundedCornerShape(13.dp)).background(bg).padding(horizontal = 10.dp),
+        modifier.heightIn(min = 26.dp).clip(RoundedCornerShape(13.dp)).background(bg).padding(horizontal = 10.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {

@@ -61,9 +61,8 @@ object LayoutCheck {
                     val text = r.layoutInput.text.text
                     if (text.isBlank()) continue
                     val b = n.boundsInWindow
-                    val pos = n.positionInWindow
                     val rect = RectF(b.left, b.top, b.right, b.bottom)
-                    found += textIssues(r, text, rect, pos.x, pos.y, b, resolver)
+                    found += textIssues(r, text, rect, resolver)
                     placedTexts += Triple(text, rect, scroller)
                 }
             }
@@ -100,8 +99,8 @@ object LayoutCheck {
      * The font's line box is often taller than the letters, so only ink that falls outside counts.
      */
     private fun textIssues(
-        r: TextLayoutResult, text: String, rect: RectF, x0: Float, y0: Float,
-        visibleInWindow: androidx.compose.ui.geometry.Rect, resolver: androidx.compose.ui.text.font.FontFamily.Resolver,
+        r: TextLayoutResult, text: String, rect: RectF,
+        resolver: androidx.compose.ui.text.font.FontFamily.Resolver,
     ): List<Issue> {
         val out = ArrayList<Issue>()
         val style = r.layoutInput.style
@@ -132,17 +131,19 @@ object LayoutCheck {
             inkTop = min(inkTop, base + bounds.top)
             inkBottom = max(inkBottom, base + bounds.bottom)
         }
-        // What is drawn: the text's own box, cut further by any parent that clips it.
-        val boxTop = max(0f, visibleInWindow.top - y0)
-        val boxBottom = min(r.size.height.toFloat(), visibleInWindow.bottom - y0)
+        // A Text clips its drawing to its own box only when its layout is bigger than the box (a fixed-height
+        // row, a chip, a cell). Then letters whose ink falls outside the box are really cut. Ink that only
+        // spills out of a box that does not clip (a tall Arabic letter in a roomy bar) is drawn and is fine.
+        // The width the semantics layout reports can be the parent's, so widths are compared line by line.
+        val clipsV = r.multiParagraph.height > r.size.height + 0.5f
         val tol = max(1.5f, fontPx * 0.06f)
-        if (inkTop != Float.MAX_VALUE && (inkTop < boxTop - tol || inkBottom > boxBottom + tol)) {
-            val by = max(boxTop - inkTop, inkBottom - boxBottom).toInt()
+        if (clipsV && inkTop != Float.MAX_VALUE && (inkTop < -tol || inkBottom > r.size.height + tol)) {
+            val by = max(-inkTop, inkBottom - r.size.height).toInt()
             out += Issue("cut-vertical", text, rect, "letters reach ${by}px outside")
         }
 
-        val overW = r.multiParagraph.width - r.size.width
-        if (!ellipsized && r.didOverflowWidth && overW > 1.5f) out += Issue("cut-horizontal", text, rect, "needs ${overW.toInt()}px more width")
+        val widest = (0 until lines).maxOfOrNull { r.getLineRight(it) - r.getLineLeft(it) } ?: 0f
+        if (!ellipsized && widest - r.size.width > 1.5f) out += Issue("cut-horizontal", text, rect, "needs ${(widest - r.size.width).toInt()}px more width")
 
         if (!ellipsized && r.multiParagraph.didExceedMaxLines) out += Issue("text-dropped", text, rect, "more lines than allowed")
 

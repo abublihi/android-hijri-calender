@@ -767,7 +767,9 @@ internal class SeasonWidget : BaseWidget() {
                     Spacer(GlanceModifier.width(5.dp))
                     Text(s.t("Season", "الموسم"), style = txt(c, 12f, SEA_STAR, 1), maxLines = 1)
                 }
-                BmpText(ctx, c, season, minOf(36f, h * 0.27f), white, R.font.amiri_bold, w)
+                // The name gives way first on short widgets, so «نوء …» at the bottom keeps its place
+                // (about 74 dp go to the other lines and gaps; the drawn name is about 1.2 × its size tall).
+                BmpText(ctx, c, season, minOf(36f, h * 0.27f, ((h - 32f - 74f) / 1.2f).coerceAtLeast(14f)), white, R.font.amiri_bold, w)
                 Spacer(GlanceModifier.height(4.dp))
                 SkyBar(w, frac)
                 Spacer(GlanceModifier.height(8.dp))
