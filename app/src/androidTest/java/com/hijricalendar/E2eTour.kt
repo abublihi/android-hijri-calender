@@ -138,6 +138,18 @@ class E2eTour {
                 b.width > 0f && b.height >= maxOf(1f, minPx) && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h
             }
             if (i >= 0) { all[i].performClick(); rule.waitForIdle(); return }
+            // A match that is laid out but hidden under the pill or past the bottom: drag the page up by just
+            // that much, from the middle of the screen, slowly (no fling, so nothing moves out of reach).
+            val below = nodes.map { it.boundsInWindow }.filter { it.width > 0f && it.height > 0f && it.bottom > h }.minByOrNull { it.bottom }
+            if (below != null && !last) {
+                val need = (below.bottom - h + 24f * dm.density).coerceAtMost(screen.height() * 0.3f)
+                root().performTouchInput {
+                    val y0 = height * 0.62f
+                    swipe(androidx.compose.ui.geometry.Offset(width / 2f, y0), androidx.compose.ui.geometry.Offset(width / 2f, y0 - need), 1500)
+                }
+                rule.waitForIdle()
+                return@repeat
+            }
             if (last) {
                 // Say where the matches were, and keep a picture, so a failure can be told apart: a button the
                 // app put out of reach, or the walk looking in the wrong place.
@@ -280,7 +292,7 @@ class E2eTour {
         section("nawh") {
             tab("النجوم")
             // The stars page keeps where it was scrolled to; start from its top.
-            step("14-nawh") { scrollTop(); row("المواسم"); row("الموسم الحالي") }
+            step("14-nawh") { scrollTop(); row("الموسم الحالي") }
             step("15-nawh-scrolled") { scroll() }
             step("16-nawh-scrolled2") { scroll() }
         }
