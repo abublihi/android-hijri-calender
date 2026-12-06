@@ -139,14 +139,16 @@ class E2eTour {
                 b.width > 0f && b.height >= maxOf(1f, minPx) && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h
             }
             if (i >= 0) { all[i].performClick(); rule.waitForIdle(); return }
-            // A match that is laid out but hidden under the pill or past the bottom: drag the page up by just
-            // that much, from the middle of the screen, slowly (no fling, so nothing moves out of reach).
+            // A match that is laid out but hidden under the pill or past the bottom: drag its own list up by just
+            // that much, slowly (no fling). The drag starts on the visible top of the match, so it moves the list
+            // the match is in (a drag on the month grid would pick another day instead).
             val below = nodes.map { it.boundsInWindow }.filter { it.width > 0f && it.height > 0f && it.bottom > h }.minByOrNull { it.bottom }
             if (below != null && !last) {
                 val need = (below.bottom - h + 24f * dm.density).coerceAtMost(screen.height() * 0.3f)
+                val y0 = minOf(below.top + 8f * dm.density, h - 8f * dm.density)
+                val x0 = (below.left + below.right) / 2f
                 root().performTouchInput {
-                    val y0 = height * 0.62f
-                    swipe(androidx.compose.ui.geometry.Offset(width / 2f, y0), androidx.compose.ui.geometry.Offset(width / 2f, y0 - need), 1500)
+                    swipe(androidx.compose.ui.geometry.Offset(x0, y0), androidx.compose.ui.geometry.Offset(x0, y0 - need), 1500)
                 }
                 rule.waitForIdle()
                 return@repeat
