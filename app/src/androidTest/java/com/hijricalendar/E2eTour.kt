@@ -196,6 +196,9 @@ class E2eTour {
         section("month") {
             runCatching { tab("الشهر") }
             step("01-month") {}
+            // Short screens scroll the month: the last weeks must be reachable.
+            step("01-month-scrolled") { scroll() }
+            runCatching { root().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.8f, durationMillis = 300) }; rule.waitForIdle() }
             // Neighbouring months, including ones full of bands (school holidays, Ramadan, Eid).
             for (k in 1..4) step("01-month-next-$k") { root().performTouchInput { swipeRight() }; rule.waitForIdle() }
             step("01-month-prev") { repeat(6) { root().performTouchInput { swipeLeft() }; rule.waitForIdle() } }
