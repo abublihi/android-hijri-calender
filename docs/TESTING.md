@@ -25,6 +25,10 @@ screen gives. On each step it checks the text with `LayoutCheck.kt`:
 | `word-split` | a line break inside a word |
 | `overlap` | two texts drawn over each other |
 | `shortened` | shortened with «…»: listed, does not fail |
+| `maybe-cut` | looks cut in a dialog that is not full screen, where the picture cannot confirm it: listed, does not fail |
+
+A cut found from the text layout counts only when the picture confirms it: the letters reach the edge of
+their box and nothing is drawn just outside it (letters drawn past a box that does not clip are fine).
 
 Screens (size in dp) and font sizes:
 
