@@ -15,6 +15,8 @@ android {
         targetSdk = 34
         versionCode = 2
         versionName = "0.2.0"
+        // End-to-end walk on an emulator (androidTest/E2eTour.kt, run by .github/workflows/e2e.yml).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -74,4 +76,12 @@ dependencies {
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.26.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.26.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+
+    // End-to-end walk on an emulator for every screen size and font size (.github/workflows/e2e.yml).
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.09.03"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }

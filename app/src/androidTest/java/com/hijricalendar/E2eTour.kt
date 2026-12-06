@@ -1,0 +1,302 @@
+package com.hijricalendar
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.View
+import android.widget.FrameLayout
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.compose
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+import java.util.Locale
+
+/**
+ * End-to-end walk on a real Android device or emulator: opens the app, goes through every screen, and on
+ * each one saves a picture and checks the text with [LayoutCheck]. Then it draws every widget at the sizes
+ * a launcher gives it and checks those too.
+ *
+ * Run by .github/e2e/run.sh for each screen size and font size (instrumentation argument `label`).
+ * Results go to the app's external files folder, `e2e/<label>`: one PNG per step (problems boxed in red)
+ * and report.txt. The test fails when any step could not run or any problem was found.
+ */
+@OptIn(androidx.glance.ExperimentalGlanceApi::class)
+@RunWith(AndroidJUnit4::class)
+class E2eTour {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val ctx: Context get() = inst.targetContext
+    private val label = InstrumentationRegistry.getArguments().getString("label") ?: "local"
+    private val out by lazy { File(ctx.getExternalFilesDir(null), "e2e/$label").apply { deleteRecursively(); mkdirs() } }
+    private val dm get() = ctx.resources.displayMetrics
+    private val report = StringBuilder()
+    private val problems = ArrayList<String>()
+    private val shortened = ArrayList<String>()
+    private val broken = ArrayList<String>()
+
+    // ---------------------------------------------------------------- helpers
+
+    private fun save(name: String, bmp: Bitmap?, issues: List<LayoutCheck.Issue>) {
+        if (bmp == null) return
+        val copy = bmp.copy(Bitmap.Config.ARGB_8888, true)
+        val c = Canvas(copy)
+        val red = Paint().apply { style = Paint.Style.STROKE; strokeWidth = 4f; color = 0xFFE53935.toInt() }
+        val amber = Paint().apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0xFFFFA000.toInt() }
+        issues.forEach { c.drawRect(it.rect, if (it.fails) red else amber) }
+        File(out, "$name.png").outputStream().use { copy.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
+
+    private fun record(name: String, issues: List<LayoutCheck.Issue>) {
+        // One line per problem; the same text on the same screen is reported once.
+        issues.distinctBy { it.kind + it.text }.forEach {
+            val line = "$name · $it"
+            if (it.fails) problems += line else shortened += line
+        }
+    }
+
+    /** Waits for the screen to settle, checks it, and saves the picture with the problems boxed. */
+    private fun shot(name: String) {
+        rule.waitForIdle()
+        Thread.sleep(400)
+        rule.waitForIdle()
+        val issues = LayoutCheck.compose(rule, dm.widthPixels.toFloat(), dm.heightPixels.toFloat())
+        record(name, issues)
+        save(name, runCatching { inst.uiAutomation.takeScreenshot() }.getOrNull(), issues)
+    }
+
+    private fun step(name: String, block: () -> Unit) {
+        runCatching { block(); shot(name) }
+            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(200)}" }
+    }
+
+    /** Clicks the first match that is on screen (the pagers keep neighbouring pages laid out off screen). */
+    private fun clickVisible(all: SemanticsNodeInteractionCollection) {
+        val nodes = all.fetchSemanticsNodes()
+        check(nodes.isNotEmpty()) { "nothing to click" }
+        val w = dm.widthPixels + 1f; val h = dm.heightPixels + 1f
+        val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.width > 0f && b.height > 0f && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h }
+        all[if (i >= 0) i else 0].performClick()
+        rule.waitForIdle()
+    }
+    private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
+    private fun text(t: String, sub: Boolean = false) = clickVisible(rule.onAllNodesWithText(t, substring = sub))
+    /** A tab: a described pill on phones, a labelled rail item on wide screens. */
+    private fun tab(name: String) {
+        val byDesc = rule.onAllNodesWithContentDescription(name)
+        if (byDesc.fetchSemanticsNodes().isNotEmpty()) clickVisible(byDesc) else text(name)
+    }
+    private fun back() { runCatching { Espresso.pressBackUnconditionally() }; rule.waitForIdle() }
+    private fun root() = rule.onAllNodes(isRoot())[0]
+    private fun scroll() { root().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.35f, durationMillis = 600) }; rule.waitForIdle() }
+    private fun scrollTop() { repeat(8) { root().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.8f, durationMillis = 300) } }; rule.waitForIdle() }
+    private fun prefs(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) = runBlocking { ctx.ds.edit { block(it) } }
+
+    // ---------------------------------------------------------------- the walk
+
+    @Test
+    fun tour() {
+        report.append("E2E $label · ${dm.widthPixels}×${dm.heightPixels}px · ${(dm.widthPixels / dm.density).toInt()}×${(dm.heightPixels / dm.density).toInt()}dp · font ${ctx.resources.configuration.fontScale}\n\n")
+        prefs {
+            it[K.onboarded] = true
+            it[K.arabic] = true
+            it[K.theme] = 1
+            it[K.school] = true
+            it[K.starsNawh] = true
+        }
+        seedEvents()
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            rule.waitForIdle()
+            app()
+            prefs { p -> p[K.onboarded] = false }
+            rule.waitForIdle()
+            step("onboarding-1") {}
+            for (i in 2..5) step("onboarding-$i") { text("التالي") }
+        }
+        runCatching {
+            val i = android.content.Intent(ctx, WidgetConfigActivity::class.java).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 42)
+            ActivityScenario.launch<WidgetConfigActivity>(i).use {
+                runCatching { rule.waitUntil(5_000) { rule.onAllNodesWithText("تم").fetchSemanticsNodes().isNotEmpty() } }
+                step("widget-settings") {}
+                step("widget-settings-2") { scroll() }
+                step("widget-settings-3") { scroll() }
+            }
+        }.onFailure { broken += "widget-settings: ${it::class.simpleName}: ${it.message?.take(200)}" }
+        widgets()
+        finish()
+    }
+
+    private fun seedEvents() {
+        val today = LocalDate.now().toEpochDay()
+        runBlocking {
+            AppDb.get(ctx).dao().upsertAll(
+                listOf(
+                    EventEntity(title = "اجتماع الفريق", startDay = today, endDay = today, startMin = 540, endMin = 600, allDay = false, color = 5,
+                        location = "المكتب · الطابق الثالث", notes = "مراجعة خطة الربع القادم وتوزيع المهام.", repeat = "WEEKLY", reminders = "10,1440"),
+                    EventEntity(title = "غداء مع أحمد", startDay = today, endDay = today, startMin = 780, endMin = 840, allDay = false, color = 8),
+                    EventEntity(title = "موعد الطبيب", startDay = today, endDay = today, startMin = 1050, endMin = 1110, allDay = false, color = 10),
+                    EventEntity(title = "مراجعة التقرير الشهري", startDay = today + 1, endDay = today + 1, startMin = 600, endMin = 660, allDay = false, color = 2),
+                    EventEntity(title = "التمرين", startDay = today + 2, endDay = today + 2, startMin = 1080, endMin = 1140, allDay = false, color = 8),
+                    EventEntity(title = "رحلة العائلة إلى الطائف", startDay = today + 4, endDay = today + 7, allDay = true, color = 3),
+                    EventEntity(title = "تسليم", startDay = today - 5, endDay = today - 5, allDay = true, color = 2),
+                ),
+            )
+        }
+    }
+
+    private fun app() {
+        step("01-month") {}
+        // Neighbouring months, including ones full of bands (school holidays, Ramadan, Eid).
+        for (k in 1..4) step("01-month-next-$k") { root().performTouchInput { swipeRight() }; rule.waitForIdle() }
+        step("01-month-prev") { repeat(5) { root().performTouchInput { swipeLeft() }; rule.waitForIdle() } }
+        step("01-month-today") { desc("اليوم") }
+        step("02-event") { text("اجتماع الفريق") }
+        step("03-event-scrolled") { scroll() }
+        step("04-editor") { desc("تعديل") }
+        step("05-timepick") { text("٩:٠٠ ص") }
+        step("06-datepick") { text("إلغاء"); text("يبدأ") }
+        step("07-editor-scrolled") { text("تم"); scroll() }
+        step("08-back-to-month") { desc("إلغاء"); back() }
+        step("09-layers") { desc("الطبقات") }
+        step("10-year") { text("تم"); tab("السنة") }
+        step("10-year-scrolled") { scroll() }
+        step("11-agenda") { tab("الأجندة") }
+        step("11-agenda-scrolled") { scroll() }
+        step("12-stars") { tab("النجوم") }
+        for (k in 1..6) step("12-stars-$k") { scroll() }
+        runCatching { scrollTop() }
+        step("13-stars-list") { text("الأنواء") }
+        step("13-stars-list-scrolled") { scroll() }
+        runCatching { scrollTop() }
+        step("14-nawh") { text("المواسم"); text("الموسم الحالي") }
+        step("15-nawh-scrolled") { scroll() }
+        step("16-nawh-scrolled2") { scroll() }
+        step("17-agenda-from-card") { back(); tab("الشهر"); text(" · اليوم", sub = true) }
+        step("17-day-timeline") { back(); tab("الشهر"); desc("الجدول الزمني لليوم") }
+        step("18-new-event") { back(); desc("حدث جديد") }
+        step("19-settings") { desc("إلغاء"); desc("الإعدادات") }
+        for (k in 2..7) step("19-settings-$k") { scroll() }
+        step("20-pick-sheet") { back(); desc("الإعدادات"); text("اللغة") }
+        runCatching { back(); back() }
+    }
+
+    // ---------------------------------------------------------------- widgets
+
+    /**
+     * Every widget, drawn from its real RemoteViews in Arabic (right to left) the way a launcher draws it, at
+     * the sizes this device's home screen gives: a launcher-like grid (4 columns on phones, 6 on foldables
+     * and tablets in portrait, 8 on tablets in landscape) and the usual spans of each widget. With the
+     * instrumentation argument `designSizes=true` the design's fixed sizes are drawn too.
+     */
+    private fun widgets() {
+        val args = InstrumentationRegistry.getArguments()
+        if (args.getString("widgets") == "false") return
+        val ar = Configuration(ctx.resources.configuration).apply { setLocale(Locale("ar")); setLayoutDirection(Locale("ar")) }
+        val wctx = ctx.createConfigurationContext(ar)
+        val d = dm.density
+        val wDp = dm.widthPixels / d
+        val hDp = dm.heightPixels / d
+        val cols = when {
+            wDp < 600f -> 4
+            wDp < 1000f -> 6
+            else -> 8
+        }
+        val cellW = (wDp - 83f) / cols
+        val cellH = minOf(cellW * 1.11f, 110f)
+        val rows = ((hDp - 180f) / cellH).toInt().coerceIn(3, 8)
+        report.append("Home-screen grid used for widgets: $cols×$rows cells of ${cellW.toInt()}×${cellH.toInt()} dp\n\n")
+
+        val kinds = listOf<Triple<String, () -> GlanceAppWidget, List<Pair<Int, Int>>>>(
+            Triple("moon", { MoonWidget() }, listOf(1 to 1, 2 to 1, 2 to 2)),
+            Triple("strip", { StripWidget() }, listOf(2 to 1, 4 to 1, cols to 1)),
+            Triple("season", { SeasonWidget() }, listOf(2 to 1, 4 to 1, 2 to 2, 4 to 2)),
+            Triple("today", { TodayWidget() }, listOf(2 to 2, 4 to 2, 3 to 3)),
+            Triple("next", { NextWidget() }, listOf(2 to 2, 4 to 2)),
+            Triple("agenda", { AgendaWidget() }, listOf(4 to 2, 4 to 3, 4 to 4, cols to 4)),
+            Triple("month", { MonthWidget() }, listOf(4 to 3, 4 to 4, 4 to 5, 4 to 6, cols to 4, cols to 5, minOf(cols, 6) to rows)),
+        )
+        val list = ArrayList<Triple<String, GlanceAppWidget, Pair<Int, Int>>>()
+        for ((name, make, spans) in kinds) {
+            spans.filter { (c, r) -> c <= cols && r <= rows }.distinct().forEach { (c, r) ->
+                list += Triple("$name-${c}x$r", make(), (c * cellW).toInt() to (r * cellH).toInt())
+            }
+        }
+        if (args.getString("designSizes") == "true") {
+            list += listOf(
+                Triple("design-moon-1x1", MoonWidget(), 72 to 72),
+                Triple("design-strip-1x4", StripWidget(), 310 to 76),
+                Triple("design-season-2x4", SeasonWidget(), 310 to 166),
+                Triple("design-today-2x2", TodayWidget(), 150 to 166),
+                Triple("design-next-2x2", NextWidget(), 150 to 166),
+                Triple("design-agenda-4x4", AgendaWidget(), 310 to 346),
+                Triple("design-month-3x4", MonthWidget(), 310 to 256),
+                Triple("design-month-4x4", MonthWidget(), 310 to 346),
+                Triple("design-month-tall", MonthWidget(), 350 to 512),
+                Triple("design-month-full", MonthWidget(), 358 to 700),
+                Triple("design-month-6x4", MonthWidget(), 470 to 346),
+            )
+        }
+        for ((name, w, size) in list) {
+            runCatching {
+                val rv = runBlocking { w.compose(wctx, size = DpSize(size.first.dp, size.second.dp)) }
+                var bmp: Bitmap? = null
+                var issues: List<LayoutCheck.Issue> = emptyList()
+                inst.runOnMainSync {
+                    val v = rv.apply(wctx, FrameLayout(wctx))
+                    val wpx = (size.first * d).toInt(); val hpx = (size.second * d).toInt()
+                    v.measure(View.MeasureSpec.makeMeasureSpec(wpx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(hpx, View.MeasureSpec.EXACTLY))
+                    v.layout(0, 0, wpx, hpx)
+                    issues = LayoutCheck.views(v)
+                    bmp = Bitmap.createBitmap(wpx, hpx, Bitmap.Config.ARGB_8888).also { b ->
+                        val cv = Canvas(b)
+                        cv.drawColor(0xFFE8C6A6.toInt())
+                        v.draw(cv)
+                    }
+                }
+                record("widget-$name (${size.first}×${size.second}dp)", issues)
+                save("widget-$name", bmp, issues)
+            }.onFailure { broken += "widget-$name: ${it::class.simpleName}: ${it.message?.take(200)}" }
+        }
+    }
+
+    // ---------------------------------------------------------------- report
+
+    private fun finish() {
+        report.append("Problems: ${problems.size}\n")
+        problems.forEach { report.append("  ✗ ").append(it).append('\n') }
+        report.append("\nSteps that could not run: ${broken.size}\n")
+        broken.forEach { report.append("  ! ").append(it).append('\n') }
+        report.append("\nShortened with «…» (listed, not failing): ${shortened.size}\n")
+        shortened.forEach { report.append("  · ").append(it).append('\n') }
+        File(out, "report.txt").writeText(report.toString())
+        if (problems.isNotEmpty() || broken.isNotEmpty()) {
+            fail("$label: ${problems.size} problems, ${broken.size} steps could not run.\n" + (problems + broken).take(15).joinToString("\n"))
+        }
+    }
+}

@@ -40,6 +40,7 @@ Pushing to `main` runs `.github/workflows/build.yml`, which builds the APK and p
 
 - [docs/PRINCIPLES.md](docs/PRINCIPLES.md): how the owner thinks about the product, what matters to them, and how precise to be.
 - [docs/WIDGETS.md](docs/WIDGETS.md): the widget system in detail (kinds, settings, sizing, pitfalls).
+- [docs/TESTING.md](docs/TESTING.md): the screens walk and the end-to-end walk on every screen size and font size. When the owner says E2E failed, read the `e2e` branch (README.md, then the failing folder's report.txt and pictures) and fix the cause.
 - [docs/DECISIONS.md](docs/DECISIONS.md): what was tried, changed or removed, and why. Check it before reintroducing anything.
 
 ## How to work with the owner
