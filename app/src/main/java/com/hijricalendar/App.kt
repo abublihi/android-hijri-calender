@@ -806,6 +806,8 @@ private fun TitleBlock(title: String, subtitle: String?) {
             Text(
                 title, fontFamily = Amiri, fontSize = size.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false, style = Tight,
+                // The fixed box keeps the bar's height; Amiri's long tails («م», «ى», «إ») draw past it, not cut.
+                overflow = androidx.compose.ui.text.style.TextOverflow.Visible,
                 modifier = Modifier.drawWithContent { if (ready) drawContent() },
                 onTextLayout = { r -> if (r.didOverflowWidth && size > 12f) size -= 1.5f else ready = true },
             )
@@ -818,7 +820,7 @@ private fun TitleBlock(title: String, subtitle: String?) {
                 subtitle, fontSize = subSize.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, softWrap = false,
                 modifier = Modifier.drawWithContent { if (subReady) drawContent() },
-                onTextLayout = { r -> if (r.didOverflowWidth && subSize > 8.5f) subSize -= 0.5f else subReady = true },
+                onTextLayout = { r -> if (r.didOverflowWidth && subSize > 7f) subSize -= 0.5f else subReady = true },
             )
         }
     }
@@ -950,9 +952,10 @@ private fun LayersSheet(vm: AppViewModel, s: Settings, onDismiss: () -> Unit) {
     @Composable
     fun Tag(text: String, bg: Color, fg: Color) {
         Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
-            Text(
+            // Smaller rather than cut at large text sizes («البيض», «رمضان»).
+            FitText(
                 text, Modifier.clip(RoundedCornerShape(9.dp)).background(bg).padding(horizontal = 8.dp, vertical = 2.dp),
-                fontSize = 11.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1,
+                fontSize = 11.sp, minSize = 7.sp, fontWeight = FontWeight.Bold, color = fg,
             )
         }
     }

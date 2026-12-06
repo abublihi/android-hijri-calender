@@ -374,11 +374,13 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
                 }
             }
             val rows = (off + cells.size + 6) / 7
+            // Day circles grow with the system font size so both numbers fit (they were cut at large text).
+            val gk = gridScale()
             for (r in 0 until rows) {
                 Row(Modifier.fillMaxWidth()) {
                     for (c in 0..6) {
                         val cell = cells.getOrNull(r * 7 + c - off)
-                        Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).height(48.dp * gk), contentAlignment = Alignment.Center) {
                             if (cell != null) {
                                 val sel = cell.date == chosen
                                 val isToday = cell.date == today
@@ -386,7 +388,7 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
                                 val other = if (hijri) cell.date.dayOfMonth else cell.hijri.day
                                 Column(
                                     Modifier
-                                        .size(44.dp)
+                                        .size(44.dp * gk)
                                         .clip(CircleShape)
                                         .background(if (sel) cs.primary else Color.Transparent)
                                         .then(if (isToday && !sel) Modifier.border(1.5.dp, cs.primary, CircleShape) else Modifier)

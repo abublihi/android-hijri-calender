@@ -13,7 +13,6 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -97,19 +96,21 @@ class E2eTour {
             .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(200)}" }
     }
 
-    /** Clicks the first match that is on screen (the pagers keep neighbouring pages laid out off screen). */
+    /**
+     * Clicks the first match that is on screen (the pagers keep neighbouring pages laid out off screen).
+     * When none is on screen, the page is scrolled up a little and the search repeated: on short screens
+     * part of the page (the day card) starts below the fold.
+     */
     private fun clickVisible(all: SemanticsNodeInteractionCollection) {
-        val nodes = all.fetchSemanticsNodes()
-        check(nodes.isNotEmpty()) { "nothing to click" }
         val w = dm.widthPixels + 1f; val h = dm.heightPixels + 1f
-        val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.width > 0f && b.height > 0f && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h }
-        if (i < 0) {
-            // Not on screen: scroll it into view first (a short screen keeps part of the page below).
-            runCatching { all[0].performScrollTo() }
-            rule.waitForIdle()
+        repeat(4) { attempt ->
+            val nodes = all.fetchSemanticsNodes()
+            check(nodes.isNotEmpty()) { "nothing to click" }
+            val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.width > 0f && b.height > 0f && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h }
+            if (i >= 0) { all[i].performClick(); rule.waitForIdle(); return }
+            if (attempt < 3) scroll()
         }
-        all[if (i >= 0) i else 0].performClick()
-        rule.waitForIdle()
+        error("nothing on screen to click")
     }
     private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
     private fun text(t: String, sub: Boolean = false) = clickVisible(rule.onAllNodesWithText(t, substring = sub))

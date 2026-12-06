@@ -21,10 +21,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -255,6 +258,25 @@ fun DRow(
             }
         }
     }
+}
+
+/** One line of text that gets smaller until it fits its width (down to [minSize]), instead of being cut. */
+@Composable
+fun FitText(
+    text: String,
+    modifier: Modifier = Modifier,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    minSize: androidx.compose.ui.unit.TextUnit = 8.sp,
+    fontWeight: FontWeight? = null,
+    color: Color = Color.Unspecified,
+) {
+    var size by androidx.compose.runtime.remember(text, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
+    var ready by androidx.compose.runtime.remember(text, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
+    Text(
+        text, modifier.drawWithContent { if (ready) drawContent() },
+        fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = 1, softWrap = false,
+        onTextLayout = { r -> if (r.didOverflowWidth && size > minSize.value) size -= 0.5f else ready = true },
+    )
 }
 
 /** The thin inset line a card row draws above itself (see [DRow]). */
