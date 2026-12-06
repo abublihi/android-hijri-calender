@@ -99,7 +99,15 @@ class E2eTour {
 
     private fun step(name: String, block: () -> Unit) {
         current = name
-        runCatching { block(); shot(name) }
+        runCatching {
+            try { block() } catch (e: IllegalArgumentException) {
+                // The test thread and the UI thread now and then meet in Compose's snapshot observer; that is
+                // the test, not the app. Wait and try the step once more.
+                if (e.message?.contains("multithreaded access") != true) throw e
+                Thread.sleep(500); rule.waitForIdle(); block()
+            }
+            shot(name)
+        }
             .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(3000)}" }
     }
 
@@ -159,7 +167,9 @@ class E2eTour {
     private fun back() { runCatching { Espresso.pressBackUnconditionally() }; rule.waitForIdle() }
     private fun root() = rule.onAllNodes(isRoot())[0]
     private fun scroll() { root().performTouchInput { swipeUp(startY = height * 0.75f, endY = height * 0.35f, durationMillis = 600) }; rule.waitForIdle() }
-    private fun scrollTop() { repeat(8) { root().performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.8f, durationMillis = 300) } }; rule.waitForIdle() }
+    // Drags stay between the app bar and the tab pill: on a cover screen that band is only about half the
+    // height, and a drag that starts on the bar does not scroll the page.
+    private fun scrollTop() { repeat(10) { root().performTouchInput { swipeDown(startY = height * 0.38f, endY = height * 0.68f, durationMillis = 250) } }; rule.waitForIdle() }
     private fun prefs(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) = runBlocking { ctx.ds.edit { block(it) } }
 
     // ---------------------------------------------------------------- the walk
