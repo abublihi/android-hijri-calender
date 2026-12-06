@@ -429,7 +429,40 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     var barH by remember { mutableStateOf(0.dp) }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().recordTaps()) {
+    Row(Modifier.fillMaxSize()) {
+    if (wide && view != AppView.DAY && !isSub) {
+        // The rail runs the full height, beside the app bar too (as in Material's layout), so the add button
+        // and all four tabs fit on a phone on its side. Low screens also get a smaller button and only the
+        // chosen tab's label; the rail scrolls if it still does not fit, so no tab is ever out of reach.
+        val lowRail = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
+        androidx.compose.material3.NavigationRail(
+            modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding(),
+            containerColor = MaterialTheme.colorScheme.background,
+            // The add button heads the rail, beside the tabs, as on phones it sits beside the pill.
+            header = {
+                Box(Modifier.padding(top = 4.dp, bottom = if (lowRail) 4.dp else 12.dp)) {
+                    AddButton(s, size = if (lowRail) 48.dp else 56.dp) { editing = newEvent(anchor) }
+                }
+            },
+        ) {
+            listOf(
+                Triple(AppView.MONTH, s.t("Month", "الشهر"), Ic.cal),
+                Triple(AppView.YEAR, s.t("Year", "السنة"), null),
+                Triple(AppView.AGENDA, s.t("Agenda", "الأجندة"), Ic.agenda),
+                Triple(AppView.STARS, s.t("Stars", "النجوم"), Ic.star),
+            ).forEach { (v, label, icon) ->
+                androidx.compose.material3.NavigationRailItem(
+                    selected = view == v,
+                    onClick = { pickTab(v) },
+                    icon = { if (icon != null) Icon(icon, contentDescription = null) else YearIcon() },
+                    label = { Text(label) },
+                    alwaysShowLabel = !lowRail,
+                )
+            }
+        }
+    }
     Scaffold(
+        modifier = Modifier.weight(1f).fillMaxHeight(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             // The star page draws its own night header with the back button.
@@ -499,36 +532,6 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
               .padding(top = if (view == AppView.NAWH) 0.dp else pad.calculateTopPadding(), bottom = if (barVisible) 0.dp else navBottom)
               .fillMaxSize(),
       ) {
-        if (wide && view != AppView.DAY && !isSub) {
-            // Low screens (a phone on its side): the button and the tabs get smaller, only the chosen tab keeps
-            // its label, and the rail scrolls if it still does not fit, so no tab is ever out of reach.
-            val lowRail = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
-            androidx.compose.material3.NavigationRail(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                containerColor = MaterialTheme.colorScheme.background,
-                // The add button heads the rail, beside the tabs, as on phones it sits beside the pill.
-                header = {
-                    Box(Modifier.padding(top = 4.dp, bottom = if (lowRail) 4.dp else 12.dp)) {
-                        AddButton(s, size = if (lowRail) 48.dp else 56.dp) { editing = newEvent(anchor) }
-                    }
-                },
-            ) {
-                listOf(
-                    Triple(AppView.MONTH, s.t("Month", "الشهر"), Ic.cal),
-                    Triple(AppView.YEAR, s.t("Year", "السنة"), null),
-                    Triple(AppView.AGENDA, s.t("Agenda", "الأجندة"), Ic.agenda),
-                    Triple(AppView.STARS, s.t("Stars", "النجوم"), Ic.star),
-                ).forEach { (v, label, icon) ->
-                    androidx.compose.material3.NavigationRailItem(
-                        selected = view == v,
-                        onClick = { pickTab(v) },
-                        icon = { if (icon != null) Icon(icon, contentDescription = null) else YearIcon() },
-                        label = { Text(label) },
-                        alwaysShowLabel = !lowRail,
-                    )
-                }
-            }
-        }
         Box(
             Modifier
                 .weight(1f)
@@ -706,6 +709,7 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
           }
         }
       }
+    }
     }
     AnimatedVisibility(
         visible = barVisible,
