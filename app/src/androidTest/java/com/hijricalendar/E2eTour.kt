@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -99,7 +100,7 @@ class E2eTour {
     private fun step(name: String, block: () -> Unit) {
         current = name
         runCatching { block(); shot(name) }
-            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(900)}" }
+            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(1600)}" }
     }
 
     /**
@@ -128,7 +129,12 @@ class E2eTour {
                 // app put out of reach, or the walk looking in the wrong place.
                 val where = nodes.joinToString("; ") { n -> val b = n.boundsInWindow; "[${b.left.toInt()},${b.top.toInt()} ${b.width.toInt()}×${b.height.toInt()}]" }
                 runCatching { save("${current}-not-found", inst.uiAutomation.takeScreenshot(), emptyList()) }
-                error("nothing on screen to click (screen ${screen.width()}×${screen.height()};$seen)")
+                val texts = runCatching {
+                    rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text), useUnmergedTree = true)
+                        .fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text } }
+                        .take(30).joinToString("|")
+                }.getOrDefault("?")
+                error("nothing on screen to click (screen ${screen.width()}×${screen.height()};$seen; texts: $texts)")
             }
             // A slow, short drag: no fling, so the page does not shoot past what is being looked for.
             root().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.45f, durationMillis = 1500) }
