@@ -194,7 +194,9 @@ object LayoutCheck {
             if (over > max(2f, natural * 0.04f)) out += Issue("cut-horizontal", text, rect, "needs ${over.toInt()}px more width", sides = "LR")
         }
 
-        if (!ellipsized && r.multiParagraph.didExceedMaxLines) out += Issue("text-dropped", text, rect, "more lines than allowed")
+        // Lines left out: the last line laid out ends before the text does (a line that is only taller than
+        // its box is a vertical cut, checked above).
+        if (!ellipsized && lines > 0 && r.getLineEnd(lines - 1) < text.trimEnd().length) out += Issue("text-dropped", text, rect, "more lines than allowed")
 
         out += splitWords(text, (0 until lines - 1).map { r.getLineEnd(it) }, rect)
         return out

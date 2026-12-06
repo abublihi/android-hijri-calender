@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.hijricalendar
 
@@ -160,12 +160,13 @@ fun EventDetails(
                     }
                     // ---- on this day: the season and the star
                     val k = remember(start) { Stars.at(start) }
-                    Row(
+                    // The chips move under the label when they do not fit beside it.
+                    androidx.compose.foundation.layout.FlowRow(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceVariant).padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(s.t("On this day", "في هذا اليوم"), fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Text(s.t("On this day", "في هذا اليوم"), fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f).align(Alignment.CenterVertically))
                         DChip(
                             SEASONS[k.season].name(s) + " · " + s.t("${s.num(k.seasonDay)} of ${s.num(k.seasonLen)}", "${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"),
                             tn.seaC, tn.sea, Ic.starFilled,

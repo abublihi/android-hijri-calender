@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.hijricalendar
 
@@ -972,12 +972,17 @@ private fun LayersSheet(vm: AppViewModel, s: Settings, onDismiss: () -> Unit) {
         Column(
             Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The note goes under the title when both do not fit on one line (small screens, large text).
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
-                    s.t("Calendar layers", "طبقات التقويم"), Modifier.weight(1f),
+                    s.t("Calendar layers", "طبقات التقويم"), Modifier.weight(1f).align(Alignment.CenterVertically),
                     fontFamily = Amiri, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = cs.primary,
                 )
-                Text(s.t("Month, year and agenda", "تنطبق على الشهر والسنة والأجندة"), fontSize = 12.sp, color = cs.onSurfaceVariant)
+                Text(s.t("Month, year and agenda", "تنطبق على الشهر والسنة والأجندة"), Modifier.align(Alignment.CenterVertically), fontSize = 12.sp, color = cs.onSurfaceVariant)
             }
             SectionLabel(s.t("General", "عامة"))
             DCard(color = cs.surfaceVariant) {

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -294,7 +295,12 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The buttons are measured first and keep their words whole; the dots take what is left (on a very
+            // small screen with large text they may be clipped, the buttons never are).
+            Row(
+                Modifier.weight(1f).clipToBounds(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
                 repeat(STEPS) { i ->
                     Box(
                         Modifier.height(8.dp).width(if (i == step) 22.dp else 8.dp).clip(RoundedCornerShape(4.dp))
@@ -302,18 +308,17 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                     )
                 }
             }
-            Spacer(Modifier.weight(1f))
             if (step > 0) {
                 androidx.compose.material3.FilledTonalButton(
                     onClick = { step-- }, modifier = Modifier.height(48.dp), shape = RoundedCornerShape(24.dp),
                     colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = cs.surfaceVariant, contentColor = cs.onSurface),
-                ) { Text(s.t("Back", "رجوع"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                ) { Text(s.t("Back", "رجوع"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) }
             }
             Button(
                 onClick = { if (step < STEPS - 1) step++ else finish() },
                 modifier = Modifier.height(48.dp), shape = RoundedCornerShape(24.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 28.dp),
-            ) { Text(if (step < STEPS - 1) s.t("Next", "التالي") else s.t("Start", "ابدأ"), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(if (step < STEPS - 1) s.t("Next", "التالي") else s.t("Start", "ابدأ"), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
         }
     }
 }

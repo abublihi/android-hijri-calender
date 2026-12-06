@@ -55,6 +55,9 @@ class E2eTour {
     private val label = InstrumentationRegistry.getArguments().getString("label") ?: "local"
     private val out by lazy { File(ctx.getExternalFilesDir(null), "e2e/$label").apply { deleteRecursively(); mkdirs() } }
     private val dm get() = ctx.resources.displayMetrics
+    /** The whole screen in pixels, bars included (the app draws under the navigation bar). */
+    private val screen: android.graphics.Rect
+        get() = ctx.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
     private val report = StringBuilder()
     private val problems = ArrayList<String>()
     private val shortened = ArrayList<String>()
@@ -86,7 +89,7 @@ class E2eTour {
         Thread.sleep(400)
         rule.waitForIdle()
         val pic = runCatching { inst.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
-        val issues = LayoutCheck.compose(rule, ctx, dm.widthPixels.toFloat(), dm.heightPixels.toFloat(), pic)
+        val issues = LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic)
         record(name, issues)
         save(name, pic, issues)
     }
@@ -102,7 +105,7 @@ class E2eTour {
      * part of the page (the day card) starts below the fold.
      */
     private fun clickVisible(all: SemanticsNodeInteractionCollection) {
-        val w = dm.widthPixels + 1f; val h = dm.heightPixels + 1f
+        val w = screen.width() + 1f; val h = screen.height() + 1f
         repeat(4) { attempt ->
             val nodes = all.fetchSemanticsNodes()
             check(nodes.isNotEmpty()) { "nothing to click" }
@@ -129,7 +132,7 @@ class E2eTour {
 
     @Test
     fun tour() {
-        report.append("E2E $label · ${dm.widthPixels}×${dm.heightPixels}px · ${(dm.widthPixels / dm.density).toInt()}×${(dm.heightPixels / dm.density).toInt()}dp · font ${ctx.resources.configuration.fontScale}\n\n")
+        report.append("E2E $label · ${screen.width()}×${screen.height()}px · ${(screen.width() / dm.density).toInt()}×${(screen.height() / dm.density).toInt()}dp · font ${ctx.resources.configuration.fontScale}\n\n")
         prefs {
             it[K.onboarded] = true
             it[K.arabic] = true
@@ -269,8 +272,8 @@ class E2eTour {
         val ar = Configuration(ctx.resources.configuration).apply { setLocale(Locale("ar")); setLayoutDirection(Locale("ar")) }
         val wctx = ctx.createConfigurationContext(ar)
         val d = dm.density
-        val wDp = dm.widthPixels / d
-        val hDp = dm.heightPixels / d
+        val wDp = screen.width() / d
+        val hDp = screen.height() / d
         val cols = when {
             wDp < 600f -> 4
             wDp < 1000f -> 6
