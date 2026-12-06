@@ -99,7 +99,7 @@ class E2eTour {
     private fun step(name: String, block: () -> Unit) {
         current = name
         runCatching { block(); shot(name) }
-            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(400)}" }
+            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(900)}" }
     }
 
     /**
@@ -112,8 +112,10 @@ class E2eTour {
     private fun clickVisible(all: SemanticsNodeInteractionCollection, minHeightDp: Float = 0f) {
         val w = screen.width() + 1f; val h = screen.height() + 1f
         val tries = 8
+        val seen = StringBuilder()
         repeat(tries) { attempt ->
             val nodes = all.fetchSemanticsNodes()
+            seen.append(" #$attempt:").append(nodes.joinToString(",") { n -> val b = n.boundsInWindow; "[${b.left.toInt()},${b.top.toInt()},${b.right.toInt()},${b.bottom.toInt()}]" })
             val last = attempt == tries - 1
             val minPx = if (last) 0f else minHeightDp * dm.density
             val i = nodes.indexOfFirst {
@@ -126,7 +128,7 @@ class E2eTour {
                 // app put out of reach, or the walk looking in the wrong place.
                 val where = nodes.joinToString("; ") { n -> val b = n.boundsInWindow; "[${b.left.toInt()},${b.top.toInt()} ${b.width.toInt()}×${b.height.toInt()}]" }
                 runCatching { save("${current}-not-found", inst.uiAutomation.takeScreenshot(), emptyList()) }
-                error("nothing on screen to click (${nodes.size} matches: ${where.ifEmpty { "none" }}; screen ${screen.width()}×${screen.height()})")
+                error("nothing on screen to click (screen ${screen.width()}×${screen.height()};$seen)")
             }
             // A slow, short drag: no fling, so the page does not shoot past what is being looked for.
             root().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.45f, durationMillis = 1500) }
