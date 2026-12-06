@@ -110,20 +110,16 @@ class E2eTour {
      * With [minHeightDp], only matches at least that tall count until the last try (to pick the day card's
      * event row over the tiny label of the same event in the month grid).
      */
-    private fun clickVisible(all: SemanticsNodeInteractionCollection, minHeightDp: Float = 0f) {
+    private fun clickVisible(query: () -> SemanticsNodeInteractionCollection, minHeightDp: Float = 0f) {
         val w = screen.width() + 1f; val h = screen.height() + 1f
         val tries = 8
         val seen = StringBuilder()
         repeat(tries) { attempt ->
+            // A new query each try: a collection keeps the nodes it found the first time, so one made before
+            // the page was scrolled never sees rows that were composed later.
+            val all = query()
             val nodes = all.fetchSemanticsNodes()
             seen.append(" #$attempt:").append(nodes.joinToString(",") { n -> val b = n.boundsInWindow; "[${b.left.toInt()},${b.top.toInt()},${b.right.toInt()},${b.bottom.toInt()}]" })
-            if (nodes.isEmpty()) seen.append("{").append(
-                runCatching {
-                    rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text))
-                        .fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("/") { it.text } }
-                        .drop(4).take(6).joinToString("|")
-                }.getOrDefault("?"),
-            ).append("}")
             val last = attempt == tries - 1
             val minPx = if (last) 0f else minHeightDp * dm.density
             val i = nodes.indexOfFirst {
@@ -148,12 +144,12 @@ class E2eTour {
             rule.waitForIdle()
         }
     }
-    private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
-    private fun text(t: String, sub: Boolean = false, minHeightDp: Float = 0f) = clickVisible(rule.onAllNodesWithText(t, substring = sub), minHeightDp)
+    private fun desc(d: String) = clickVisible({ rule.onAllNodesWithContentDescription(d) })
+    private fun text(t: String, sub: Boolean = false, minHeightDp: Float = 0f) = clickVisible({ rule.onAllNodesWithText(t, substring = sub) }, minHeightDp)
     /** A tab: a described pill on phones, a labelled rail item on wide screens. */
     private fun tab(name: String) {
         val byDesc = rule.onAllNodesWithContentDescription(name)
-        if (byDesc.fetchSemanticsNodes().isNotEmpty()) clickVisible(byDesc) else text(name)
+        if (byDesc.fetchSemanticsNodes().isNotEmpty()) desc(name) else text(name)
     }
     private fun back() { runCatching { Espresso.pressBackUnconditionally() }; rule.waitForIdle() }
     private fun root() = rule.onAllNodes(isRoot())[0]
