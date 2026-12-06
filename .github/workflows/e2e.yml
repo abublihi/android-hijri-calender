@@ -5,6 +5,11 @@ name: E2E
 # Pictures and reports go to the "e2e" branch: one folder per screen and font size, problems boxed in red.
 on:
   workflow_dispatch:
+    inputs:
+      screens:
+        description: 'Screens to run, as a JSON list (empty: all), e.g. ["phone-land","flip-cover"]'
+        required: false
+        default: ""
   push:
     branches: [main]
 
@@ -43,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        screen: [tiny, flip-cover, small, fold-cover, phone, large, phone-land, fold-open, fold-open-land, tablet, tablet-land, tablet-large]
+        screen: ${{ fromJSON(inputs.screens != '' && inputs.screens || '["tiny","flip-cover","small","fold-cover","phone","large","phone-land","fold-open","fold-open-land","tablet","tablet-land","tablet-large"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

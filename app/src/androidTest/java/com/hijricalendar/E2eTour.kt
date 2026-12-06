@@ -94,9 +94,12 @@ class E2eTour {
         save(name, pic, issues)
     }
 
+    private var current = ""
+
     private fun step(name: String, block: () -> Unit) {
+        current = name
         runCatching { block(); shot(name) }
-            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(200)}" }
+            .onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(400)}" }
     }
 
     /**
@@ -118,9 +121,15 @@ class E2eTour {
                 b.width > 0f && b.height >= maxOf(1f, minPx) && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h
             }
             if (i >= 0) { all[i].performClick(); rule.waitForIdle(); return }
-            if (!last) scroll()
+            if (last) {
+                // Say where the matches were, and keep a picture, so a failure can be told apart: a button the
+                // app put out of reach, or the walk looking in the wrong place.
+                val where = nodes.joinToString("; ") { n -> val b = n.boundsInWindow; "[${b.left.toInt()},${b.top.toInt()} ${b.width.toInt()}×${b.height.toInt()}]" }
+                runCatching { save("${current}-not-found", inst.uiAutomation.takeScreenshot(), emptyList()) }
+                error("nothing on screen to click (${nodes.size} matches: ${where.ifEmpty { "none" }}; screen ${screen.width()}×${screen.height()})")
+            }
+            scroll()
         }
-        error("nothing on screen to click")
     }
     private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
     private fun text(t: String, sub: Boolean = false, minHeightDp: Float = 0f) = clickVisible(rule.onAllNodesWithText(t, substring = sub), minHeightDp)
