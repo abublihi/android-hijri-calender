@@ -111,7 +111,7 @@ class E2eTour {
      */
     private fun clickVisible(all: SemanticsNodeInteractionCollection, minHeightDp: Float = 0f) {
         val w = screen.width() + 1f; val h = screen.height() + 1f
-        val tries = 5
+        val tries = 8
         repeat(tries) { attempt ->
             val nodes = all.fetchSemanticsNodes()
             val last = attempt == tries - 1
@@ -128,7 +128,9 @@ class E2eTour {
                 runCatching { save("${current}-not-found", inst.uiAutomation.takeScreenshot(), emptyList()) }
                 error("nothing on screen to click (${nodes.size} matches: ${where.ifEmpty { "none" }}; screen ${screen.width()}×${screen.height()})")
             }
-            scroll()
+            // A slow, short drag: no fling, so the page does not shoot past what is being looked for.
+            root().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.45f, durationMillis = 1500) }
+            rule.waitForIdle()
         }
     }
     private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
@@ -222,7 +224,8 @@ class E2eTour {
         }
         section("event") {
             runCatching { tab("الشهر") }
-            step("02-event") { text("اجتماع الفريق", minHeightDp = 18f * ctx.resources.configuration.fontScale) }
+            // The event's row in the day card (its time is not in the month grid's small label).
+            step("02-event") { text("٩:٠٠ ص – ١٠:٠٠ ص", sub = true) }
             step("03-event-scrolled") { scroll() }
             step("04-editor") { desc("تعديل") }
             step("05-timepick") { text("٩:٠٠ ص") }
