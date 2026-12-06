@@ -101,22 +101,29 @@ class E2eTour {
 
     /**
      * Clicks the first match that is on screen (the pagers keep neighbouring pages laid out off screen).
-     * When none is on screen, the page is scrolled up a little and the search repeated: on short screens
-     * part of the page (the day card) starts below the fold.
+     * When none is on screen, or none yet exists (lists compose their rows only near the screen), the page is
+     * scrolled up a little and the search repeated: on short screens part of the page starts below the fold.
+     * With [minHeightDp], only matches at least that tall count until the last try (to pick the day card's
+     * event row over the tiny label of the same event in the month grid).
      */
-    private fun clickVisible(all: SemanticsNodeInteractionCollection) {
+    private fun clickVisible(all: SemanticsNodeInteractionCollection, minHeightDp: Float = 0f) {
         val w = screen.width() + 1f; val h = screen.height() + 1f
-        repeat(4) { attempt ->
+        val tries = 5
+        repeat(tries) { attempt ->
             val nodes = all.fetchSemanticsNodes()
-            check(nodes.isNotEmpty()) { "nothing to click" }
-            val i = nodes.indexOfFirst { val b = it.boundsInWindow; b.width > 0f && b.height > 0f && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h }
+            val last = attempt == tries - 1
+            val minPx = if (last) 0f else minHeightDp * dm.density
+            val i = nodes.indexOfFirst {
+                val b = it.boundsInWindow
+                b.width > 0f && b.height >= maxOf(1f, minPx) && b.left >= 0f && b.right <= w && b.top >= 0f && b.bottom <= h
+            }
             if (i >= 0) { all[i].performClick(); rule.waitForIdle(); return }
-            if (attempt < 3) scroll()
+            if (!last) scroll()
         }
         error("nothing on screen to click")
     }
     private fun desc(d: String) = clickVisible(rule.onAllNodesWithContentDescription(d))
-    private fun text(t: String, sub: Boolean = false) = clickVisible(rule.onAllNodesWithText(t, substring = sub))
+    private fun text(t: String, sub: Boolean = false, minHeightDp: Float = 0f) = clickVisible(rule.onAllNodesWithText(t, substring = sub), minHeightDp)
     /** A tab: a described pill on phones, a labelled rail item on wide screens. */
     private fun tab(name: String) {
         val byDesc = rule.onAllNodesWithContentDescription(name)
@@ -206,7 +213,7 @@ class E2eTour {
         }
         section("event") {
             runCatching { tab("الشهر") }
-            step("02-event") { text("اجتماع الفريق") }
+            step("02-event") { text("اجتماع الفريق", minHeightDp = 18f * ctx.resources.configuration.fontScale) }
             step("03-event-scrolled") { scroll() }
             step("04-editor") { desc("تعديل") }
             step("05-timepick") { text("٩:٠٠ ص") }

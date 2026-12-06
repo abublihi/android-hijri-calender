@@ -329,8 +329,9 @@ fun Seg(items: List<String>, selected: Int, modifier: Modifier = Modifier, heigh
                     .clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    t, fontSize = 14.sp, maxLines = 1,
+                // Smaller rather than cut («بعد المغرب» in a narrow card with large text).
+                FitText(
+                    t, Modifier.padding(horizontal = 4.dp), fontSize = 14.sp, minSize = 9.sp,
                     fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (sel) cs.onSurface else cs.onSurfaceVariant,
                 )

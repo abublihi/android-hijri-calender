@@ -190,7 +190,9 @@ object LayoutCheck {
         // reports can be the parent's, so it is not used).
         if (!ellipsized && lines == 1) {
             val natural = paint.measureText(text)
-            val over = natural - rect.width()
+            // Against the text's own width, not the part on screen: text in a sideways list that runs off
+            // the edge is scrolled, not cut.
+            val over = natural - r.size.width
             if (over > max(2f, natural * 0.04f)) out += Issue("cut-horizontal", text, rect, "needs ${over.toInt()}px more width", sides = "LR")
         }
 

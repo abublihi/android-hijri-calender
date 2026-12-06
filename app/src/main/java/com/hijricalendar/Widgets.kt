@@ -860,18 +860,26 @@ internal class NextWidget : BaseWidget() {
                 return@Column
             }
             val (e, d) = next
+            // Fit the height (2×2 on a small phone is about 130 dp): the header, gaps, «ص» and the location take
+            // a fixed part; the title gets two lines when there is room, else one; the time shrinks to what is left.
+            val t = s.timeText(e.startMin)
+            val cut = if (e.allDay || s.hour24) -1 else t.lastIndexOf(' ')
+            val avail = h - 2f * pad(w, h)
+            val fixed = 38f + (if (cut > 0) 18f else 0f) + (if (e.location.isNotBlank()) 19f else 0f)
+            val line = 15f * scale(c) * 1.5f
+            val bigTime = (if (e.allDay) 22f else 30f) * 1.15f
+            val titleLines = if (e.location.isBlank() && avail - fixed - bigTime >= 2 * line) 2 else 1
+            val timeSize = minOf(if (e.allDay) 22f else 30f, (avail - fixed - titleLines * line) / 1.15f).coerceAtLeast(14f)
             Spacer(GlanceModifier.height(6.dp))
             Column(GlanceModifier.fillMaxWidth().clickable(openDayAction(ctx, d))) {
                 if (e.allDay) {
-                    BmpText(ctx, c, s.t("All day", "طوال اليوم"), 22f, p.tx, R.font.ibmplexsansarabic_bold, w)
+                    BmpText(ctx, c, s.t("All day", "طوال اليوم"), timeSize, p.tx, R.font.ibmplexsansarabic_bold, w)
                 } else {
-                    val t = s.timeText(e.startMin)
-                    val cut = if (s.hour24) -1 else t.lastIndexOf(' ')
-                    BmpText(ctx, c, if (cut > 0) t.substring(0, cut) else t, 30f, p.tx, R.font.ibmplexsansarabic_bold, w)
+                    BmpText(ctx, c, if (cut > 0) t.substring(0, cut) else t, timeSize, p.tx, R.font.ibmplexsansarabic_bold, w)
                     if (cut > 0) Text(t.substring(cut + 1), style = txt(c, 11f, p.tx2), maxLines = 1)
                 }
                 Spacer(GlanceModifier.height(8.dp))
-                Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, style = txt(c, 15f, p.tx, 2), maxLines = if (e.location.isBlank()) 2 else 1)
+                Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, style = txt(c, 15f, p.tx, 2), maxLines = titleLines)
                 if (e.location.isNotBlank()) Text(e.location, style = txt(c, 12f, p.tx2), maxLines = 1)
             }
         }

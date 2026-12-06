@@ -212,14 +212,17 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
                         ) {
                             Text(s.num(pos + 1), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (current) tn.st else cs.onSurfaceVariant)
                         }
-                        Column(Modifier.weight(1f)) {
+                        // Both share the width (the name more), so on a narrow screen with large text the status
+                        // wraps between words instead of pressing the name and dates to a letter per line.
+                        Column(Modifier.weight(1.4f)) {
                             Text(n.name(s), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (current) tn.st else cs.onSurface)
                             Text(s.range(from, to), fontSize = 12.5.sp, color = cs.onSurfaceVariant)
                         }
                         if (current) Text(
                             s.t("Now · day ${s.num(k.nawhDay)} of ${s.num(k.nawhLen)}", "الآن · اليوم ${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}"),
+                            Modifier.weight(1f, fill = false),
                             fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tn.st,
-                        ) else if (p == 1) Text(relativeDay(s, from, today), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
+                        ) else if (p == 1) Text(relativeDay(s, from, today), Modifier.weight(1f, fill = false), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
                     }
                     if (current) {
                         Box(

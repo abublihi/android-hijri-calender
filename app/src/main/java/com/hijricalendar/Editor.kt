@@ -350,6 +350,8 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
     ) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+          // On low screens (a phone on its side, a cover screen) the picker scrolls and the buttons stay in view.
+          Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             if (canToggle) {
                 Seg(listOf(s.t("Hijri", "هجري"), s.t("Gregorian", "ميلادي")), if (hijri) 0 else 1) { hijri = it == 0 }
                 Spacer(Modifier.height(14.dp))
@@ -412,6 +414,7 @@ fun CalendarPickerDialog(s: Settings, initial: LocalDate, onPick: (LocalDate) ->
                 }
             }
             Spacer(Modifier.height(14.dp))
+          }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 androidx.compose.material3.FilledTonalButton(
                     onClick = { chosen = today; shown = today },
@@ -456,6 +459,8 @@ private fun PickTimeDialog(s: Settings, minutes: Int, title: String = "", onPick
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
     ) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+          // On low screens (a phone on its side, a cover screen) the picker scrolls and the buttons stay in view.
+          Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Text(
                 if (title.isNotEmpty()) title else s.t("Time", "الوقت"),
                 fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp),
@@ -483,6 +488,7 @@ private fun PickTimeDialog(s: Settings, minutes: Int, title: String = "", onPick
                 }
             }
             Spacer(Modifier.height(14.dp))
+          }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 androidx.compose.material3.FilledTonalButton(
                     onClick = onDismiss,
