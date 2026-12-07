@@ -748,7 +748,7 @@ private fun TintLine(icon: androidx.compose.ui.graphics.vector.ImageVector, text
     val name = @Composable { m: Modifier ->
         FitText(
             text, m, fontSize = 13.5.sp, minSize = 11.sp, fontWeight = FontWeight.Bold, color = fg,
-            then = if (alone) listOf(FitStep(text, 2, 11.sp), FitStep(text, 3, 9.sp)) else listOf(FitStep(text, 2, 11.sp)),
+            then = if (alone) listOf(FitStep(text, 2, 11.sp), FitStep(text, 3, 8.sp)) else listOf(FitStep(text, 2, 11.sp)),
             onFit = { fits -> if (!fits && !alone) stacked = true },
         )
     }
