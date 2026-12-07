@@ -205,7 +205,9 @@ object LayoutCheck {
     }
 
     private fun splitWords(text: String, lineEnds: List<Int>, rect: RectF): List<Issue> {
-        val e = lineEnds.firstOrNull { it in 1 until text.length && text[it - 1].isLetterOrDigit() && text[it].isLetterOrDigit() }
+        // «Murabba'aniya» is one word: an apostrophe does not end it.
+        fun inWord(c: Char) = c.isLetterOrDigit() || c == '\'' || c == '’'
+        val e = lineEnds.firstOrNull { it in 1 until text.length && inWord(text[it - 1]) && inWord(text[it]) }
             ?: return emptyList()
         return listOf(Issue("word-split", text, rect, "line breaks inside «${text.substring(max(0, e - 6), min(text.length, e + 6))}»"))
     }

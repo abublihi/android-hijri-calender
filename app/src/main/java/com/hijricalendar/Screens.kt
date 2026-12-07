@@ -666,7 +666,8 @@ private fun DayCardContent(
                 val sub = listOfNotNull(s.secondaryText(day), relativeDay(s, day, today))
                 FitText(
                     sub.joinToString(" · "), fontSize = 12.5.sp, minSize = 10.sp, color = cs.onSurfaceVariant,
-                    then = if (sub.size > 1) listOf(FitStep(sub.joinToString("\n"), 2, 10.sp)) else emptyList(),
+                    then = if (sub.size > 1) listOf(FitStep(sub.joinToString("\n"), 2, 10.sp), FitStep(sub.joinToString("\n"), 3, 10.sp))
+                    else listOf(FitStep(sub[0], 2, 10.sp)),
                 )
             }
             Box(
@@ -716,7 +717,8 @@ private fun DayCardContent(
             list.forEachIndexed { i, e ->
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(cs.outlineVariant))
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onEvent(e) }.padding(vertical = 10.dp),
+                    // A little room at the end, so the rounded corner of the press shape never clips a long time.
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onEvent(e) }.padding(top = 10.dp, bottom = 10.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

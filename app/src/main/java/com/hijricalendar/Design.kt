@@ -307,12 +307,13 @@ fun FitText(
     )
 }
 
-/** True when a line ends in the middle of a word (a word too long for the width). */
+/** True when a line ends in the middle of a word (a word too long for the width); «Murabba'aniya» is one word. */
 private fun androidx.compose.ui.text.TextLayoutResult.breaksInsideWord(): Boolean {
     val t = layoutInput.text.text
+    fun inWord(c: Char) = c.isLetterOrDigit() || c == '\'' || c == '’'
     return (0 until lineCount - 1).any { i ->
         val e = getLineEnd(i)
-        e in 1 until t.length && t[e - 1].isLetterOrDigit() && t[e].isLetterOrDigit()
+        e in 1 until t.length && inWord(t[e - 1]) && inWord(t[e])
     }
 }
 
