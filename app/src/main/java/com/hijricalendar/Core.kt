@@ -190,6 +190,28 @@ fun Settings.num(n: Int): String {
 
 fun Settings.pad2(n: Int) = num(n / 10) + num(n % 10)
 
+/**
+ * A count with its noun in Arabic grammar: one and two are words («دقيقة», «دقيقتين»), 3–10 take the plural
+ * («٥ دقائق»), 11–99 the singular in the accusative («١٥ يومًا»), and 100, 101, 102, 200… the plain singular («١٠٠ يوم»).
+ */
+fun Settings.arCount(n: Int, one: String, two: String, few: String, many: String, other: String = many): String {
+    val r = n % 100
+    return when {
+        n == 1 -> one
+        n == 2 -> two
+        r in 3..10 -> "${num(n)} $few"
+        r in 11..99 -> "${num(n)} $many"
+        else -> "${num(n)} $other"
+    }
+}
+
+/** English count: «1 event», «5 events». */
+fun Settings.enCount(n: Int, one: String, other: String) = "${num(n)} ${if (n == 1) one else other}"
+
+/** «5 events» / «٥ أحداث», «حدث واحد», «حدثين», «١٥ حدثًا». */
+fun Settings.eventCount(n: Int) =
+    t(enCount(n, "event", "events"), arCount(n, "حدث واحد", "حدثين", "أحداث", "حدثًا", "حدث"))
+
 fun Settings.hijriMonthName(m: Int) = (if (arabic) H_AR else H_EN)[(m - 1).coerceIn(0, 11)]
 fun Settings.gregMonthName(m: Int) = Month.of(m).getDisplayName(JTextStyle.FULL, loc)
 fun Settings.dowName(d: DayOfWeek, narrow: Boolean = false) =
@@ -358,6 +380,22 @@ val EVENT_COLORS = longArrayOf(
 
 /** The six colours the editor offers (design tokens: blue, orange, green, purple, pink, teal), as indexes above. */
 val EVENT_CHOICES = listOf(5, 10, 8, 2, 1, 6)
+
+/** The name a screen reader says for an event colour (the dots themselves have no text). */
+fun Settings.eventColorName(i: Int): String = when (i.coerceIn(0, EVENT_COLORS.lastIndex)) {
+    0 -> t("Red", "أحمر")
+    1 -> t("Pink", "وردي")
+    2 -> t("Purple", "بنفسجي")
+    3 -> t("Deep purple", "بنفسجي داكن")
+    4 -> t("Indigo", "نيلي")
+    5 -> t("Blue", "أزرق")
+    6 -> t("Teal", "فيروزي")
+    7 -> t("Dark teal", "فيروزي داكن")
+    8 -> t("Green", "أخضر")
+    9 -> t("Amber", "كهرماني")
+    10 -> t("Orange", "برتقالي")
+    else -> t("Brown", "بني")
+}
 
 
 /** Absolute month number in the primary calendar (used as the page index of the month pager). */

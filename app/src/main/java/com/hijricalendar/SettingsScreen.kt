@@ -2,6 +2,10 @@
 
 package com.hijricalendar
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.widget.Toast
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.collectAsState
@@ -130,6 +134,16 @@ internal fun PickSheet(title: String, options: List<String>, selected: Int, onDi
     }
 }
 
+/** The name a screen reader says for an accent dot, in the order of [ACCENTS], then the wallpaper colour. */
+private fun accentName(s: Settings, i: Int): String = when (i) {
+    0 -> s.t("Emerald", "زمردي")
+    1 -> s.t("Blue", "أزرق")
+    2 -> s.t("Purple", "بنفسجي")
+    3 -> s.t("Orange", "برتقالي")
+    4 -> s.t("Raspberry", "توتي")
+    else -> s.t("Wallpaper colours", "ألوان الخلفية")
+}
+
 /** Accent colour dots; the chosen one carries a check. The last, many-coloured dot is the wallpaper colour. */
 @Composable
 private fun AccentDots(s: Settings, onPick: (Int) -> Unit) {
@@ -138,7 +152,9 @@ private fun AccentDots(s: Settings, onPick: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         ACCENTS.forEachIndexed { i, c ->
             Box(
-                Modifier.size(22.dp).clip(CircleShape).background(c).clickable { onPick(i) },
+                Modifier.size(22.dp).clip(CircleShape).background(c)
+                    .selectable(selected = s.accent == i, role = Role.RadioButton) { onPick(i) }
+                    .semantics { contentDescription = accentName(s, i) },
                 contentAlignment = Alignment.Center,
             ) { if (s.accent == i) Icon(Ic.check, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(13.dp)) }
         }
@@ -152,7 +168,8 @@ private fun AccentDots(s: Settings, onPick: (Int) -> Unit) {
                             listOf(ACCENTS[0], ACCENTS[1], ACCENTS[2], ACCENTS[4], ACCENTS[3], ACCENTS[0]),
                         ),
                     )
-                    .clickable { onPick(5) },
+                    .selectable(selected = s.accent == 5, role = Role.RadioButton) { onPick(5) }
+                    .semantics { contentDescription = accentName(s, 5) },
                 contentAlignment = Alignment.Center,
             ) { if (s.accent == 5) Icon(Ic.check, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(13.dp)) }
         }
@@ -168,14 +185,14 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             val n = vm.exportTo(uri)
-            val msg = if (n >= 0) s.t("Backed up $n events", "تم حفظ ${s.num(n)} حدث") else s.t("Backup failed", "فشل النسخ الاحتياطي")
+            val msg = if (n >= 0) s.t("Backed up ${s.eventCount(n)}", "تم حفظ ${s.eventCount(n)}") else s.t("Backup failed", "فشل النسخ الاحتياطي")
             Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val n = vm.importFrom(uri)
-            val msg = if (n >= 0) s.t("Restored $n events", "تمت استعادة ${s.num(n)} حدث") else s.t("Restore failed", "فشلت الاستعادة")
+            val msg = if (n >= 0) s.t("Restored ${s.eventCount(n)}", "تمت استعادة ${s.eventCount(n)}") else s.t("Restore failed", "فشلت الاستعادة")
             Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
         }
     }
@@ -185,7 +202,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
     val linker = rememberLauncherForActivityResult(PersistableOpenDocument()) { uri ->
         if (uri != null) vm.linkAndRestore(uri) { n ->
             Toast.makeText(
-                ctx, if (n >= 0) s.t("Restored $n events", "تمت استعادة ${s.num(n)} حدث") else s.t("Could not read that file", "تعذّرت قراءة الملف"),
+                ctx, if (n >= 0) s.t("Restored ${s.eventCount(n)}", "تمت استعادة ${s.eventCount(n)}") else s.t("Could not read that file", "تعذّرت قراءة الملف"),
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -400,7 +417,7 @@ fun SettingsScreen(vm: AppViewModel, s: Settings) {
                     }
                     1 -> scope.launch {
                         val n = vm.loadLinked()
-                        Toast.makeText(ctx, if (n >= 0) s.t("Loaded $n events", "تم تحميل ${s.num(n)} حدث") else s.t("Could not read the file", "تعذّرت قراءة الملف"), Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, if (n >= 0) s.t("Loaded ${s.eventCount(n)}", "تم تحميل ${s.eventCount(n)}") else s.t("Could not read the file", "تعذّرت قراءة الملف"), Toast.LENGTH_LONG).show()
                     }
                     else -> vm.unlinkFile()
                 }

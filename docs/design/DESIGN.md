@@ -70,6 +70,12 @@ Artboards in the section «المراجعة الثانية» and «الانتق�
 - In code: `DaySheet`/`DayCardContent` (Screens.kt), `PillNav` with the sliding capsule, `How` picks the screen transition (App.kt), `rememberReveal`/`reveal` grow the event page and the editor from the tapped point (Design.kt). The screen walk-through also saves frames part way through the transitions (`motion-*`).
 - **Transitions:** tabs slide the indicator 300 ms and fade through the content (out 90, in 210 with an 8 px rise); choosing a day glides the mint square 220 ms and cross-fades the card; card → agenda, event → event page, year → month and + → editor are container transforms (380, 320, 400 and 350 ms).
 
+## Screen readers
+- Day cells (month, year, date picker) speak the full date in both calendars, «today», the occasion and holidays, and the day's events (`daySpoken`, Screens.kt). The month and picker cells also say which day is selected.
+- The tab pill and `Seg` are announced as tabs, with the chosen one marked. A switch row is one control (`DRow(toggled = …)`), not a row plus a separate switch.
+- Colour dots have names (`eventColorName`, `accentName`) and say which one is chosen.
+- Counts with a noun go through `arCount` / `eventCount` (Core.kt): «حدث واحد», «حدثين», «٥ أحداث», «١٥ حدثًا», «قبل ١٠ دقائق».
+
 ## Rules
 - The title always shows the month's full name with its year and details; it shrinks to fit, never shortens.
 - The month's number follows its name in brackets: «جمادى الآخرة (٦) ١٤٤٨», «نوفمبر (١١) – ديسمبر (١٢) ٢٠٢٦», and small in the year's cards. On by default; Settings › Display › Month number hides it.

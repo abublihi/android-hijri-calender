@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -241,7 +244,8 @@ private fun MiniMonth(
                                 )
                             )
                             .background(if (heat && b == null) cs.primary.copy(alpha = (0.15f * list.size + 0.1f).coerceAtMost(0.6f)) else fill)
-                            .clickable { onDay(cell.date) },
+                            .clickable { onDay(cell.date) }
+                            .semantics { contentDescription = s.daySpoken(cell.date, cell.hijri, today, list) },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (isToday) {
@@ -270,6 +274,24 @@ private fun MiniMonth(
             }
         }
     }
+}
+
+/**
+ * What a screen reader says for a day in a grid: the full date in both calendars, today, the occasion and
+ * holidays, and the day's events («الاثنين، ٢٧ جمادى الآخرة ١٤٤٨، ٧ ديسمبر ٢٠٢٦، اليوم، حدثين: …»).
+ * The grid itself shows only the day numbers, which say nothing on their own.
+ */
+internal fun Settings.daySpoken(d: LocalDate, h: HijriDate, today: LocalDate, events: List<EventEntity>): String {
+    val parts = mutableListOf(fullDate(d))
+    secondaryText(d)?.let { parts += it }
+    if (d == today) parts += t("Today", "اليوم")
+    occasionOf(h)?.let { parts += it.label(this) }
+    specialsOn(d, h).forEach { parts += it.label(this) }
+    if (events.isNotEmpty()) {
+        val titles = events.take(3).joinToString(t(", ", "، ")) { it.title.ifBlank { t("(No title)", "(بدون عنوان)") } }
+        parts += eventCount(events.size) + ": " + titles
+    }
+    return parts.joinToString(t(", ", "، "))
 }
 
 /** Text style without the font's extra top and bottom padding, centred in its line (small labels). */
@@ -516,7 +538,11 @@ private fun RowScope.MonthCell(
             .fillMaxHeight()
             .padding(horizontal = 1.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = s.daySpoken(cell.date, cell.hijri, today, events)
+                this.selected = selected
+            },
     ) {
         if (seasonStart) {
             Icon(Ic.starFilled, contentDescription = null, tint = tn.sea, modifier = Modifier.padding(start = 6.dp, top = 5.dp).size(8.dp))
@@ -827,7 +853,12 @@ fun CompactMonth(
                             .padding(1.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (isSel) cs.primaryContainer else Color.Transparent)
-                            .then(if (cell != null) Modifier.clickable { onPick(cell.date) } else Modifier)
+                            .then(
+                                if (cell != null) Modifier.clickable { onPick(cell.date) }.semantics {
+                                    contentDescription = s.daySpoken(cell.date, cell.hijri, today, list)
+                                    this.selected = isSel
+                                } else Modifier
+                            )
                             .padding(vertical = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {

@@ -796,13 +796,6 @@ private fun WSnap.upcoming(max: Int): List<Pair<EventEntity, LocalDate>> {
     return out
 }
 
-private fun Settings.arCount(n: Int, one: String, two: String, few: String, many: String) = when {
-    n == 1 -> one
-    n == 2 -> two
-    n in 3..10 -> "${num(n)} $few"
-    else -> "${num(n)} $many"
-}
-
 /** «بعد ٣٠ دقيقة», «الآن», «غدًا», «الأحد ٢٦». */
 private fun WSnap.whenText(e: EventEntity, d: LocalDate): String {
     val now = LocalDateTime.now()

@@ -273,7 +273,7 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                     }
                     restored?.let { n ->
                         Hint(
-                            if (n >= 0) s.t("Restored $n events. Linked for automatic backup.", "تم استرجاع ${s.num(n)} حدث، والملف مربوط للنسخ التلقائي.")
+                            if (n >= 0) s.t("Restored ${s.eventCount(n)}. Linked for automatic backup.", "تم استرجاع ${s.eventCount(n)}، والملف مربوط للنسخ التلقائي.")
                             else s.t("Could not read that file. Pick a backup made by this app.", "تعذّرت قراءة الملف. اختر نسخة احتياطية من هذا التطبيق.")
                         )
                     }

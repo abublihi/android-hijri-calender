@@ -23,14 +23,15 @@ val ALLDAY_REMINDERS = listOf(0, 1440, 2880, 10080)
 
 fun Settings.reminderLabel(m: Int, allDay: Boolean): String {
     if (m < 0) return t("No reminder", "بدون تذكير")
-    val nine = if (allDay) t(", 9:00", "، 9:00") else ""
+    // The time follows the chosen digits and clock, like every other time in the app.
+    val nine = if (allDay) t(", ", "، ") + timeText(9 * 60) else ""
     return when {
-        allDay && m == 0 -> t("On the day, 9:00", "في نفس اليوم، 9:00")
+        allDay && m == 0 -> t("On the day, ", "في نفس اليوم، ") + timeText(9 * 60)
         m == 0 -> t("At start time", "عند البداية")
-        m % 10080 == 0 -> (m / 10080).let { if (it == 1) t("1 week before", "قبل أسبوع") else t("$it weeks before", "قبل ${num(it)} أسابيع") } + nine
-        m % 1440 == 0 -> (m / 1440).let { if (it == 1) t("1 day before", "قبل يوم") else t("$it days before", "قبل ${num(it)} أيام") } + nine
-        m % 60 == 0 -> (m / 60).let { if (it == 1) t("1 hour before", "قبل ساعة") else t("$it hours before", "قبل ${num(it)} ساعات") } + nine
-        else -> t("$m min before", "قبل ${num(m)} دقيقة") + nine
+        m % 10080 == 0 -> (m / 10080).let { t("${enCount(it, "week", "weeks")} before", "قبل " + arCount(it, "أسبوع", "أسبوعين", "أسابيع", "أسبوعًا", "أسبوع")) } + nine
+        m % 1440 == 0 -> (m / 1440).let { t("${enCount(it, "day", "days")} before", "قبل " + arCount(it, "يوم", "يومين", "أيام", "يومًا", "يوم")) } + nine
+        m % 60 == 0 -> (m / 60).let { t("${enCount(it, "hour", "hours")} before", "قبل " + arCount(it, "ساعة", "ساعتين", "ساعات", "ساعة")) } + nine
+        else -> t("${num(m)} min before", "قبل " + arCount(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة")) + nine
     }
 }
 

@@ -2,6 +2,10 @@
 
 package com.hijricalendar
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
@@ -179,7 +183,7 @@ fun EventEditor(
 
                     // ---- when
                     DCard {
-                        DRow(null, s.t("All day", "طوال اليوم"), onClick = { allDay = !allDay }) { DSwitch(allDay) { allDay = it } }
+                        DRow(null, s.t("All day", "طوال اليوم"), onClick = { allDay = !allDay }, toggled = allDay) { DSwitch(allDay, null) }
                         DateTimeRow(
                             s, s.t("Starts", "يبدأ"), startDay, startMin, allDay,
                             onDay = { new -> val d = new - startDay; startDay = new; endDay += d },
@@ -242,7 +246,8 @@ fun EventEditor(
                                             .then(if (sel) Modifier.border(2.dp, eventColor(i), CircleShape).padding(4.dp) else Modifier.padding(2.dp))
                                             .background(eventColor(i), CircleShape)
                                             .clip(CircleShape)
-                                            .clickable { color = i },
+                                            .selectable(selected = sel, role = Role.RadioButton) { color = i }
+                                            .semantics { contentDescription = s.eventColorName(i) },
                                         contentAlignment = Alignment.Center,
                                     ) { if (sel) Icon(Ic.check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp)) }
                                 }

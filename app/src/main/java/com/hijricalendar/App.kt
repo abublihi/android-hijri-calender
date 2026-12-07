@@ -11,7 +11,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -790,7 +793,7 @@ private fun SyncDialogs(vm: AppViewModel, s: Settings) {
     pending?.let { list ->
         AlertDialog(
             onDismissRequest = { vm.cancelImport() },
-            title = { Text(if (list.isEmpty()) s.t("Nothing to import", "لا شيء للاستيراد") else s.t("Import ${list.size} events?", "استيراد ${s.num(list.size)} حدث؟")) },
+            title = { Text(if (list.isEmpty()) s.t("Nothing to import", "لا شيء للاستيراد") else s.t("Import ${s.eventCount(list.size)}?", "استيراد ${s.eventCount(list.size)}؟")) },
             text = {
                 if (list.isEmpty()) {
                     Text(s.t("No new events were found in this file.", "لم يُعثر على أحداث جديدة في هذا الملف."))
@@ -952,7 +955,8 @@ private fun PillNav(
                         }
                         .clip(RoundedCornerShape(24.dp))
                         .clickable(onClickLabel = label) { onPick(v) }
-                        .semantics(mergeDescendants = true) { contentDescription = label }
+                        // A tab, and which one is chosen: the label alone says nothing about where you are.
+                        .semantics(mergeDescendants = true) { contentDescription = label; role = Role.Tab; selected = sel }
                         .padding(horizontal = if (sel) 16.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),

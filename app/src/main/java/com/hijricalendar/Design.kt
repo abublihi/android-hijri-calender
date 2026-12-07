@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -195,6 +198,7 @@ fun DRow(
     titleColor: Color? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    toggled: Boolean? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     // Title and end (value, chevron or control) side by side when they fit. A short end keeps its place and
@@ -222,7 +226,14 @@ fun DRow(
             .fillMaxWidth()
             // Every row draws the thin line above it; on the first row it falls on the card's border.
             .rowLine()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                when {
+                    // A switch row is one control for a screen reader: «title, on/off, switch», read once.
+                    onClick != null && toggled != null -> Modifier.toggleable(value = toggled, role = Role.Switch, onValueChange = { onClick() })
+                    onClick != null -> Modifier.clickable(onClick = onClick)
+                    else -> Modifier
+                }
+            )
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) { ms, cons ->
@@ -329,7 +340,7 @@ fun Modifier.rowLine(): Modifier {
 
 /** Switch in the design's colours: accent track when on, outlined grey when off. */
 @Composable
-fun DSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+fun DSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)?) {
     val cs = MaterialTheme.colorScheme
     Switch(
         checked = checked, onCheckedChange = onChange,
@@ -342,7 +353,8 @@ fun DSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
 
 @Composable
 fun DSwitchRow(icon: ImageVector?, title: String, subtitle: String?, value: Boolean, leading: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit) {
-    DRow(icon, title, subtitle, onClick = { onChange(!value) }, leading = leading) { DSwitch(value) { onChange(it) } }
+    // The row does the toggling; the switch only shows the state, so it is not a second stop for a screen reader.
+    DRow(icon, title, subtitle, onClick = { onChange(!value) }, leading = leading, toggled = value) { DSwitch(value, null) }
 }
 
 /** Pill segmented control: the chosen part is a white capsule on a grey track. */
@@ -361,7 +373,7 @@ fun Seg(items: List<String>, selected: Int, modifier: Modifier = Modifier, heigh
                     .then(if (sel) Modifier.shadow(2.dp, RoundedCornerShape((height - 8.dp) / 2)) else Modifier)
                     .clip(RoundedCornerShape((height - 8.dp) / 2))
                     .background(if (sel) cs.surfaceContainerLowest else Color.Transparent)
-                    .clickable { onSelect(i) },
+                    .selectable(selected = sel, role = Role.Tab) { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 // Smaller rather than cut («بعد المغرب» in a narrow card with large text).
