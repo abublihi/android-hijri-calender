@@ -56,12 +56,23 @@ for FONT in $FONTS; do
   timeout 1800 adb shell am instrument -w -r -e class "$PKG.E2eTour" -e label "$LABEL" $EXTRA \
       "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "e2e-out/$LABEL.log" 2>&1
   cat "e2e-out/$LABEL.log" | tail -40
+  # The day card's title for every day of a year (DayHeaderCheck.kt), at this font size.
+  # shellcheck disable=SC2086
+  timeout 1200 adb shell am instrument -w -r -e class "$PKG.DayHeaderCheck" -e label "$LABEL" \
+      "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "e2e-out/$LABEL-days.log" 2>&1
+  cat "e2e-out/$LABEL-days.log" | tail -20
   mkdir -p "e2e-out/$LABEL"
   adb pull "/sdcard/Android/data/$PKG/files/e2e/$LABEL/." "e2e-out/$LABEL/" >/dev/null 2>&1 || true
   if ! grep -q "^OK (1 test)" "e2e-out/$LABEL.log"; then
     STATUS=1
     echo "::error title=E2E $LABEL::$(grep -m1 -A2 'problems,' "e2e-out/$LABEL.log" | tr '\n' ' ' | cut -c1-300)"
     [ -f "e2e-out/$LABEL/report.txt" ] || echo "no report: the test crashed or timed out" > "e2e-out/$LABEL/report.txt"
+  fi
+  if ! grep -q "^OK (1 test)" "e2e-out/$LABEL-days.log"; then
+    STATUS=1
+    echo "::error title=Every day $LABEL::$(grep -m1 -A2 'problems\.' "e2e-out/$LABEL-days.log" | tr '\n' ' ' | cut -c1-300)"
+    mkdir -p "e2e-out/$LABEL/days"
+    [ -f "e2e-out/$LABEL/days/report.txt" ] || echo "no report: the test crashed or timed out" > "e2e-out/$LABEL/days/report.txt"
   fi
   echo "::endgroup::"
 done

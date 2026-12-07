@@ -570,6 +570,10 @@ private fun RowScope.MonthCell(
     }
 }
 
+/** The day card's title in two parts: the weekday, and the day with its month («الاثنين», «٢٧ جمادى الآخرة»). */
+internal fun Settings.dayHeader(day: LocalDate, h: HijriDate = HijriEngine.toHijri(day)): Pair<String, String> =
+    dowName(day.dayOfWeek) to if (hijriPrimary) "${num(h.day)} ${hijriMonthName(h.month)}" else "${num(day.dayOfMonth)} ${gregMonthName(day.monthValue)}"
+
 /** Bottom card for the selected day in the month view: date, general events and the day's events. */
 @Composable
 fun DaySheet(
@@ -629,11 +633,14 @@ private fun DayCardContent(
                 Modifier.weight(1f).offset(x = (-8).dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onAgenda).padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // Smaller rather than «الأحد ٢٦ جماد…» in a narrow day pane or with large text.
+                    // Smaller rather than «الأحد ٢٦ جماد…» in a narrow day pane or with large text; when even the
+                    // smallest size is too wide, the weekday goes on its own line above the date.
+                    val (dow, date) = s.dayHeader(day, h)
                     FitText(
-                        s.dowName(day.dayOfWeek) + " " + if (s.hijriPrimary) "${s.num(h.day)} ${s.hijriMonthName(h.month)}" else "${s.num(day.dayOfMonth)} ${s.gregMonthName(day.monthValue)}",
+                        "$dow $date",
                         Modifier.weight(1f, fill = false),
                         fontSize = 18.sp, minSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
+                        twoLines = "$dow\n$date",
                     )
                     Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }

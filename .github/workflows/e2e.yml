@@ -1,7 +1,8 @@
 name: E2E
 
 # Walks the whole app and every widget on an Android emulator, for each common screen size and several
-# font sizes, and checks for cut or overlapping text (app/src/androidTest/.../E2eTour.kt).
+# font sizes, and checks for cut or overlapping text (app/src/androidTest/.../E2eTour.kt), then checks the day
+# card's title for every day of a year (DayHeaderCheck.kt).
 # Pictures and reports go to the "e2e" branch: one folder per screen and font size, problems boxed in red.
 on:
   workflow_dispatch:
@@ -94,8 +95,8 @@ jobs:
           {
             echo "# E2E ${GITHUB_SHA::7}"
             echo
-            echo "| Screen · font | Problems | Steps not run | Listed only |"
-            echo "|---|---|---|---|"
+            echo "| Screen · font | Problems | Steps not run | Listed only | Every day (day card title) |"
+            echo "|---|---|---|---|---|"
             for d in */; do
               d=${d%/}
               r="$d/report.txt"
@@ -103,7 +104,9 @@ jobs:
               p=$(grep -m1 '^Problems:' "$r" | awk '{print $2}')
               s=$(grep -m1 '^Steps that could not run:' "$r" | awk '{print $NF}')
               e=$(grep -m1 '^Listed' "$r" | awk '{print $NF}')
-              echo "| [$d]($d/report.txt) | ${p:-?} | ${s:-?} | ${e:-?} |"
+              dr="$d/days/report.txt"
+              y=$( [ -f "$dr" ] && grep -m1 '^Problems:' "$dr" | awk '{print $2}' )
+              echo "| [$d]($d/report.txt) | ${p:-?} | ${s:-?} | ${e:-?} | [${y:-?}]($dr) |"
             done
           } > README.md
           cat README.md >> "$GITHUB_STEP_SUMMARY"

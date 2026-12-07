@@ -260,7 +260,11 @@ fun DRow(
     }
 }
 
-/** One line of text that gets smaller until it fits its width (down to [minSize]), instead of being cut. */
+/**
+ * One line of text that gets smaller until it fits its width (down to [minSize]), instead of being cut.
+ * When even [minSize] is too wide and [twoLines] is given, that text is shown instead, on up to two lines,
+ * starting again from [fontSize] and getting smaller the same way (a narrow pane with large text).
+ */
 @Composable
 fun FitText(
     text: String,
@@ -271,14 +275,24 @@ fun FitText(
     color: Color = Color.Unspecified,
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+    twoLines: String? = null,
 ) {
-    var size by androidx.compose.runtime.remember(text, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
-    var ready by androidx.compose.runtime.remember(text, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
+    var size by androidx.compose.runtime.remember(text, twoLines, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
+    var wrap by androidx.compose.runtime.remember(text, twoLines, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
+    var ready by androidx.compose.runtime.remember(text, twoLines, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
     Text(
-        text, modifier.drawWithContent { if (ready) drawContent() },
-        fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = 1, softWrap = false,
+        if (wrap && twoLines != null) twoLines else text, modifier.drawWithContent { if (ready) drawContent() },
+        fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = if (wrap) 2 else 1, softWrap = wrap,
+        overflow = if (wrap) androidx.compose.ui.text.style.TextOverflow.Ellipsis else androidx.compose.ui.text.style.TextOverflow.Clip,
         fontFamily = fontFamily, textAlign = textAlign,
-        onTextLayout = { r -> if (r.didOverflowWidth && size > minSize.value) size -= 0.5f else ready = true },
+        onTextLayout = { r ->
+            val over = if (wrap) r.hasVisualOverflow else r.didOverflowWidth
+            when {
+                over && size > minSize.value -> size -= 0.5f
+                over && !wrap && twoLines != null -> { wrap = true; size = fontSize.value }
+                else -> ready = true
+            }
+        },
     )
 }
 

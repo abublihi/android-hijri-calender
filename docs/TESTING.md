@@ -47,6 +47,14 @@ Screens (size in dp) and font sizes:
 | tablet-land | 1280 × 800 | 1.0, 1.3 | tablet on its side |
 | tablet-large | 1024 × 1366 | 1.0, 1.3 | large tablet |
 
+After the walk, on the same screen and font size, `DayHeaderCheck.kt` draws the day card for every day
+of the next 366 days (so every day of every Hijri and Gregorian month, whatever today is) and checks its
+title («الاثنين ٢٧ جمادى الآخرة») the same way, a cut confirmed on a picture of that day. It uses the
+narrowest width the card gets on that screen (260 dp, the side pane's minimum, on wide screens; the whole
+width on phones), Hijri-first and Gregorian-first, Arabic and English, and the app's own text size at 100 %
+and 160 %. A shortened title («…») fails here too. Results go to `days/` in the screen's folder:
+`report.txt`, a picture of the longest title in each setting (blue box) and of each day that failed (red).
+
 Widgets are drawn on a launcher-like grid: 4 columns on phones, 6 on foldables and tablets in portrait,
 8 on wide tablets, with the usual spans of each widget (for example the month at 4×3 … 4×6 and full width).
 

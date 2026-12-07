@@ -142,7 +142,7 @@ object LayoutCheck {
      * The letters' ink, measured with the text's real font, against the part of the text box that is drawn.
      * The font's line box is often taller than the letters, so only ink that falls outside counts.
      */
-    private fun textIssues(
+    internal fun textIssues(
         r: TextLayoutResult, text: String, rect: RectF,
         resolver: androidx.compose.ui.text.font.FontFamily.Resolver,
     ): List<Issue> {
