@@ -197,8 +197,9 @@ fun DRow(
     neutralTile: Boolean = false,
     titleColor: Color? = null,
     leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
+    // Set for a switch row: the row is then one toggle for a screen reader. Before [trailing], which callers pass as a trailing lambda.
     toggled: Boolean? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     // Title and end (value, chevron or control) side by side when they fit. A short end keeps its place and
