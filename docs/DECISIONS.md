@@ -40,7 +40,7 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 - The two-pane month gave the day pane a fixed 360 dp, leaving the grid too narrow on an unfolded phone. Now about 40 %, within 260–380 dp.
 - The year switched to a two-column list at large text sizes even on a foldable. Columns now follow the width (LYear: four).
 - The first-run wizard keeps a 560 dp column in the middle of wide screens.
-- The day card's title («الاثنين ٢٧ جمادى الآخرة») was cut on the unfolded foldable with large text, only on days with a long weekday and month, so the walk passed one day and failed the next. It still gets smaller down to 12 sp; when even that is too wide, the weekday goes on its own line above the date instead of being cut, and with the largest text sizes (system 130 % × app 160 %, or English) a long month name may go on a third line, down to 10 sp. `DayHeaderCheck` now checks the title for every day of a year on every screen and font size.
+- The day card's title («الاثنين ٢٧ جمادى الآخرة») was cut on the unfolded foldable with large text, only on days with a long weekday and month, so the walk passed one day and failed the next. It still gets smaller down to 12 sp; when even that is too wide, the owner's choice is short month names first («جمادى ١», «جمادى ٢», «ربيع ١», «ربيع ٢», down to 10 sp), then the weekday on its own line above the date, then (system 130 % × app 160 %, or English) a third line, down to 10 sp. Never cut. `DayHeaderCheck` now checks the title for every day of a year on every screen and font size.
 - Star labels in the sky diagram no longer overlap: a label that would cover another moves below its star or higher up, or is left out.
 
 ## Star calendar

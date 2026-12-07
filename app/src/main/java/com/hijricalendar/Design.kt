@@ -260,13 +260,15 @@ fun DRow(
     }
 }
 
+/** One more way to show a [FitText] when the ones before it do not fit: [text] on up to [lines] lines. */
+class FitStep(val text: String, val lines: Int = 1, val minSize: androidx.compose.ui.unit.TextUnit)
+
 /**
  * One line of text that gets smaller until it fits its width (down to [minSize]), instead of being cut.
  *
- * When even [minSize] is too wide and [wrapped] is given (the same words with a line break, such as the
- * weekday above the date), that is shown instead on two lines, again from [fontSize] down to [minSize];
- * then on up to [maxLines] lines, down to [lastMinSize]. A line never breaks inside a word. For a narrow
- * pane with large text, or English, whose month names are longer.
+ * When even [minSize] is too wide, each of [then] is tried in turn, again from [fontSize] down to its own
+ * smallest size: shorter words, or the same words on more lines. On more than one line a line never breaks
+ * inside a word. The last one is kept even if it does not fit (shortened with «…» when it has more lines).
  */
 @Composable
 fun FitText(
@@ -278,26 +280,25 @@ fun FitText(
     color: Color = Color.Unspecified,
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
-    wrapped: String? = null,
-    maxLines: Int = 3,
-    lastMinSize: androidx.compose.ui.unit.TextUnit = minSize,
+    then: List<FitStep> = emptyList(),
 ) {
-    var size by androidx.compose.runtime.remember(text, wrapped, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
-    var lines by androidx.compose.runtime.remember(text, wrapped, fontSize) { androidx.compose.runtime.mutableStateOf(1) }
-    var ready by androidx.compose.runtime.remember(text, wrapped, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
-    val wrap = lines > 1 && wrapped != null
-    val last = wrapped == null || lines >= maxLines
-    val floor = if (wrap && last) lastMinSize.value else minSize.value
+    val steps = listOf(FitStep(text, 1, minSize)) + then
+    val key = steps.joinToString("|") { it.text + it.lines + it.minSize }
+    var size by androidx.compose.runtime.remember(key, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
+    var at by androidx.compose.runtime.remember(key, fontSize) { androidx.compose.runtime.mutableStateOf(0) }
+    var ready by androidx.compose.runtime.remember(key, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
+    val step = steps[at.coerceIn(0, steps.lastIndex)]
+    val wrap = step.lines > 1
     Text(
-        if (wrap) wrapped!! else text, modifier.drawWithContent { if (ready) drawContent() },
-        fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = if (wrap) lines else 1, softWrap = wrap,
+        step.text, modifier.drawWithContent { if (ready) drawContent() },
+        fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = step.lines, softWrap = wrap,
         overflow = if (wrap) androidx.compose.ui.text.style.TextOverflow.Ellipsis else androidx.compose.ui.text.style.TextOverflow.Clip,
         fontFamily = fontFamily, textAlign = textAlign,
         onTextLayout = { r ->
             val over = if (wrap) r.hasVisualOverflow || r.breaksInsideWord() else r.didOverflowWidth
             when {
-                over && size > floor -> size -= 0.5f
-                over && !last -> { lines++; size = fontSize.value }
+                over && size > step.minSize.value -> size -= 0.5f
+                over && at < steps.lastIndex -> { at++; size = fontSize.value }
                 else -> ready = true
             }
         },

@@ -92,6 +92,7 @@ class DayHeaderCheck {
         for (c in configs) {
             var checked = 0
             var twoLines = 0
+            var shortNames = 0
             var widest: Pair<LocalDate, Float>? = null
             val failed = ArrayList<Pair<LocalDate, LayoutCheck.Issue>>()
             // A handful of days at a time: all of them are laid out (a plain column), so each title can be read.
@@ -100,11 +101,13 @@ class DayHeaderCheck {
                 rule.waitForIdle()
                 val found = titles()
                 for (d in chunk) {
-                    val (dow, date) = c.s.dayHeader(d)
-                    val t = found["$dow $date"] ?: found["$dow\n$date"]
-                    if (t == null) { problems += "${c.name} · $d · title not found «$dow $date»"; continue }
+                    val title = c.s.dayHeader(d)
+                    val shown = title.forms.firstOrNull { it in found }
+                    val t = shown?.let { found[it] }
+                    if (t == null) { problems += "${c.name} · $d · title not found «${title.line}»"; continue }
                     checked++
                     if (t.first.lineCount > 1) twoLines++
+                    if (shown != title.line && title.short != title.date) shortNames++
                     val w = t.first.size.width.toFloat() * t.first.lineCount
                     if (widest == null || w > widest.second) widest = d to w
                     LayoutCheck.textIssues(t.first, t.first.layoutInput.text.text, t.second, resolver)
@@ -124,7 +127,7 @@ class DayHeaderCheck {
                 if (confirmed) problems += "${c.name} · $d · $issue"
             }
             widest?.let { (d, _) -> alone(c, d)?.let { (pic, rect) -> save("longest-${c.name}", pic, rect, red = false) } }
-            report.append("${c.name}: $checked days, $twoLines wrapped, longest on ${widest?.first}\n")
+            report.append("${c.name}: $checked days, $shortNames with the short month name, $twoLines on more lines, longest on ${widest?.first}\n")
         }
 
         report.append("\nProblems: ${problems.size}\n")
@@ -156,9 +159,8 @@ class DayHeaderCheck {
     private fun alone(c: Config, d: LocalDate): Pair<Bitmap, RectF>? {
         rule.runOnIdle { settings = c.s; days = listOf(d) }
         rule.waitForIdle()
-        val (dow, date) = c.s.dayHeader(d)
         val found = titles()
-        val rect = (found["$dow $date"] ?: found["$dow\n$date"])?.second ?: return null
+        val rect = c.s.dayHeader(d).forms.firstNotNullOfOrNull { found[it] }?.second ?: return null
         val pic = runCatching { rule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false) }.getOrNull() ?: return null
         return pic to rect
     }

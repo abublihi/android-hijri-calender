@@ -166,6 +166,17 @@ private val H_EN = listOf(
     "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qa'dah", "Dhu al-Hijjah"
 )
 
+/**
+ * Short names for the four long ones («ربيع ١», «ربيع ٢», «جمادى ١», «جمادى ٢»; «Rabi' I» … «Jumada II»), for a
+ * title that has no room even at its smallest size. The others are returned whole. The space before the
+ * number does not break, so the number never goes to a line of its own.
+ */
+fun Settings.hijriMonthShort(m: Int): String = when (m) {
+    3, 4 -> if (arabic) "ربيع " + num(m - 2) else if (m == 3) "Rabi' I" else "Rabi' II"
+    5, 6 -> if (arabic) "جمادى " + num(m - 4) else if (m == 5) "Jumada I" else "Jumada II"
+    else -> hijriMonthName(m)
+}
+
 fun Settings.t(en: String, ar: String) = if (arabic) ar else en
 
 val Settings.loc: Locale get() = if (arabic) Locale("ar") else Locale.ENGLISH

@@ -570,9 +570,26 @@ private fun RowScope.MonthCell(
     }
 }
 
-/** The day card's title in two parts: the weekday, and the day with its month («الاثنين», «٢٧ جمادى الآخرة»). */
-internal fun Settings.dayHeader(day: LocalDate, h: HijriDate = HijriEngine.toHijri(day)): Pair<String, String> =
-    dowName(day.dayOfWeek) to if (hijriPrimary) "${num(h.day)} ${hijriMonthName(h.month)}" else "${num(day.dayOfMonth)} ${gregMonthName(day.monthValue)}"
+/**
+ * The day card's title: the weekday, and the day with its month («الاثنين», «٢٧ جمادى الآخرة»), with the
+ * month's short name for when there is no room («٢٧ جمادى ٢»).
+ */
+internal class DayTitle(val dow: String, val date: String, val short: String) {
+    val line get() = "$dow $date"
+    /** What the title falls back to, in order, when [line] does not fit even at its smallest size. */
+    val fallbacks: List<FitStep>
+        get() = buildList {
+            if (short != date) add(FitStep("$dow $short", 1, 10.sp))
+            add(FitStep("$dow\n$short", 2, 12.sp))
+            add(FitStep("$dow\n$short", 3, 10.sp))
+        }
+    /** Every text the title can show. */
+    val forms get() = listOf(line, "$dow $short", "$dow\n$short").distinct()
+}
+
+internal fun Settings.dayHeader(day: LocalDate, h: HijriDate = HijriEngine.toHijri(day)): DayTitle =
+    if (hijriPrimary) DayTitle(dowName(day.dayOfWeek), "${num(h.day)} ${hijriMonthName(h.month)}", "${num(h.day)} ${hijriMonthShort(h.month)}")
+    else "${num(day.dayOfMonth)} ${gregMonthName(day.monthValue)}".let { DayTitle(dowName(day.dayOfWeek), it, it) }
 
 /** Bottom card for the selected day in the month view: date, general events and the day's events. */
 @Composable
@@ -633,15 +650,15 @@ private fun DayCardContent(
                 Modifier.weight(1f).offset(x = (-8).dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onAgenda).padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // Smaller rather than «الأحد ٢٦ جماد…» in a narrow day pane or with large text; when even the
-                    // smallest size is too wide, the weekday goes on its own line above the date (and a long
-                    // month name, with the largest text sizes, on a third).
-                    val (dow, date) = s.dayHeader(day, h)
+                    // Smaller rather than «الأحد ٢٦ جماد…» in a narrow day pane or with large text. Only when even
+                    // the smallest size is too wide: a short month name («جمادى ٢»), smaller still; then the
+                    // weekday on its own line above the date (and, with the largest text sizes, a third line).
+                    val title = s.dayHeader(day, h)
                     FitText(
-                        "$dow $date",
+                        title.line,
                         Modifier.weight(1f, fill = false),
-                        fontSize = 18.sp, minSize = 12.sp, lastMinSize = 10.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
-                        wrapped = "$dow\n$date",
+                        fontSize = 18.sp, minSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
+                        then = title.fallbacks,
                     )
                     Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
