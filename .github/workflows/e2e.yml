@@ -95,7 +95,7 @@ jobs:
           {
             echo "# E2E ${GITHUB_SHA::7}"
             echo
-            echo "| Screen · font | Problems | Steps not run | Listed only | Every day (day card title) |"
+            echo "| Screen · font | Problems | Steps not run | Listed only | Every day (day card) |"
             echo "|---|---|---|---|---|"
             for d in */; do
               d=${d%/}

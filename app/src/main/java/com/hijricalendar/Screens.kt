@@ -662,7 +662,12 @@ private fun DayCardContent(
                     )
                     Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
-                Text(listOfNotNull(s.secondaryText(day), relativeDay(s, day, today)).joinToString(" · "), fontSize = 12.5.sp, color = cs.onSurfaceVariant, maxLines = 1)
+                // «٧ ديسمبر ٢٠٢٦ · اليوم»: smaller rather than losing «اليوم»; then the two parts on two lines.
+                val sub = listOfNotNull(s.secondaryText(day), relativeDay(s, day, today))
+                FitText(
+                    sub.joinToString(" · "), fontSize = 12.5.sp, minSize = 10.sp, color = cs.onSurfaceVariant,
+                    then = if (sub.size > 1) listOf(FitStep(sub.joinToString("\n"), 2, 10.sp)) else emptyList(),
+                )
             }
             Box(
                 Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceVariant)
@@ -677,11 +682,11 @@ private fun DayCardContent(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (day != today && onToday != null) {
-                Text(
+                FitText(
                     s.t("Back to today", "العودة لليوم"),
                     Modifier.clip(RoundedCornerShape(13.dp)).border(1.dp, cs.primary, RoundedCornerShape(13.dp)).clickable(onClick = onToday)
                         .padding(horizontal = 10.dp, vertical = 3.dp),
-                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.primary, maxLines = 1,
+                    fontSize = 12.sp, minSize = 10.sp, fontWeight = FontWeight.SemiBold, color = cs.primary,
                 )
             }
             occ?.let { DChip(it.label(s), tn.goldC, tn.gold, Ic.moon) }
@@ -718,9 +723,9 @@ private fun DayCardContent(
                     Box(Modifier.width(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(eventColor(e.color)))
                     Column(Modifier.weight(1f)) {
                         Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
+                        FitText(
                             if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin),
-                            fontSize = 12.5.sp, color = cs.onSurfaceVariant, maxLines = 1,
+                            fontSize = 12.5.sp, minSize = 10.sp, color = cs.onSurfaceVariant,
                         )
                     }
                 }
@@ -729,17 +734,20 @@ private fun DayCardContent(
     }
 }
 
-/** A 38 dp tinted line: icon, name, and a short note at the end (general event, season entry). */
+/**
+ * A 38 dp tinted line: icon, name, and a short note at the end (general event, season entry). With no room
+ * (a narrow pane, large text) the name gets smaller, then takes two lines and the line grows to fit.
+ */
 @Composable
 private fun TintLine(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, end: String?, bg: Color, fg: Color, iconTint: Color) {
     Row(
-        Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(14.dp)).background(bg).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 38.dp).clip(RoundedCornerShape(14.dp)).background(bg).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(17.dp))
-        Text(text, Modifier.weight(1f), fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (end != null) Text(end, fontSize = 12.sp, color = fg, maxLines = 1)
+        FitText(text, Modifier.weight(1f), fontSize = 13.5.sp, minSize = 11.sp, fontWeight = FontWeight.Bold, color = fg, then = listOf(FitStep(text, 2, 11.sp)))
+        if (end != null) FitText(end, fontSize = 12.sp, minSize = 10.sp, color = fg)
     }
 }
 

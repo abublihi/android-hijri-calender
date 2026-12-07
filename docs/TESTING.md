@@ -48,8 +48,10 @@ Screens (size in dp) and font sizes:
 | tablet-large | 1024 × 1366 | 1.0, 1.3 | large tablet |
 
 After the walk, on the same screen and font size, `DayHeaderCheck.kt` draws the day card for every day
-of the next 366 days (so every day of every Hijri and Gregorian month, whatever today is) and checks its
-title («الاثنين ٢٧ جمادى الآخرة») the same way, a cut confirmed on a picture of that day. It uses the
+of the next 366 days (so every day of every Hijri and Gregorian month, whatever today is), with an event,
+the school calendar and the star chip, and checks every text in it the same way (the title «الاثنين ٢٧
+جمادى الآخرة», the date line under it, the chips, holiday and season lines), a cut confirmed on a picture
+of that day. It uses the
 narrowest width the card gets on that screen (260 dp, the side pane's minimum, on wide screens; the whole
 width on phones), Hijri-first and Gregorian-first, Arabic and English, and the app's own text size at 100 %
 and 160 %. A shortened title («…») fails here too. The report says, per setting, how many days needed the short month name or more lines. Results go to `days/` in the screen's folder:

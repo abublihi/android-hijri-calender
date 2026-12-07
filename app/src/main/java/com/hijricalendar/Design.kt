@@ -381,7 +381,8 @@ fun DChip(text: String, bg: Color, fg: Color, icon: ImageVector? = null, modifie
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(12.dp))
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
+        // Smaller rather than cut (a narrow pane, large text, English names); then on two lines.
+        FitText(text, fontSize = 12.sp, minSize = 10.sp, fontWeight = FontWeight.SemiBold, color = fg, then = listOf(FitStep(text, 2, 10.sp)))
     }
 }
 
