@@ -634,13 +634,14 @@ private fun DayCardContent(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     // Smaller rather than «الأحد ٢٦ جماد…» in a narrow day pane or with large text; when even the
-                    // smallest size is too wide, the weekday goes on its own line above the date.
+                    // smallest size is too wide, the weekday goes on its own line above the date (and a long
+                    // month name, with the largest text sizes, on a third).
                     val (dow, date) = s.dayHeader(day, h)
                     FitText(
                         "$dow $date",
                         Modifier.weight(1f, fill = false),
-                        fontSize = 18.sp, minSize = 12.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
-                        twoLines = "$dow\n$date",
+                        fontSize = 18.sp, minSize = 12.sp, lastMinSize = 10.sp, fontWeight = FontWeight.Bold, color = cs.onSurface,
+                        wrapped = "$dow\n$date",
                     )
                     Icon(Ic.chevForward, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }

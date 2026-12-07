@@ -262,8 +262,11 @@ fun DRow(
 
 /**
  * One line of text that gets smaller until it fits its width (down to [minSize]), instead of being cut.
- * When even [minSize] is too wide and [twoLines] is given, that text is shown instead, on up to two lines,
- * starting again from [fontSize] and getting smaller the same way (a narrow pane with large text).
+ *
+ * When even [minSize] is too wide and [wrapped] is given (the same words with a line break, such as the
+ * weekday above the date), that is shown instead on two lines, again from [fontSize] down to [minSize];
+ * then on up to [maxLines] lines, down to [lastMinSize]. A line never breaks inside a word. For a narrow
+ * pane with large text, or English, whose month names are longer.
  */
 @Composable
 fun FitText(
@@ -275,25 +278,39 @@ fun FitText(
     color: Color = Color.Unspecified,
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
-    twoLines: String? = null,
+    wrapped: String? = null,
+    maxLines: Int = 3,
+    lastMinSize: androidx.compose.ui.unit.TextUnit = minSize,
 ) {
-    var size by androidx.compose.runtime.remember(text, twoLines, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
-    var wrap by androidx.compose.runtime.remember(text, twoLines, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
-    var ready by androidx.compose.runtime.remember(text, twoLines, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
+    var size by androidx.compose.runtime.remember(text, wrapped, fontSize) { androidx.compose.runtime.mutableStateOf(fontSize.value) }
+    var lines by androidx.compose.runtime.remember(text, wrapped, fontSize) { androidx.compose.runtime.mutableStateOf(1) }
+    var ready by androidx.compose.runtime.remember(text, wrapped, fontSize) { androidx.compose.runtime.mutableStateOf(false) }
+    val wrap = lines > 1 && wrapped != null
+    val last = wrapped == null || lines >= maxLines
+    val floor = if (wrap && last) lastMinSize.value else minSize.value
     Text(
-        if (wrap && twoLines != null) twoLines else text, modifier.drawWithContent { if (ready) drawContent() },
-        fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = if (wrap) 2 else 1, softWrap = wrap,
+        if (wrap) wrapped!! else text, modifier.drawWithContent { if (ready) drawContent() },
+        fontSize = size.sp, fontWeight = fontWeight, color = color, maxLines = if (wrap) lines else 1, softWrap = wrap,
         overflow = if (wrap) androidx.compose.ui.text.style.TextOverflow.Ellipsis else androidx.compose.ui.text.style.TextOverflow.Clip,
         fontFamily = fontFamily, textAlign = textAlign,
         onTextLayout = { r ->
-            val over = if (wrap) r.hasVisualOverflow else r.didOverflowWidth
+            val over = if (wrap) r.hasVisualOverflow || r.breaksInsideWord() else r.didOverflowWidth
             when {
-                over && size > minSize.value -> size -= 0.5f
-                over && !wrap && twoLines != null -> { wrap = true; size = fontSize.value }
+                over && size > floor -> size -= 0.5f
+                over && !last -> { lines++; size = fontSize.value }
                 else -> ready = true
             }
         },
     )
+}
+
+/** True when a line ends in the middle of a word (a word too long for the width). */
+private fun androidx.compose.ui.text.TextLayoutResult.breaksInsideWord(): Boolean {
+    val t = layoutInput.text.text
+    return (0 until lineCount - 1).any { i ->
+        val e = getLineEnd(i)
+        e in 1 until t.length && t[e - 1].isLetterOrDigit() && t[e].isLetterOrDigit()
+    }
 }
 
 /** The thin inset line a card row draws above itself (see [DRow]). */

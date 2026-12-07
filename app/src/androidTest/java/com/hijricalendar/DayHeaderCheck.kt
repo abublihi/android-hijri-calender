@@ -124,7 +124,7 @@ class DayHeaderCheck {
                 if (confirmed) problems += "${c.name} · $d · $issue"
             }
             widest?.let { (d, _) -> alone(c, d)?.let { (pic, rect) -> save("longest-${c.name}", pic, rect, red = false) } }
-            report.append("${c.name}: $checked days, $twoLines on two lines, longest on ${widest?.first}\n")
+            report.append("${c.name}: $checked days, $twoLines wrapped, longest on ${widest?.first}\n")
         }
 
         report.append("\nProblems: ${problems.size}\n")
