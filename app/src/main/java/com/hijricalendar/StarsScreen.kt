@@ -146,14 +146,13 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
         }
 
         if (tab == 0) {
-            // From the current season onwards; seasons already past come round again next year.
-            val order = (0 until SEASONS.size).map { (k.season + it) % SEASONS.size }
-            items(order.size) { pos ->
-                val i = order[pos]
+            // Always in the fixed order of the cycle (Al-Thurayya first), with this cycle's dates.
+            val nextSeason = (k.season + 1) % SEASONS.size
+            items(SEASONS.size) { i ->
                 val def = SEASONS[i]
-                val around = if (pos > 0 && i < k.season) today.plusDays(365) else today
-                val (from, to) = Stars.seasonRange(i, around)
+                val (from, to) = Stars.seasonRange(i, today)
                 val current = i == k.season
+                val past = to.isBefore(today)
                 val len = java.time.temporal.ChronoUnit.DAYS.between(from, to).toInt() + 1
                 val starNames = STAR_ORDER.filter { NAWHS[it].season == i }.joinToString(" · ") { NAWHS[it].name(s) }
                 Row(
@@ -175,9 +174,10 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
                     )
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(def.name(s), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (current) tn.sea else cs.onSurface)
+                            Text(def.name(s), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (current) tn.sea else if (past) cs.onSurfaceVariant else cs.onSurface)
                             if (current) Text(s.t("Now", "الآن"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tn.sea)
-                            else if (pos == 1) DChip(relativeDay(s, from, today), cs.surfaceVariant, cs.onSurfaceVariant)
+                            else if (past) Text(s.t("Passed", "مضى"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
+                            else if (i == nextSeason && from.isAfter(today)) DChip(relativeDay(s, from, today), cs.surfaceVariant, cs.onSurfaceVariant)
                         }
                         Text(
                             s.range(from, to) + " · " + s.t("${s.num(len)} days", "${s.num(len)} يومًا"),
@@ -188,14 +188,14 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
                 }
             }
         } else {
-            val start = STAR_ORDER.indexOf(k.nawh).coerceAtLeast(0)
-            items(STAR_ORDER.size) { p ->
-                val pos = (start + p) % STAR_ORDER.size
+            // Always in the fixed order of the list (Al-Thurayya first), with this cycle's dates.
+            val nextNawh = STAR_ORDER[(STAR_ORDER.indexOf(k.nawh).coerceAtLeast(0) + 1) % STAR_ORDER.size]
+            items(STAR_ORDER.size) { pos ->
                 val i = STAR_ORDER[pos]
                 val n = NAWHS[i]
-                val around = if (p > 0 && pos < start) today.plusDays(365) else today
-                val (from, to) = Stars.nawhRange(i, around)
+                val (from, to) = Stars.nawhRange(i, today)
                 val current = i == k.nawh
+                val past = to.isBefore(today)
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -215,14 +215,15 @@ fun StarsScreen(s: Settings, today: LocalDate, onOpenNawh: (Int) -> Unit, onOpen
                         // Both share the width (the name more), so on a narrow screen with large text the status
                         // wraps between words instead of pressing the name and dates to a letter per line.
                         Column(Modifier.weight(1.4f)) {
-                            Text(n.name(s), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (current) tn.st else cs.onSurface)
+                            Text(n.name(s), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (current) tn.st else if (past) cs.onSurfaceVariant else cs.onSurface)
                             Text(s.range(from, to), fontSize = 12.5.sp, color = cs.onSurfaceVariant)
                         }
                         if (current) Text(
                             s.t("Now · day ${s.num(k.nawhDay)} of ${s.num(k.nawhLen)}", "الآن · اليوم ${s.num(k.nawhDay)} من ${s.num(k.nawhLen)}"),
                             Modifier.weight(1f, fill = false),
                             fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tn.st,
-                        ) else if (p == 1) Text(relativeDay(s, from, today), Modifier.weight(1f, fill = false), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
+                        ) else if (past) Text(s.t("Passed", "مضى"), Modifier.weight(1f, fill = false), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
+                        else if (i == nextNawh && from.isAfter(today)) Text(relativeDay(s, from, today), Modifier.weight(1f, fill = false), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant)
                     }
                     if (current) {
                         Box(

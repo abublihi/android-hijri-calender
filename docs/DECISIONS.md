@@ -49,6 +49,7 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 - A season is a group of stars (Al-Wasm is four, Al-Murabba'aniya is three), so there is one list of 28 stars and the seasons are derived from it. Separate tracks were dropped.
 - Start dates are fixed Gregorian days. Only Saad al-Suud moves in a leap year (7 March instead of 8 March). Al-Jabha is 14 days every year.
 - The reference page shows Al-Wasm on "day 40 of 52" on 4 December, which does not match its own table (Al-Wasm starts 16 October, so it is day 50). The app follows the table.
+- The season and star lists keep the fixed order of the cycle (Al-Thurayya first) with this cycle's dates; passed ones are muted and marked "Passed". They used to start at the current one, which moved the order around and did not make sense to the owner.
 - Not done yet: other references (Al-Zaaq, Kuwait Ajairi centre), the sky diagram and rise/set of stars, and per-star descriptions. Only Al-Murabba'aniya has a description (from Al-Zaaq).
 
 ## Not supported, on purpose or for now
