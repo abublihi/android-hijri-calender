@@ -67,6 +67,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
@@ -428,15 +431,20 @@ private fun Root(vm: AppViewModel, s: Settings, events: List<EventEntity>) {
     val barVisible = !isSub && !wide
     var barH by remember { mutableStateOf(0.dp) }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Box(Modifier.fillMaxSize().recordTaps()) {
-    Row(Modifier.fillMaxSize()) {
+    // The app's own background under everything, so no strip of the window's (light grey) background shows
+    // beside the rail, under the status bar or by the camera cut-out on a phone on its side.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).recordTaps()) {
+    // The content keeps clear of a camera cut-out at the side (phone on its side); the background goes under it.
+    Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))) {
     if (wide && view != AppView.DAY && !isSub) {
         // The rail runs the full height, beside the app bar too (as in Material's layout), so the add button
         // and all four tabs fit on a phone on its side. Low screens also get a smaller button and only the
         // chosen tab's label; the rail scrolls if it still does not fit, so no tab is ever out of reach.
         val lowRail = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
         androidx.compose.material3.NavigationRail(
-            modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding(),
+            // The background reaches under the status bar and the navigation bar too.
+            modifier = Modifier.fillMaxHeight().background(MaterialTheme.colorScheme.background)
+                .verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding(),
             containerColor = MaterialTheme.colorScheme.background,
             // The add button heads the rail, beside the tabs, as on phones it sits beside the pill.
             header = {

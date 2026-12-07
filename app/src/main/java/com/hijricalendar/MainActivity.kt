@@ -21,6 +21,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // On a phone on its side the app draws beside the camera cut-out too (in its own background colour)
+        // instead of the system leaving a black strip there; the content keeps clear of it.
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         lifecycleScope.launch { Reminders.scheduleNext(applicationContext) }
         setContent {
             val vm: AppViewModel = viewModel()
