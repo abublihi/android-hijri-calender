@@ -269,6 +269,7 @@ class FitStep(val text: String, val lines: Int = 1, val minSize: androidx.compos
  * When even [minSize] is too wide, each of [then] is tried in turn, again from [fontSize] down to its own
  * smallest size: shorter words, or the same words on more lines. On more than one line a line never breaks
  * inside a word. The last one is kept even if it does not fit (shortened with «…» when it has more lines).
+ * [onFit] says, once settled, whether it fits.
  */
 @Composable
 fun FitText(
@@ -281,6 +282,7 @@ fun FitText(
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
     then: List<FitStep> = emptyList(),
+    onFit: ((Boolean) -> Unit)? = null,
 ) {
     val steps = listOf(FitStep(text, 1, minSize)) + then
     val key = steps.joinToString("|") { it.text + it.lines + it.minSize }
@@ -299,7 +301,7 @@ fun FitText(
             when {
                 over && size > step.minSize.value -> size -= 0.5f
                 over && at < steps.lastIndex -> { at++; size = fontSize.value }
-                else -> ready = true
+                else -> { ready = true; onFit?.invoke(!over) }
             }
         },
     )
@@ -382,7 +384,10 @@ fun DChip(text: String, bg: Color, fg: Color, icon: ImageVector? = null, modifie
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(12.dp))
         // Smaller rather than cut (a narrow pane, large text, English names); then on two lines.
-        FitText(text, fontSize = 12.sp, minSize = 10.sp, fontWeight = FontWeight.SemiBold, color = fg, then = listOf(FitStep(text, 2, 10.sp)))
+        FitText(
+            text, fontSize = 12.sp, minSize = 10.sp, fontWeight = FontWeight.SemiBold, color = fg,
+            then = listOf(FitStep(text, 2, 10.sp), FitStep(text, 3, 8.sp)),
+        )
     }
 }
 

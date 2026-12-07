@@ -736,18 +736,33 @@ private fun DayCardContent(
 
 /**
  * A 38 dp tinted line: icon, name, and a short note at the end (general event, season entry). With no room
- * (a narrow pane, large text) the name gets smaller, then takes two lines and the line grows to fit.
+ * (a narrow pane, large text) the name gets smaller, then takes two lines and the line grows to fit; if it
+ * still does not fit beside the note, the note goes under the name, which then has the whole width.
  */
 @Composable
 private fun TintLine(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, end: String?, bg: Color, fg: Color, iconTint: Color) {
+    var stacked by remember(text, end) { mutableStateOf(false) }
+    val alone = end == null || stacked
+    val name = @Composable { m: Modifier ->
+        FitText(
+            text, m, fontSize = 13.5.sp, minSize = 11.sp, fontWeight = FontWeight.Bold, color = fg,
+            then = if (alone) listOf(FitStep(text, 2, 11.sp), FitStep(text, 3, 9.sp)) else listOf(FitStep(text, 2, 11.sp)),
+            onFit = { fits -> if (!fits && !alone) stacked = true },
+        )
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 38.dp).clip(RoundedCornerShape(14.dp)).background(bg).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(17.dp))
-        FitText(text, Modifier.weight(1f), fontSize = 13.5.sp, minSize = 11.sp, fontWeight = FontWeight.Bold, color = fg, then = listOf(FitStep(text, 2, 11.sp)))
-        if (end != null) FitText(end, fontSize = 12.sp, minSize = 10.sp, color = fg)
+        if (end != null && stacked) Column(Modifier.weight(1f)) {
+            name(Modifier)
+            FitText(end, fontSize = 12.sp, minSize = 10.sp, color = fg)
+        } else {
+            name(Modifier.weight(1f))
+            if (end != null) FitText(end, fontSize = 12.sp, minSize = 10.sp, color = fg)
+        }
     }
 }
 
