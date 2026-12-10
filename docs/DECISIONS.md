@@ -58,6 +58,7 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 
 - A calendar page with a gold header, a crescent, and a grid of day dots with one larger dot for today. Background `ic_bg` stays `#0E7C66`. A monochrome layer (`ic_mono`) serves themed icons on Android 13 and later. `app/src/main/ic_launcher-playstore.png` is the 512 px store icon.
 - The old icon showed a fixed "15". A launcher icon cannot change with the day, so a fixed number reads as the wrong date. It was replaced by the day grid, which says "calendar" without a date.
+- Reminder notifications use `ic_notification`, the icon as a white silhouette. They used the platform's `ic_menu_my_calendar`, which Android drew as a shapeless blob.
 - A live date in the icon (one `activity-alias` per day, switched daily) was rejected: on many launchers the icon can disappear, duplicate or update late. The widgets show today's date instead.
 
 ## Not supported, on purpose or for now

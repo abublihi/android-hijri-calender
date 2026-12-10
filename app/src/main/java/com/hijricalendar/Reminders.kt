@@ -129,7 +129,7 @@ object Reminders {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
                 val n = NotificationCompat.Builder(ctx, CHANNEL)
-                    .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
+                    .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(e.title.ifBlank { s.t("Event", "حدث") })
                     .setContentText("$whenText · ${s.primaryText(d.day)}")
                     .setStyle(NotificationCompat.BigTextStyle().bigText("$whenText · ${s.fullDate(d.day)}" + if (e.location.isNotBlank()) "\n${e.location}" else ""))
