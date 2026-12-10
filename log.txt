@@ -1,0 +1,58 @@
+after event click: roots=1, edit=0
+light-04-editor: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'تعديل' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+light-05-timepick: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains '٩:٠٠ ص' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+light-06-datepick: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains 'إلغاء' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+light-07-editor-scrolled: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains 'تم' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+light-08-back-to-month: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'إلغاء' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+light-17-agenda-from-card: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains ' · اليوم' (ignoreCase: false) as substring'
+There are no existing nodes for that selector.
+
+after event click: roots=1, edit=0
+dark-04-editor: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'تعديل' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+dark-05-timepick: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains '٩:٠٠ ص' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+dark-06-datepick: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains 'إلغاء' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+dark-07-editor-scrolled: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains 'تم' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+dark-08-back-to-month: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'إلغاء' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+dark-09-layers: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'ContentDescription = 'الطبقات' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+dark-10-year: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains 'تم' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+dark-17-agenda-from-card: AssertionError: Failed to inject touch input.
+Can't retrieve node at index '0' of 'Text + EditableText contains ' · اليوم' (ignoreCase: false) as substring'
+There are no existing nodes for that selector.
+
