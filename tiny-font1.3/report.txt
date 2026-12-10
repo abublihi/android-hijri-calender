@@ -1,0 +1,51 @@
+E2E tiny-font1.3 · 640×1136px · 320×568dp · font 1.3
+
+Home-screen grid used for widgets: 4×5 cells of 59×65 dp
+
+Problems: 0
+
+Steps that could not run: 0
+
+Listed, not failing (shortened with «…», or maybe cut inside a dialog): 42
+  · 01-month · shortened: «اجتماع الفريق +٢»  at [127,424 49×39]
+  · 01-month · shortened: «مراجعة التقرير الشهري»  at [42,424 49×39]
+  · 01-month · shortened: «التمرين»  at [550,605 48×39]
+  · 01-month · shortened: «رحلة العائلة إلى الطائف»  at [382,605 48×39]
+  · 01-month · shortened: «اجتماع الفريق +١»  at [127,605 49×39]
+  · 01-month · shortened: «اجتماع الفريق»  at [127,786 49×39]
+  · 01-month-scrolled · shortened: «اجتماع الفريق»  at [127,276 49×39]
+  · 01-month-next-1 · shortened: «اجتماع الفريق»  at [127,605 49×39]
+  · 01-month-next-1 · shortened: «منتصف العام»  at [542,606 64×37]
+  · 01-month-next-1 · shortened: «الفصل الدراسي الثاني»  at [458,606 64×37]
+  · 01-month-next-2 · shortened: «يوم التأسيس»  at [34,606 65×37]
+  · 01-month-next-2 · shortened: «عيد الفطر»  at [34,787 65×37]
+  · 01-month-next-3 · shortened: «عيد الفطر»  at [34,425 65×37]
+  · 01-month-next-3 · shortened: «اجتماع الفريق»  at [127,605 49×39]
+  · 01-month-next-4 · shortened: «اجتماع الفريق»  at [127,424 49×39]
+  · 01-month-today · shortened: «اجتماع الفريق +٢»  at [127,424 49×39]
+  · 01-month-today · shortened: «مراجعة التقرير الشهري»  at [42,424 49×39]
+  · 01-month-today · shortened: «التمرين»  at [550,605 48×39]
+  · 01-month-today · shortened: «رحلة العائلة إلى الطائف»  at [382,605 48×39]
+  · 01-month-today · shortened: «اجتماع الفريق +١»  at [127,605 49×39]
+  · 01-month-today · shortened: «اجتماع الفريق»  at [127,786 49×39]
+  · 09-layers · shortened: «اجتماع الفريق +٢»  at [127,424 49×39]
+  · 09-layers · shortened: «مراجعة التقرير الشهري»  at [42,424 49×39]
+  · 09-layers · shortened: «التمرين»  at [550,605 48×39]
+  · 09-layers · shortened: «رحلة العائلة إلى الطائف»  at [382,605 48×39]
+  · 09-layers · shortened: «اجتماع الفريق +١»  at [127,605 49×39]
+  · 09-layers · shortened: «اجتماع الفريق»  at [127,786 49×39]
+  · 12-stars-6 · shortened: «سعد الذابح · سعد بلع · سعد السعود»  at [64,689 396×63]
+  · 17-day-timeline · shortened: «التمرين»  at [550,331 48×39]
+  · 17-day-timeline · shortened: «رحلة العائلة إلى الطائف»  at [382,331 48×39]
+  · 17-day-timeline · shortened: «اجتماع الفريق +١»  at [127,331 49×39]
+  · 17-day-timeline · shortened: «اجتماع الفريق»  at [127,512 49×39]
+  · 17-day-timeline-scrolled · shortened: «اجتماع الفريق»  at [127,213 49×8]
+  · 18-new-event · shortened: «اجتماع الفريق +٢»  at [127,424 49×39]
+  · 18-new-event · shortened: «مراجعة التقرير الشهري»  at [42,424 49×39]
+  · 18-new-event · shortened: «التمرين»  at [550,605 48×39]
+  · 18-new-event · shortened: «رحلة العائلة إلى الطائف»  at [382,605 48×39]
+  · 18-new-event · shortened: «اجتماع الفريق +١»  at [127,605 49×39]
+  · 18-new-event · shortened: «اجتماع الفريق»  at [127,786 49×39]
+  · 18-new-event-scrolled · shortened: «اجتماع الفريق»  at [127,276 49×39]
+  · widget-strip-2x1 (118×65dp) · shortened: «الخميس · ١٠ ديسمبر (١٢)»  at [28,27 180×32]
+  · widget-next-2x2 (118×131dp) · shortened: «مراجعة التقرير الشهري»  at [56,156 148×41]

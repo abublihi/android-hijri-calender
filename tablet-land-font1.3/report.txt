@@ -1,0 +1,47 @@
+E2E tablet-land-font1.3 · 2560×1600px · 1280×800dp · font 1.3
+
+Home-screen grid used for widgets: 8×5 cells of 149×110 dp
+
+Problems: 0
+
+Steps that could not run: 0
+
+Listed, not failing (shortened with «…», or maybe cut inside a dialog): 38
+  · 01-month · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 01-month-scrolled · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 01-month-next-1 · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month-next-1 · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 01-month-next-2 · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month-next-2 · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 01-month-next-3 · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month-next-3 · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 01-month-next-4 · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month-next-4 · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 01-month-prev · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month-prev · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 01-month-today · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 01-month-today · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 02-event · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 02-event · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 03-event-scrolled · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 03-event-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 04-editor · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 04-editor · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 05-timepick · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 05-timepick · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 06-datepick · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 06-datepick · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 07-editor-scrolled · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 07-editor-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 09-layers · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 09-layers · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 18-new-event · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 18-new-event · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · 18-new-event-scrolled · shortened: «مراجعة التقرير الشهري»  at [802,467 191×39]
+  · 18-new-event-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [1710,648 192×39]
+  · widget-month-4x4 (598×440dp) · shortened: «مراجعة التقرير الشهري»  at [1019,337 135×23]
+  · widget-month-4x4 (598×440dp) · shortened: «رحلة العائلة إلى الطائف»  at [367,453 135×23]
+  · widget-month-4x5 (598×550dp) · shortened: «مراجعة التقرير الشهري»  at [1019,371 135×27]
+  · widget-month-4x5 (598×550dp) · shortened: «رحلة العائلة إلى الطائف»  at [367,527 135×27]

@@ -1,0 +1,13 @@
+E2E tablet-land-font1.0 · 2560×1600px · 1280×800dp · font 1.0
+
+Home-screen grid used for widgets: 8×5 cells of 149×110 dp
+
+Problems: 0
+
+Steps that could not run: 0
+
+Listed, not failing (shortened with «…», or maybe cut inside a dialog): 4
+  · widget-month-4x4 (598×440dp) · shortened: «مراجعة التقرير الشهري»  at [1019,337 135×23]
+  · widget-month-4x4 (598×440dp) · shortened: «رحلة العائلة إلى الطائف»  at [367,453 135×23]
+  · widget-month-4x5 (598×550dp) · shortened: «مراجعة التقرير الشهري»  at [1019,371 135×27]
+  · widget-month-4x5 (598×550dp) · shortened: «رحلة العائلة إلى الطائف»  at [367,527 135×27]

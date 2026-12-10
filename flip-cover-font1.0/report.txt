@@ -1,0 +1,43 @@
+E2E flip-cover-font1.0 · 720×760px · 360×380dp · font 1.0
+
+Problems: 0
+
+Steps that could not run: 0
+
+Listed, not failing (shortened with «…», or maybe cut inside a dialog): 36
+  · 01-month · shortened: «اجتماع الفريق +٢»  at [138,370 60×30]
+  · 01-month · shortened: «مراجعة التقرير الشهري»  at [42,370 60×30]
+  · 01-month · shortened: «رحلة العائلة إلى الطائف»  at [426,510 60×30]
+  · 01-month · shortened: «اجتماع الفريق +١»  at [138,510 60×30]
+  · 01-month · shortened: «اجتماع الفريق»  at [138,650 60×30]
+  · 01-month-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [426,206 60×10]
+  · 01-month-scrolled · shortened: «اجتماع الفريق +١»  at [138,206 60×10]
+  · 01-month-scrolled · shortened: «اجتماع الفريق»  at [138,326 60×30]
+  · 01-month-next-1 · shortened: «اجتماع الفريق»  at [138,510 60×30]
+  · 01-month-next-1 · shortened: «منتصف العام»  at [610,511 76×29]
+  · 01-month-next-1 · shortened: «الفصل الدراسي الثاني»  at [514,511 76×29]
+  · 01-month-next-2 · shortened: «يوم التأسيس»  at [34,511 76×29]
+  · 01-month-next-3 · shortened: «اجتماع الفريق»  at [138,510 60×30]
+  · 01-month-next-4 · shortened: «اجتماع الفريق»  at [138,370 60×30]
+  · 01-month-today · shortened: «اجتماع الفريق +٢»  at [138,370 60×30]
+  · 01-month-today · shortened: «مراجعة التقرير الشهري»  at [42,370 60×30]
+  · 01-month-today · shortened: «رحلة العائلة إلى الطائف»  at [426,510 60×30]
+  · 01-month-today · shortened: «اجتماع الفريق +١»  at [138,510 60×30]
+  · 01-month-today · shortened: «اجتماع الفريق»  at [138,650 60×30]
+  · 09-layers · shortened: «اجتماع الفريق +٢»  at [138,370 60×30]
+  · 09-layers · shortened: «مراجعة التقرير الشهري»  at [42,370 60×30]
+  · 09-layers · shortened: «رحلة العائلة إلى الطائف»  at [426,510 60×30]
+  · 09-layers · shortened: «اجتماع الفريق +١»  at [138,510 60×30]
+  · 09-layers · shortened: «اجتماع الفريق»  at [138,650 60×30]
+  · 10-year · shortened: «جمادى الأولى (٥)»  at [286,568 166×40]
+  · 10-year · shortened: «جمادى الآخرة (٦)»  at [61,568 164×40]
+  · 10-year-scrolled · shortened: «جمادى الأولى (٥)»  at [286,244 166×40]
+  · 10-year-scrolled · shortened: «جمادى الآخرة (٦)»  at [61,244 164×40]
+  · 18-new-event · shortened: «اجتماع الفريق +٢»  at [138,370 60×30]
+  · 18-new-event · shortened: «مراجعة التقرير الشهري»  at [42,370 60×30]
+  · 18-new-event · shortened: «رحلة العائلة إلى الطائف»  at [426,510 60×30]
+  · 18-new-event · shortened: «اجتماع الفريق +١»  at [138,510 60×30]
+  · 18-new-event · shortened: «اجتماع الفريق»  at [138,650 60×30]
+  · 18-new-event-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [426,206 60×10]
+  · 18-new-event-scrolled · shortened: «اجتماع الفريق +١»  at [138,206 60×10]
+  · 18-new-event-scrolled · shortened: «اجتماع الفريق»  at [138,326 60×30]

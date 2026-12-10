@@ -1,0 +1,14 @@
+Every day · phone-land-font1.0 · pane 260 dp · font 1.0 · 2026-12-10 to 2027-12-10
+
+ar-hijri-100: 366 days, 0 with the short month name, 0 on more lines, longest on 2027-02-04
+ar-gregorian-100: 366 days, 0 with the short month name, 0 on more lines, longest on 2027-08-03
+en-hijri-100: 366 days, 118 with the short month name, 101 on more lines, longest on 2027-04-08
+en-gregorian-100: 366 days, 0 with the short month name, 84 on more lines, longest on 2027-09-11
+ar-hijri-160: 366 days, 115 with the short month name, 74 on more lines, longest on 2027-04-30
+ar-gregorian-160: 366 days, 0 with the short month name, 61 on more lines, longest on 2027-08-23
+en-hijri-160: 366 days, 118 with the short month name, 365 on more lines, longest on 2027-04-08
+en-gregorian-160: 366 days, 0 with the short month name, 360 on more lines, longest on 2027-09-10
+
+Problems: 0
+
+Took 107 s

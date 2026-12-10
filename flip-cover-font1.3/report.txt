@@ -1,0 +1,42 @@
+E2E flip-cover-font1.3 · 720×760px · 360×380dp · font 1.3
+
+Problems: 0
+
+Steps that could not run: 0
+
+Listed, not failing (shortened with «…», or maybe cut inside a dialog): 35
+  · 01-month · shortened: «اجتماع الفريق +٢»  at [138,424 60×39]
+  · 01-month · shortened: «مراجعة التقرير الشهري»  at [42,424 60×39]
+  · 01-month · shortened: «التمرين»  at [618,605 60×39]
+  · 01-month · shortened: «رحلة العائلة إلى الطائف»  at [426,605 60×39]
+  · 01-month · shortened: «اجتماع الفريق +١»  at [138,605 60×39]
+  · 01-month-scrolled · shortened: «التمرين»  at [618,281 60×39]
+  · 01-month-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [426,281 60×39]
+  · 01-month-scrolled · shortened: «اجتماع الفريق +١»  at [138,281 60×39]
+  · 01-month-scrolled · shortened: «اجتماع الفريق»  at [138,462 60×39]
+  · 01-month-next-1 · shortened: «اجتماع الفريق»  at [138,611 60×39]
+  · 01-month-next-1 · shortened: «منتصف العام»  at [610,612 76×37]
+  · 01-month-next-1 · shortened: «الفصل الدراسي الثاني»  at [514,612 76×37]
+  · 01-month-next-2 · shortened: «يوم التأسيس»  at [34,612 76×37]
+  · 01-month-next-3 · shortened: «عيد الفطر»  at [34,431 76×37]
+  · 01-month-next-3 · shortened: «اجتماع الفريق»  at [138,611 60×39]
+  · 01-month-next-4 · shortened: «اجتماع الفريق»  at [138,430 60×39]
+  · 01-month-today · shortened: «اجتماع الفريق +٢»  at [138,424 60×39]
+  · 01-month-today · shortened: «مراجعة التقرير الشهري»  at [42,424 60×39]
+  · 01-month-today · shortened: «التمرين»  at [618,605 60×39]
+  · 01-month-today · shortened: «رحلة العائلة إلى الطائف»  at [426,605 60×39]
+  · 01-month-today · shortened: «اجتماع الفريق +١»  at [138,605 60×39]
+  · 09-layers · shortened: «اجتماع الفريق +٢»  at [138,424 60×39]
+  · 09-layers · shortened: «مراجعة التقرير الشهري»  at [42,424 60×39]
+  · 09-layers · shortened: «التمرين»  at [618,605 60×39]
+  · 09-layers · shortened: «رحلة العائلة إلى الطائف»  at [426,605 60×39]
+  · 09-layers · shortened: «اجتماع الفريق +١»  at [138,605 60×39]
+  · 18-new-event · shortened: «اجتماع الفريق +٢»  at [138,424 60×39]
+  · 18-new-event · shortened: «مراجعة التقرير الشهري»  at [42,424 60×39]
+  · 18-new-event · shortened: «التمرين»  at [618,605 60×39]
+  · 18-new-event · shortened: «رحلة العائلة إلى الطائف»  at [426,605 60×39]
+  · 18-new-event · shortened: «اجتماع الفريق +١»  at [138,605 60×39]
+  · 18-new-event-scrolled · shortened: «التمرين»  at [618,281 60×39]
+  · 18-new-event-scrolled · shortened: «رحلة العائلة إلى الطائف»  at [426,281 60×39]
+  · 18-new-event-scrolled · shortened: «اجتماع الفريق +١»  at [138,281 60×39]
+  · 18-new-event-scrolled · shortened: «اجتماع الفريق»  at [138,462 60×39]

@@ -1,0 +1,14 @@
+Every day · fold-open-font1.0 · pane 260 dp · font 1.0 · 2026-12-10 to 2027-12-10
+
+ar-hijri-100: 366 days, 0 with the short month name, 0 on more lines, longest on 2027-04-17
+ar-gregorian-100: 366 days, 0 with the short month name, 0 on more lines, longest on 2027-12-02
+en-hijri-100: 366 days, 118 with the short month name, 92 on more lines, longest on 2027-05-16
+en-gregorian-100: 366 days, 0 with the short month name, 68 on more lines, longest on 2027-09-11
+ar-hijri-160: 366 days, 115 with the short month name, 82 on more lines, longest on 2027-05-02
+ar-gregorian-160: 366 days, 0 with the short month name, 65 on more lines, longest on 2027-08-23
+en-hijri-160: 366 days, 118 with the short month name, 365 on more lines, longest on 2027-04-08
+en-gregorian-160: 366 days, 0 with the short month name, 360 on more lines, longest on 2027-09-10
+
+Problems: 0
+
+Took 112 s

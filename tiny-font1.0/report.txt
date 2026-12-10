@@ -1,0 +1,53 @@
+E2E tiny-font1.0 · 640×1136px · 320×568dp · font 1.0
+
+Home-screen grid used for widgets: 4×5 cells of 59×65 dp
+
+Problems: 0
+
+Steps that could not run: 0
+
+Listed, not failing (shortened with «…», or maybe cut inside a dialog): 44
+  · 01-month · shortened: «اجتماع الفريق +٢»  at [127,366 49×30]
+  · 01-month · shortened: «مراجعة التقرير الشهري»  at [42,366 49×30]
+  · 01-month · shortened: «التمرين»  at [550,506 48×30]
+  · 01-month · shortened: «رحلة العائلة إلى الطائف»  at [382,506 48×30]
+  · 01-month · shortened: «اجتماع الفريق +١»  at [127,506 49×30]
+  · 01-month · shortened: «اجتماع الفريق»  at [127,646 49×30]
+  · 01-month-scrolled · shortened: «اجتماع الفريق»  at [127,276 49×30]
+  · 01-month-next-1 · shortened: «اجتماع الفريق»  at [127,510 49×30]
+  · 01-month-next-1 · shortened: «منتصف العام»  at [542,511 64×29]
+  · 01-month-next-1 · shortened: «الفصل الدراسي الثاني»  at [458,511 64×29]
+  · 01-month-next-2 · shortened: «يوم التأسيس»  at [34,511 65×29]
+  · 01-month-next-2 · shortened: «عيد الفطر»  at [34,651 65×29]
+  · 01-month-next-3 · shortened: «عيد الفطر»  at [34,371 65×29]
+  · 01-month-next-3 · shortened: «اجتماع الفريق»  at [127,510 49×30]
+  · 01-month-next-4 · shortened: «اجتماع الفريق»  at [127,370 49×30]
+  · 01-month-today · shortened: «اجتماع الفريق +٢»  at [127,366 49×30]
+  · 01-month-today · shortened: «مراجعة التقرير الشهري»  at [42,366 49×30]
+  · 01-month-today · shortened: «التمرين»  at [550,506 48×30]
+  · 01-month-today · shortened: «رحلة العائلة إلى الطائف»  at [382,506 48×30]
+  · 01-month-today · shortened: «اجتماع الفريق +١»  at [127,506 49×30]
+  · 01-month-today · shortened: «اجتماع الفريق»  at [127,646 49×30]
+  · 02-event · shortened: «اجتماع الفريق»  at [127,202 49×5]
+  · 09-layers · shortened: «اجتماع الفريق +٢»  at [127,366 49×30]
+  · 09-layers · shortened: «مراجعة التقرير الشهري»  at [42,366 49×30]
+  · 09-layers · shortened: «التمرين»  at [550,506 48×30]
+  · 09-layers · shortened: «رحلة العائلة إلى الطائف»  at [382,506 48×30]
+  · 09-layers · shortened: «اجتماع الفريق +١»  at [127,506 49×30]
+  · 09-layers · shortened: «اجتماع الفريق»  at [127,646 49×30]
+  · 17-day-timeline · shortened: «اجتماع الفريق +٢»  at [127,366 49×30]
+  · 17-day-timeline · shortened: «مراجعة التقرير الشهري»  at [42,366 49×30]
+  · 17-day-timeline · shortened: «التمرين»  at [550,506 48×30]
+  · 17-day-timeline · shortened: «رحلة العائلة إلى الطائف»  at [382,506 48×30]
+  · 17-day-timeline · shortened: «اجتماع الفريق +١»  at [127,506 49×30]
+  · 17-day-timeline · shortened: «اجتماع الفريق»  at [127,646 49×30]
+  · 17-day-timeline-scrolled · shortened: «اجتماع الفريق»  at [127,276 49×30]
+  · 18-new-event · shortened: «اجتماع الفريق +٢»  at [127,366 49×30]
+  · 18-new-event · shortened: «مراجعة التقرير الشهري»  at [42,366 49×30]
+  · 18-new-event · shortened: «التمرين»  at [550,506 48×30]
+  · 18-new-event · shortened: «رحلة العائلة إلى الطائف»  at [382,506 48×30]
+  · 18-new-event · shortened: «اجتماع الفريق +١»  at [127,506 49×30]
+  · 18-new-event · shortened: «اجتماع الفريق»  at [127,646 49×30]
+  · 18-new-event-scrolled · shortened: «اجتماع الفريق»  at [127,276 49×30]
+  · widget-strip-2x1 (118×65dp) · shortened: «الخميس · ١٠ ديسمبر (١٢)»  at [28,27 180×32]
+  · widget-next-2x2 (118×131dp) · shortened: «مراجعة التقرير الشهري»  at [56,156 148×41]
