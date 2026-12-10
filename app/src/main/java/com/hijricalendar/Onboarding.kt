@@ -223,9 +223,9 @@ fun Onboarding(vm: AppViewModel, s: Settings) {
                     ) {
                         Text(s.t("How a day looks in the agenda", "هكذا يظهر اليوم في الأجندة"), fontSize = 12.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.widthIn(min = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(s.num(if (s.hijriPrimary) HijriEngine.toHijri(today).day else today.dayOfMonth), fontFamily = Amiri, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = cs.primary)
-                                Text(s.dowName(today.dayOfWeek), fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 1)
+                                Text(s.dowName(today.dayOfWeek), fontSize = 11.sp, color = cs.onSurfaceVariant, maxLines = 1, softWrap = false)
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 s.starLine(today)?.let { Text(it, fontSize = 12.5.sp, color = tn.sea, fontWeight = FontWeight.Medium) }
