@@ -54,6 +54,12 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 - The season and star lists keep the fixed order of the cycle (Al-Thurayya first) with this cycle's dates; passed ones are muted and marked "Passed". They used to start at the current one, which moved the order around and did not make sense to the owner.
 - Not done yet: other references (Al-Zaaq, Kuwait Ajairi centre), the sky diagram and rise/set of stars, and per-star descriptions. Only Al-Murabba'aniya has a description (from Al-Zaaq).
 
+## App icon
+
+- A calendar page with a gold header, a crescent, and a grid of day dots with one larger dot for today. Background `ic_bg` stays `#0E7C66`. A monochrome layer (`ic_mono`) serves themed icons on Android 13 and later. `app/src/main/ic_launcher-playstore.png` is the 512 px store icon.
+- The old icon showed a fixed "15". A launcher icon cannot change with the day, so a fixed number reads as the wrong date. It was replaced by the day grid, which says "calendar" without a date.
+- A live date in the icon (one `activity-alias` per day, switched daily) was rejected: on many launchers the icon can disappear, duplicate or update late. The widgets show today's date instead.
+
 ## Not supported, on purpose or for now
 
 - Wear OS: needs its own app.
