@@ -6,7 +6,7 @@
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <ImageView android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="center" android:src="@drawable/wp_moon"/>
     </FrameLayout>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_1" android:textColor="@color/wp_tx" android:textSize="15sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold"/>
+    <TextView android:layout_width="match_parent" android:layout_height="20dp" android:gravity="center" android:text="@string/pv_moon_1" android:textColor="@color/wp_tx" android:textSize="15sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="15sp"/>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_g" android:textColor="@color/wp_tx2" android:textSize="11sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="3dp"/>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_c" android:textColor="@color/wp_tx2" android:textSize="11sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="2dp"/>
 </LinearLayout>

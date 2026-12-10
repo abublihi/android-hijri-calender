@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_preview_bg" android:orientation="vertical" android:padding="16dp">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_next_d" android:textColor="@color/wp_tx" android:textSize="13.5sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold"/>
+    <TextView android:layout_width="match_parent" android:layout_height="18dp" android:text="@string/pv_next_d" android:textColor="@color/wp_tx" android:textSize="13.5sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="13.5sp"/>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_next_g" android:textColor="@color/wp_tx2" android:textSize="10.5sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="3dp"/>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
     <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/wp_faint"/>

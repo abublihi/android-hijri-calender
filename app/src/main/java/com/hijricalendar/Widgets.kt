@@ -633,16 +633,6 @@ object WidgetBus {
 
 // ================================================================ the widgets (design: WidgetsAll, MonthWidget)
 
-/** Width in dp of [text] at [sizeDp] in the system font, as a widget [Text] draws it. */
-private fun textWidth(text: String, sizeDp: Float, bold: Boolean = false): Float {
-    val d = android.content.res.Resources.getSystem().displayMetrics.density
-    val paint = android.graphics.Paint().apply {
-        textSize = sizeDp * d
-        typeface = if (bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
-    }
-    return paint.measureText(text) / d
-}
-
 /**
  * Date strip, 4×1 (and 2×1 when narrowed): the moon, the date large with the other calendar over it, and beside
  * it what the widget's setting asks for (design: Strip, StripSettings): the next event of today, else the next
@@ -658,23 +648,24 @@ internal class StripWidget : BaseWidget() {
         val top = s.dowName(today.dayOfWeek) + (if (second != null) " · $second" else "")
         val main = snap.dateLine(c, today, s.hijriPrimary, year = !narrow)
         val button = if (narrow) 0f else 46f
-        // The date keeps its full size; what is beside it gets the rest, and is left out when the rest is too small.
-        val mainImg = textImg(ctx, main, 19f * scale(c), p.tx, R.font.ibmplexsansarabic_bold, (w - button) * 0.7f)
-        val dateW = maxOf(mainImg.w, textWidth(top, 11.5f * scale(c)) + 4f)
-        val sideW = w - button - dateW - 14f
-        val side = if (narrow || sideW < 72f) 3 else c.side
+        // With something beside it, the date takes at most two thirds and a long month name is drawn a little
+        // smaller, so the strip looks the same every month; what is beside it gets the rest.
+        val wantSide = !narrow && c.side != 3
+        val dateMax = if (wantSide) (w - button) * 0.66f else w - button
+        val mainImg = textImg(ctx, main, 19f * scale(c), p.tx, R.font.ibmplexsansarabic_bold, dateMax)
+        val topImg = textImg(ctx, top, 11.5f * scale(c), p.tx2, R.font.ibmplexsansarabic_regular, dateMax)
+        val sideW = w - button - maxOf(mainImg.w, topImg.w) - 14f
+        val side = if (!wantSide || sideW < 64f) 3 else c.side
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             if (!narrow) {
                 ActionButton(ctx, c, p, 2, 34)
                 Spacer(GlanceModifier.width(12.dp))
             }
             Column(GlanceModifier.let { if (side == 3) it.defaultWeight() else it }, verticalAlignment = Alignment.CenterVertically) {
-                Text(top, style = txt(c, 11.5f, p.tx2), maxLines = 1)
+                if (narrow) Text(top, style = txt(c, 11.5f, p.tx2), maxLines = 1)
+                else BmpText(ctx, c, top, 11.5f, p.tx2, R.font.ibmplexsansarabic_regular, dateMax)
                 Spacer(GlanceModifier.height(2.dp))
-                BmpText(
-                    ctx, c, main, if (narrow) 16f else 19f, if (narrow) p.accent else p.tx,
-                    R.font.ibmplexsansarabic_bold, if (narrow) w else (w - button) * 0.7f,
-                )
+                BmpText(ctx, c, main, if (narrow) 16f else 19f, if (narrow) p.accent else p.tx, R.font.ibmplexsansarabic_bold, if (narrow) w else dateMax)
             }
             if (side != 3) {
                 Spacer(GlanceModifier.defaultWeight())
@@ -1004,12 +995,17 @@ internal class NextWidget : BaseWidget() {
             val (e, d) = next
             val time = (if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin)) +
                 if (e.location.isNotBlank()) " · " + e.location else ""
+            val title = e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }
+            // A long title gets a second line when the widget has room for it (about 88 dp go to the rest).
+            val d0 = ctx.resources.displayMetrics.density
+            val titleW = android.graphics.Paint().apply { textSize = 15f * scale(c) * d0; typeface = android.graphics.Typeface.DEFAULT_BOLD }.measureText(title) / d0
+            val lines = if (titleW > w - 16f && h >= 88f + 22f * scale(c) + 12f) 2 else 1
             Row(GlanceModifier.fillMaxWidth().clickable(openDayAction(ctx, d)), verticalAlignment = Alignment.CenterVertically) {
-                Box(GlanceModifier.width(4.dp).height(52.dp).background(ColorProvider(eventColor(e.color))).cornerRadius(2.dp)) {}
+                Box(GlanceModifier.width(4.dp).height((if (lines == 2) 72 else 52).dp).background(ColorProvider(eventColor(e.color))).cornerRadius(2.dp)) {}
                 Spacer(GlanceModifier.width(8.dp))
                 Column(GlanceModifier.defaultWeight()) {
                     Text(snap.whenText(e, d), style = txt(c, 11f, p.accent, 2), maxLines = 1)
-                    Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, style = txt(c, 15f, p.tx, 2), maxLines = 1)
+                    Text(title, style = txt(c, 15f, p.tx, 2), maxLines = lines)
                     Text(time, style = txt(c, 11.5f, p.tx2), maxLines = 1)
                 }
             }
