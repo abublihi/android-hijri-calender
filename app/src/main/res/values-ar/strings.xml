@@ -11,10 +11,10 @@
     <string name="pv_today_1">الاثنين</string>
     <string name="pv_today_2">٢٠</string>
     <string name="pv_today_3">جمادى الآخرة (٦) ١٤٤٨</string>
-    <string name="pv_next_1">التالي · بعد ساعة</string>
+    <string name="pv_next_1">بعد ساعة</string>
     <string name="pv_next_2">اجتماع الفريق</string>
     <string name="pv_next_3">١٠:٠٠ – ١١:٠٠ ص</string>
-    <string name="pv_agenda_1">اليوم · الاثنين ٢٠</string>
+    <string name="pv_agenda_1">اليوم · الاثنين ٢٠ جمادى الآخرة (٦) ١٤٤٨ · ٣٠ نوفمبر (١١)</string>
     <string name="pv_agenda_2">اجتماع الفريق</string>
     <string name="pv_month_1">جمادى الآخرة (٦) ١٤٤٨</string>
     <string name="pv_month_2">١   ٢   ٣   ٤   ٥   ٦   ٧</string>
@@ -60,7 +60,7 @@
     <string name="pv_t2">١:٠٠ م</string>
     <string name="pv_agenda_3">غداء</string>
     <string name="w_moon">أطوار القمر</string>
-    <string name="pv_moon_1">١٢ جمادى الآخرة (٦)</string>
+    <string name="pv_moon_1">٥ جمادى الآخرة (٦) ١٤٤٨</string>
     <string name="pv_ev1">اجتماع</string>
     <string name="pv_ev2">غداء</string>
     <string name="w_season">الموسم</string>
@@ -68,8 +68,12 @@
     <string name="pv_season_2">اليوم ٥٠ من ٥٢</string>
     <string name="pv_season_3">نوء الزبانا</string>
     <string name="pv_today_4">٣٠ نوفمبر (١١) ٢٠٢٦</string>
-    <string name="pv_next_t">١٠:٠٠</string>
-    <string name="pv_next_ampm">ص</string>
-    <string name="pv_next_place">قاعة الاجتماعات</string>
-    <string name="pv_moon_2">أحدب متزايد · ١٤٤٨</string>
+    <string name="pv_next_t">١٠:٠٠ ص · قاعة الاجتماعات</string>
+    <string name="pv_strip_s1">بعد ساعة</string>
+    <string name="pv_strip_s2">اجتماع الفريق</string>
+    <string name="pv_moon_n">ليالي النُّفَل</string>
+    <string name="pv_moon_g">١٥ نوفمبر (١١) ٢٠٢٦</string>
+    <string name="pv_moon_c">البدر بعد ٩ أيام</string>
+    <string name="pv_next_d">٢٠ جمادى الآخرة (٦) ١٤٤٨</string>
+    <string name="pv_next_g">٣٠ نوفمبر (١١) ٢٠٢٦</string>
 </resources>

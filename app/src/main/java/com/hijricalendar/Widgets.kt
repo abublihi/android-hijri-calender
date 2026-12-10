@@ -77,6 +77,7 @@ data class WCfg(
     val textSize: Int = 1,         // 0 small, 1 normal, 2 large
     val bg: Int = 0,               // 0 = the app's colours, 1 = system (Material You), otherwise custom
     val action: Int = -1,          // corner button: -1 default of the widget, 0 none, 1 new event, 2 moon phase
+    val side: Int = 0,             // date strip, beside the date: 0 auto (next event today, else the next occasion), 1 season, 2 countdown, 3 none
 )
 
 object WidgetCfg {
@@ -96,6 +97,7 @@ object WidgetCfg {
             textSize = sp.getInt("$id.textSize", d.textSize),
             bg = sp.getInt("$id.bg", d.bg),
             action = sp.getInt("$id.action", d.action),
+            side = sp.getInt("$id.side", d.side),
         )
     }
 
@@ -105,7 +107,7 @@ object WidgetCfg {
             .putBoolean("$id.holidays", c.holidays).putBoolean("$id.events", c.events)
             .putInt("$id.theme", c.theme).putInt("$id.accent", c.accent)
             .putInt("$id.opacity", c.opacity).putInt("$id.textSize", c.textSize)
-            .putInt("$id.bg", c.bg).putInt("$id.action", c.action)
+            .putInt("$id.bg", c.bg).putInt("$id.action", c.action).putInt("$id.side", c.side)
             .apply()
     }
 
@@ -274,16 +276,44 @@ private fun WSnap.itemsOf(d: LocalDate, c: WCfg): List<Item> {
     return out
 }
 
-/** Moon phase in words, from the Hijri day. */
-private fun Settings.phaseName(day: Int): String = when (day) {
-    in 1..3 -> t("New crescent", "الهلال")
-    in 4..6 -> t("Waxing crescent", "هلال متزايد")
-    in 7..9 -> t("First quarter", "التربيع الأول")
-    in 10..12 -> t("Waxing gibbous", "أحدب متزايد")
-    in 13..16 -> t("Full moon", "البدر")
-    in 17..20 -> t("Waning gibbous", "أحدب متناقص")
-    in 21..23 -> t("Last quarter", "التربيع الأخير")
-    else -> t("Last crescent", "آخر الهلال")
+/**
+ * The Arabs named every three nights of the month after the moon's light in them (al-Jawaliqi, «Takmilat
+ * islah ma taghlat fihi al-'amma»): ghurar, nufal, tusa', 'ushar, bid, dura', zulam, hanadis, da'adi, mihaq.
+ */
+internal fun Settings.nightsName(day: Int): String = when (day) {
+    in 1..3 -> t("Ghurar nights", "ليالي الغُرَر")
+    in 4..6 -> t("Nufal nights", "ليالي النُّفَل")
+    in 7..9 -> t("Tusa' nights", "ليالي التُّسَع")
+    in 10..12 -> t("'Ushar nights", "ليالي العُشَر")
+    in 13..15 -> t("White nights", "ليالي البِيض")
+    in 16..18 -> t("Dura' nights", "ليالي الدُّرَع")
+    in 19..21 -> t("Zulam nights", "ليالي الظُّلَم")
+    in 22..24 -> t("Hanadis nights", "ليالي الحَنادِس")
+    in 25..27 -> t("Da'adi nights", "ليالي الدَّآدِئ")
+    else -> t("Mihaq nights", "ليالي المِحاق")
+}
+
+/** «بعد يومين», «بعد ٥ أيام», «بعد ١٣ يومًا», «غدًا», «اليوم»; English «in 2 days», «tomorrow», «today». */
+internal fun Settings.inDays(n: Int): String = when {
+    n <= 0 -> t("today", "اليوم")
+    n == 1 -> t("tomorrow", "غدًا")
+    else -> t("in $n days", "بعد " + arCount(n, "يوم", "يومين", "أيام", "يومًا", "يوم"))
+}
+
+/** The moon widget's last line: days to the full moon (the 14th) in the first half, then to the next month. */
+internal fun Settings.moonCountdown(d: LocalDate): String {
+    val h = HijriEngine.toHijri(d)
+    return if (h.day < 14) t("Full moon ", "البدر ") + inDays(14 - h.day)
+    else hijriMonthName(h.month % 12 + 1) + " " + inDays(HijriEngine.monthLength(h.year, h.month) - h.day + 1)
+}
+
+/** The next occasion from [from] on (today included) and the days to it, or null when occasions are off. */
+private fun WSnap.nextOccasion(from: LocalDate = today): Pair<Occasion, LocalDate>? {
+    for (i in 0..400) {
+        val d = from.plusDays(i.toLong())
+        s.occasionOf(HijriEngine.toHijri(d))?.let { return it to d }
+    }
+    return null
 }
 
 // ================================================================ shared pieces
@@ -603,7 +633,21 @@ object WidgetBus {
 
 // ================================================================ the widgets (design: WidgetsAll, MonthWidget)
 
-/** Date strip, 4×1 (and 2×1 when narrowed): the moon, the other calendar small, the date large. */
+/** Width in dp of [text] at [sizeDp] in the system font, as a widget [Text] draws it. */
+private fun textWidth(text: String, sizeDp: Float, bold: Boolean = false): Float {
+    val d = android.content.res.Resources.getSystem().displayMetrics.density
+    val paint = android.graphics.Paint().apply {
+        textSize = sizeDp * d
+        typeface = if (bold) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+    }
+    return paint.measureText(text) / d
+}
+
+/**
+ * Date strip, 4×1 (and 2×1 when narrowed): the moon, the date large with the other calendar over it, and beside
+ * it what the widget's setting asks for (design: Strip, StripSettings): the next event of today, else the next
+ * occasion (the default), the season, a countdown to the next occasion, or nothing.
+ */
 internal class StripWidget : BaseWidget() {
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal, w: Float, h: Float) {
@@ -613,19 +657,81 @@ internal class StripWidget : BaseWidget() {
         val second = snap.secondLine(c, today, year = !narrow)
         val top = s.dowName(today.dayOfWeek) + (if (second != null) " · $second" else "")
         val main = snap.dateLine(c, today, s.hijriPrimary, year = !narrow)
+        val button = if (narrow) 0f else 46f
+        // The date keeps its full size; what is beside it gets the rest, and is left out when the rest is too small.
+        val mainImg = textImg(ctx, main, 19f * scale(c), p.tx, R.font.ibmplexsansarabic_bold, (w - button) * 0.7f)
+        val dateW = maxOf(mainImg.w, textWidth(top, 11.5f * scale(c)) + 4f)
+        val sideW = w - button - dateW - 14f
+        val side = if (narrow || sideW < 72f) 3 else c.side
         Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             if (!narrow) {
                 ActionButton(ctx, c, p, 2, 34)
                 Spacer(GlanceModifier.width(12.dp))
             }
-            Column(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+            Column(GlanceModifier.let { if (side == 3) it.defaultWeight() else it }, verticalAlignment = Alignment.CenterVertically) {
                 Text(top, style = txt(c, 11.5f, p.tx2), maxLines = 1)
                 Spacer(GlanceModifier.height(2.dp))
                 BmpText(
                     ctx, c, main, if (narrow) 16f else 19f, if (narrow) p.accent else p.tx,
-                    R.font.ibmplexsansarabic_bold, if (narrow) w else w - 46f,
+                    R.font.ibmplexsansarabic_bold, if (narrow) w else (w - button) * 0.7f,
                 )
             }
+            if (side != 3) {
+                Spacer(GlanceModifier.defaultWeight())
+                StripSide(ctx, snap, c, p, side, sideW)
+            }
+        }
+    }
+}
+
+/** What the date strip shows beside the date, at most [w] dp wide, against the far side. */
+@Composable
+private fun StripSide(ctx: Context, snap: WSnap, c: WCfg, p: WPal, side: Int, w: Float) {
+    val s = snap.s
+    val end = Alignment.End
+    @Composable fun two(label: String, labelColor: Color, main: String, day: LocalDate) {
+        Column(GlanceModifier.width(w.dp).clickable(openDayAction(ctx, day)), horizontalAlignment = end) {
+            Text(label, style = txt(c, 11.5f, labelColor, 2, TextAlign.End), maxLines = 1)
+            Spacer(GlanceModifier.height(2.dp))
+            Text(main, style = txt(c, 15f, p.tx, 2, TextAlign.End), maxLines = 1)
+        }
+    }
+    when (side) {
+        1 -> {
+            val k = Stars.at(snap.today)
+            Column(GlanceModifier.width(w.dp), horizontalAlignment = end) {
+                Text(SEASONS[k.season].name(s), style = txt(c, 11.5f, p.tn.sea, 2, TextAlign.End), maxLines = 1)
+                Text(s.t("${k.seasonDay} of ${k.seasonLen}", "${s.num(k.seasonDay)} من ${s.num(k.seasonLen)}"), style = txt(c, 15f, p.tx, 2, TextAlign.End), maxLines = 1)
+                Spacer(GlanceModifier.height(3.dp))
+                Box(GlanceModifier.width(56.dp).height(4.dp).background(ColorProvider(p.tx2.copy(alpha = 0.22f))).cornerRadius(2.dp)) {
+                    Box(GlanceModifier.width((56f * (k.seasonDay.toFloat() / k.seasonLen.coerceAtLeast(1)).coerceIn(0.04f, 1f)).dp).height(4.dp).background(ColorProvider(p.tn.sea)).cornerRadius(2.dp)) {}
+                }
+            }
+        }
+        2 -> {
+            val (o, d) = snap.nextOccasion() ?: return
+            val n = ChronoUnit.DAYS.between(snap.today, d).toInt()
+            if (n <= 1) { two(o.label(s), p.tn.gold, s.inDays(n).replaceFirstChar { it.uppercase() }, d); return }
+            Row(GlanceModifier.width(w.dp).clickable(openDayAction(ctx, d)), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(GlanceModifier.defaultWeight())
+                Column(horizontalAlignment = end) {
+                    Text(s.t("days to", if (n % 100 in 3..10) "أيام على" else "يومًا على"), style = txt(c, 11f, p.tx2, 0, TextAlign.End), maxLines = 1)
+                    Text(o.label(s), style = txt(c, 12.5f, p.tx, 2, TextAlign.End), maxLines = 1)
+                }
+                Spacer(GlanceModifier.width(6.dp))
+                BmpText(ctx, c, s.num(n), 30f, p.tn.gold, R.font.amiri_bold, 64f)
+            }
+        }
+        else -> {
+            val nowMin = nowMinute()
+            val ev = if (c.events) snap.byDay[snap.today].orEmpty().filter { !ended(it, snap.today, snap.today, nowMin) }
+                .sortedWith(compareBy({ !it.allDay }, { it.startMin })).firstOrNull() else null
+            if (ev != null) {
+                two(snap.whenText(ev, snap.today), p.accent, ev.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, snap.today)
+                return
+            }
+            val (o, d) = snap.nextOccasion() ?: return
+            two(o.label(s), p.tn.gold, s.inDays(ChronoUnit.DAYS.between(snap.today, d).toInt()).replaceFirstChar { it.uppercase() }, d)
         }
     }
 }
@@ -674,31 +780,41 @@ internal class TodayWidget : BaseWidget() {
     }
 }
 
-/** Moon phase, 1×1 to 2×2: the moon alone, with the day beside it, or with the day under it. */
+/**
+ * Moon phase, 1×1 to 2×2: the moon alone, with the day beside it, or (design: Moon, MoonCycle) the name of the
+ * month's nights over the moon, the Hijri date with its year and the other calendar under it, and the days to the
+ * full moon or to the next month.
+ */
 internal class MoonWidget : BaseWidget() {
     override fun pad(w: Float, h: Float) = if (w < 100f && h < 100f) 8 else 12
 
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal, w: Float, h: Float) {
         val s = snap.s
-        val h0 = HijriEngine.toHijri(snap.today)
-        val dayMonth = s.num(h0.day) + " " + snap.monthName(c, h0.month, true)
+        val today = snap.today
+        val h0 = HijriEngine.toHijri(today)
+        val nights = s.nightsName(h0.day)
         when {
-            w < 90f -> Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) { MoonImage(p, minOf(w, h) * 0.66f, snap.today) }
+            w < 90f -> Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) { MoonImage(p, minOf(w, h) * 0.66f, today) }
             h < 90f -> Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                MoonImage(p, minOf(30f, h * 0.8f), snap.today)
+                MoonImage(p, minOf(30f, h * 0.8f), today)
                 Spacer(GlanceModifier.width(10.dp))
                 Column(GlanceModifier.defaultWeight()) {
-                    Text(s.phaseName(h0.day), style = txt(c, 12f, p.tx2), maxLines = 1)
-                    BmpText(ctx, c, dayMonth, 15f, p.tx, R.font.ibmplexsansarabic_bold, w - 40f)
+                    Text(nights, style = txt(c, 11.5f, p.accent, 1), maxLines = 1)
+                    BmpText(ctx, c, s.num(h0.day) + " " + snap.monthName(c, h0.month, true), 15f, p.tx, R.font.ibmplexsansarabic_bold, w - 40f)
                 }
             }
-            else -> Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(GlanceModifier.defaultWeight().fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    MoonImage(p, minOf(64f, (h - 48f) * 0.9f, w * 0.6f), snap.today)
+            else -> {
+                val greg = if (s.secondaryText(today) != null || !s.hijriPrimary) snap.dateLine(c, today, false) else null
+                // About 70 dp go to the four lines and their gaps; the moon takes what is left.
+                val moon = minOf(56f, (h - (if (greg != null) 72f else 56f)) * 0.92f, w * 0.5f).coerceAtLeast(24f)
+                Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(nights, style = txt(c, 11.5f, p.accent, 1, TextAlign.Center), maxLines = 1)
+                    Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) { MoonImage(p, moon, today) }
+                    BmpText(ctx, c, snap.dateLine(c, today, true), 15f, p.tx, R.font.ibmplexsansarabic_bold, w)
+                    if (greg != null) Text(greg, style = txt(c, 11f, p.tx2, align = TextAlign.Center), maxLines = 1)
+                    Text(s.moonCountdown(today), style = txt(c, 11f, p.tx2, align = TextAlign.Center), maxLines = 1)
                 }
-                BmpText(ctx, c, dayMonth, 16f, p.tx, R.font.ibmplexsansarabic_bold, w)
-                Text(s.phaseName(h0.day) + " · " + s.num(h0.year), style = txt(c, 11.5f, p.tx2, align = TextAlign.Center), maxLines = 1)
             }
         }
     }
@@ -815,21 +931,53 @@ private fun WSnap.whenText(e: EventEntity, d: LocalDate): String {
     }
 }
 
-/** Next event, 2×2: when, the time large, the title and place. 4×2: the next three events. */
+/** Today's date as the widgets head it: the primary calendar with its year, and the other one under it. */
+@Composable
+private fun DateHead(ctx: Context, snap: WSnap, c: WCfg, p: WPal, w: Float, size: Float = 13.5f) {
+    Column {
+        BmpText(ctx, c, snap.dateLine(c, snap.today, snap.s.hijriPrimary), size, p.tx, R.font.ibmplexsansarabic_bold, w)
+        snap.secondLine(c, snap.today)?.let { Text(it, style = txt(c, 10.5f, p.tx2), maxLines = 1) }
+    }
+}
+
+/** The next occasion as a gold box: its name and how far it is. Nothing when occasions are off. */
+@Composable
+private fun OccasionBox(ctx: Context, snap: WSnap, c: WCfg, p: WPal, h: Int = 30) {
+    val (o, d) = snap.nextOccasion() ?: return
+    Row(
+        GlanceModifier.fillMaxWidth().height(h.dp).background(ColorProvider(p.tn.goldC)).cornerRadius(12.dp)
+            .padding(horizontal = 10.dp).clickable(openDayAction(ctx, d)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(o.label(snap.s), style = txt(c, 12f, p.tn.gold, 2), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+        Spacer(GlanceModifier.width(6.dp))
+        Text(snap.s.inDays(ChronoUnit.DAYS.between(snap.today, d).toInt()), style = txt(c, 11f, p.tx2), maxLines = 1)
+    }
+}
+
+/**
+ * Next event (design: Others). 2×2: today's date at the top, a line, and the event with its colour bar: when,
+ * the title, the time. With nothing coming: «لا أحداث قادمة» and the next occasion. 4×2: the date, then the
+ * next events.
+ */
 internal class NextWidget : BaseWidget() {
     @Composable
     override fun Body(ctx: Context, snap: WSnap, c: WCfg, p: WPal, w: Float, h: Float) {
         val s = snap.s
         if (w >= 230f) {
-            val rows = ((h - 26f) / 40f).toInt().coerceIn(1, 4)
+            val rows = ((h - 40f) / 40f).toInt().coerceIn(1, 4)
             val list = snap.upcoming(rows)
             Column(GlanceModifier.fillMaxSize()) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(s.t("Upcoming events", "الأحداث القادمة"), style = txt(c, 12.5f, p.accent, 2), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                    Box(GlanceModifier.defaultWeight()) { DateHead(ctx, snap, c, p, w - 34f) }
                     ActionButton(ctx, c, p, 0, 26)
                 }
                 Spacer(GlanceModifier.height(8.dp))
-                if (list.isEmpty()) Text(s.t("No upcoming events", "لا أحداث قادمة"), style = txt(c, 13f, p.tx2))
+                if (list.isEmpty()) {
+                    Text(s.t("No upcoming events", "لا أحداث قادمة"), style = txt(c, 13f, p.tx2), maxLines = 1)
+                    Spacer(GlanceModifier.height(6.dp))
+                    OccasionBox(ctx, snap, c, p)
+                }
                 list.forEachIndexed { i, (e, d) ->
                     if (i > 0) Spacer(GlanceModifier.height(10.dp))
                     val t = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin)
@@ -840,40 +988,30 @@ internal class NextWidget : BaseWidget() {
         }
         val next = snap.upcoming(1).firstOrNull()
         Column(GlanceModifier.fillMaxSize()) {
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    s.t("Next", "التالي") + if (next != null) " · " + snap.whenText(next.first, next.second) else "",
-                    style = txt(c, 11.5f, p.accent, 2), maxLines = 1, modifier = GlanceModifier.defaultWeight(),
-                )
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Box(GlanceModifier.defaultWeight()) { DateHead(ctx, snap, c, p, w - 28f) }
                 ActionButton(ctx, c, p, 0, 24)
             }
+            Spacer(GlanceModifier.defaultWeight())
+            Box(GlanceModifier.fillMaxWidth().height(1.dp).background(ColorProvider(p.line))) {}
+            Spacer(GlanceModifier.defaultWeight())
             if (next == null) {
-                Spacer(GlanceModifier.height(10.dp))
-                Text(s.t("No upcoming events", "لا أحداث قادمة"), style = txt(c, 14f, p.tx2))
+                Text(s.t("No upcoming events", "لا أحداث قادمة"), style = txt(c, 13f, p.tx2), maxLines = 1)
+                Spacer(GlanceModifier.height(6.dp))
+                OccasionBox(ctx, snap, c, p)
                 return@Column
             }
             val (e, d) = next
-            // Fit the height (2×2 on a small phone is about 130 dp): the header, gaps, «ص» and the location take
-            // a fixed part; the title gets two lines when there is room, else one; the time shrinks to what is left.
-            val t = s.timeText(e.startMin)
-            val cut = if (e.allDay || s.hour24) -1 else t.lastIndexOf(' ')
-            val avail = h - 2f * pad(w, h)
-            val fixed = 38f + (if (cut > 0) 18f else 0f) + (if (e.location.isNotBlank()) 19f else 0f)
-            val line = 15f * scale(c) * 1.5f
-            val bigTime = (if (e.allDay) 22f else 30f) * 1.15f
-            val titleLines = if (e.location.isBlank() && avail - fixed - bigTime >= 2 * line) 2 else 1
-            val timeSize = minOf(if (e.allDay) 22f else 30f, (avail - fixed - titleLines * line) / 1.15f).coerceAtLeast(14f)
-            Spacer(GlanceModifier.height(6.dp))
-            Column(GlanceModifier.fillMaxWidth().clickable(openDayAction(ctx, d))) {
-                if (e.allDay) {
-                    BmpText(ctx, c, s.t("All day", "طوال اليوم"), timeSize, p.tx, R.font.ibmplexsansarabic_bold, w)
-                } else {
-                    BmpText(ctx, c, if (cut > 0) t.substring(0, cut) else t, timeSize, p.tx, R.font.ibmplexsansarabic_bold, w)
-                    if (cut > 0) Text(t.substring(cut + 1), style = txt(c, 11f, p.tx2), maxLines = 1)
+            val time = (if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin)) +
+                if (e.location.isNotBlank()) " · " + e.location else ""
+            Row(GlanceModifier.fillMaxWidth().clickable(openDayAction(ctx, d)), verticalAlignment = Alignment.CenterVertically) {
+                Box(GlanceModifier.width(4.dp).height(52.dp).background(ColorProvider(eventColor(e.color))).cornerRadius(2.dp)) {}
+                Spacer(GlanceModifier.width(8.dp))
+                Column(GlanceModifier.defaultWeight()) {
+                    Text(snap.whenText(e, d), style = txt(c, 11f, p.accent, 2), maxLines = 1)
+                    Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, style = txt(c, 15f, p.tx, 2), maxLines = 1)
+                    Text(time, style = txt(c, 11.5f, p.tx2), maxLines = 1)
                 }
-                Spacer(GlanceModifier.height(8.dp))
-                Text(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, style = txt(c, 15f, p.tx, 2), maxLines = titleLines)
-                if (e.location.isNotBlank()) Text(e.location, style = txt(c, 12f, p.tx2), maxLines = 1)
             }
         }
     }
@@ -899,6 +1037,9 @@ internal class AgendaWidget : BaseWidget() {
             days += d to fit
             if (days.size >= 5) break
         }
+        // Room left at the bottom: the next occasion, unless it is already in the list (design: Others).
+        val occ = snap.nextOccasion()
+        val showOcc = occ != null && budget >= 40f && days.none { (_, items) -> items.any { it.kind == 1 && it.day == occ.second } }
         Column(GlanceModifier.fillMaxSize()) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(s.t("Agenda", "الأجندة"), style = txt(c, 14f, p.accent, 2), maxLines = 1, modifier = GlanceModifier.defaultWeight())
@@ -907,18 +1048,29 @@ internal class AgendaWidget : BaseWidget() {
             Spacer(GlanceModifier.height(8.dp))
             days.forEachIndexed { i, (d, items) ->
                 Column(GlanceModifier.fillMaxWidth()) {
-                    var head = snap.dayHead(c, d)
-                    if (i == 0 && h >= 330f && s.starsSeason) Stars.at(d).let { k -> head += " · " + SEASONS[k.season].name(s) + " " + s.num(k.seasonDay) + "/" + s.num(k.seasonLen) }
-                    Text(
-                        head, style = txt(c, 12f, p.tx2, 2), maxLines = 1,
-                        modifier = GlanceModifier.padding(top = if (i == 0) 0.dp else 8.dp, bottom = 4.dp),
-                    )
+                    if (d == snap.today) {
+                        // Today in full, in both calendars: «اليوم · الخميس ١ رجب (٧) ١٤٤٨ · ١٠ ديسمبر (١٢)».
+                        val head = s.t("Today", "اليوم") + " · " + s.dowName(d.dayOfWeek) + " " + snap.dateLine(c, d, s.hijriPrimary) +
+                            (snap.secondLine(c, d, year = false)?.let { " · $it" } ?: "")
+                        BmpText(ctx, c, head, 12f, p.tx2, R.font.ibmplexsansarabic_bold, w, GlanceModifier.padding(bottom = 4.dp))
+                    } else {
+                        var head = snap.dayHead(c, d)
+                        if (i == 0 && h >= 330f && s.starsSeason) Stars.at(d).let { k -> head += " · " + SEASONS[k.season].name(s) + " " + s.num(k.seasonDay) + "/" + s.num(k.seasonLen) }
+                        Text(
+                            head, style = txt(c, 12f, p.tx2, 2), maxLines = 1,
+                            modifier = GlanceModifier.padding(top = if (i == 0) 0.dp else 8.dp, bottom = 4.dp),
+                        )
+                    }
                     if (items.isEmpty()) Text(s.t("Nothing left today", "لا شيء متبقٍ اليوم"), style = txt(c, 12.5f, p.tx2), maxLines = 1)
                     items.forEachIndexed { j, it ->
                         if (j > 0) Spacer(GlanceModifier.height(8.dp))
                         ItemRow(ctx, c, p, it)
                     }
                 }
+            }
+            if (showOcc) {
+                Spacer(GlanceModifier.height(10.dp))
+                OccasionBox(ctx, snap, c, p)
             }
         }
     }

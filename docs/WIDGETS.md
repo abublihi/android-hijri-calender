@@ -6,12 +6,12 @@ All widget code is in `Widgets.kt` (Jetpack Glance 1.1.0) and `WidgetConfigActiv
 
 | Kind | Sizes (design: WidgetsAll) | Shows | Default corner button |
 |---|---|---|---|
-| Strip | 4×1, 2×1 | Moon, other-calendar line, the date large | Moon |
+| Strip | 4×1, 2×1 | Moon, other-calendar line, the date large; on 4×1, beside it, what `side` asks for | Moon |
 | Today | 2×2, 4×2 | Big Amiri day number, month and year, other-calendar line; 4×2 adds the season chip | Moon |
-| Next event | 2×2, 4×2 | When («بعد ٣٠ دقيقة»), the time large, title and place; 4×2 lists the next three | none |
-| Agenda | 4×3, 4×4 | «الأجندة» header with a round +, days with events and tinted occasion boxes | + (new event) |
+| Next event | 2×2, 4×2 | Today's date (both calendars), a line, then the event with its colour bar: when, title, time and place; nothing coming: «لا أحداث قادمة» and the next occasion; 4×2 lists the next three under the date | none |
+| Agenda | 4×3, 4×4 | «الأجندة» header with a round +, today in full in both calendars, days with events and tinted occasion boxes; room left at the bottom shows the next occasion | + (new event) |
 | Month | 4×3, 4×4, 6×4, full height | See below | + (new event) |
-| Moon phase | 1×1, 2×1, 2×2 | Moon drawing; the phase name and «٢٥ جمادى الآخرة (٦)» | none |
+| Moon phase | 1×1, 2×1, 2×2 | Moon drawing; 2×2: the nights' name over it («ليالي البِيض»), the Hijri date with its year, the other calendar, and the days to the full moon or the next month | none |
 | Season | 2×1, 4×1, 2×2, 4×2 | Night sky: season, progress, star of the day | none |
 
 Every widget uses `SizeMode.Exact` and picks its layout from `LocalSize`. The card is the design's glass card:
@@ -35,6 +35,7 @@ Stored in SharedPreferences `widget_cfg`, keyed by the appWidgetId (`WCfg`, load
 - `bg`, `accent`: `0` = the app's colours (the design tokens), `1` = system (Material You, Android 12+), any other value = a custom ARGB colour. Defaults are `0`. Widgets saved earlier with `1` keep Material You until changed in their settings.
 - `opacity`: card opacity in percent.
 - `action`: `-1` = the kind's default, `0` = none, `1` = new event, `2` = moon phase.
+- `side` (date strip only): what shows beside the date. `0` = auto (default): the next event of today that has not ended, else the next occasion; `1` = the season and its day; `2` = a countdown to the next occasion; `3` = nothing. It is left out when the date leaves less than 72 dp.
 
 Widgets are reconfigurable (`android:widgetFeatures="reconfigurable"`). The settings screen finds the widget kind from the provider class name. Saving calls `WidgetUpdater.refreshKind`.
 
@@ -54,6 +55,13 @@ Widgets are reconfigurable (`android:widgetFeatures="reconfigurable"`). The sett
 - Full height (inner height 360dp and up, design: MonthWidget). Launchers report less height than they draw, so this starts low. The grid keeps the design's 64dp cells when it can; the general-event cards and today's list only show when there is room, otherwise the cells grow. Below 62dp the cells use a tighter number circle and pill: title and other-calendar subtitle, a round + of 48dp (no "today" button: the widget always shows this month), season and star chips, full weekday names, the app's cells (number, second-calendar number, up to three dots, or the first event's title as a pill), bands of holidays and school terms across each row (labelled when a run is two days or more), cards for the month's general events, and today's events (or the next day's) at the bottom.
 
 ## Moon phase
+
+The name over the moon is the Arabs' name for the three nights it falls in (al-Jawaliqi, «تكملة إصلاح ما تغلط
+فيه العامة»): الغُرَر ١–٣، النُّفَل ٤–٦، التُّسَع ٧–٩، العُشَر ١٠–١٢، البِيض ١٣–١٥، الدُّرَع ١٦–١٨، الظُّلَم ١٩–٢١،
+الحَنادِس ٢٢–٢٤، الدَّآدِئ ٢٥–٢٧، المِحاق ٢٨ to the end (`nightsName`). The last line counts to the full moon
+(the 14th) up to the 13th, «البدر غدًا» on the 13th, and from the 14th to the first of the next month
+(`moonCountdown`).
+
 
 Approximated from the Hijri day: with `d` the day and `len` the month length, `p = (d-1)/14 × 0.5` for `d ≤ 15`, else `0.5 + (d-15)/(len-15) × 0.5`. It is drawn with an Android `Canvas` bitmap and mirrored when waning. It is a visual approximation, not an astronomical calculation.
 

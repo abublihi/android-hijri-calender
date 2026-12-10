@@ -63,7 +63,8 @@
 **التطبيقات المصغرة (الودجت)**
 - سبعة أنواع: شريط التاريخ، اليوم، الحدث القادم، الأجندة، الشهر، طور القمر، والموسم على سماء ليلية. كل نوع يغيّر تخطيطه حسب حجمه.
 - ودجت الشهر بالعنوان الكامل ورقم الشهر «جمادى الآخرة (٦) ١٤٤٨»، وفي الحجم الطويل يعرض شرائط العطل والدراسة وبطاقات المناسبات وأحداث اليوم، وفي العريض يضيف قائمة اليوم.
-- ما يظهر في الويدجت (العطل والدراسة والمناسبات والتقويم الثاني والموسم والنوء) يتبع إعدادات التطبيق، ولكل ودجت إعدادات شكله: صيغة الشهر، وأحداثي، وزر الزاوية، والألوان، والشفافية.
+- كل ودجت فيه تاريخ اليوم بالهجري والميلادي. شريط التاريخ يعرض بجانب التاريخ الحدث التالي اليوم أو أقرب مناسبة (أو الموسم، أو عدًّا تنازليًا، أو لا شيء). ودجت القمر يسمّي ليالي الشهر بأسمائها عند العرب (الغُرَر، البِيض، المِحاق…) ويعدّ للبدر وللشهر القادم.
+- ما يظهر في الويدجت (العطل والدراسة والمناسبات والتقويم الثاني والموسم والنوء) يتبع إعدادات التطبيق، ولكل ودجت إعدادات شكله: صيغة الشهر، وأحداثي، وزر الزاوية، والألوان، والشفافية، وفي الشريط ما يظهر بجانب التاريخ.
 - ألوان التطبيق افتراضيًا، أو ألوان النظام (Material You)، أو ألوان مخصصة.
 - الضغط على حدث أو يوم يفتح ذلك اليوم في التطبيق.
 
@@ -157,7 +158,8 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Jetpack Glance ل
 **Home-screen widgets**
 - Seven kinds: Date strip, Today, Next event, Agenda, Month, Moon phase, and Season on a night sky. Each changes its layout with its size.
 - The Month widget shows the full title with the month number («جمادى الآخرة (٦) ١٤٤٨»); at full height it adds holiday and school bands, general-event cards and today's events, and when wide a today panel.
-- What widgets show (holidays, school, occasions, the other calendar, season and star) follows the app's settings; each widget has its own look: month format, my events, corner button, colors and opacity.
+- Every widget shows today in both calendars. The date strip shows the next event of today or the next occasion beside the date (or the season, a countdown, or nothing). The moon widget names the nights of the month as the Arabs did (ghurar, bid, mihaq…) and counts down to the full moon and the next month.
+- What widgets show (holidays, school, occasions, the other calendar, season and star) follows the app's settings; each widget has its own look: month format, my events, corner button, colors and opacity, and for the date strip what shows beside the date.
 - The app's colors by default, or system colors (Material You), or your own colors.
 - Tapping an event or a day opens that day in the app.
 

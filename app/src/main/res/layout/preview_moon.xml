@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_bg" android:orientation="vertical" android:gravity="center" android:padding="12dp">
-    <ImageView android:layout_width="58dp" android:layout_height="58dp" android:src="@drawable/wp_moon"/>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_1" android:textColor="@color/wp_tx" android:textSize="16sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold" android:layout_marginTop="10dp"/>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_2" android:textColor="@color/wp_tx2" android:textSize="11.5sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="4dp"/>
+    android:background="@drawable/widget_preview_bg" android:orientation="vertical" android:gravity="center_horizontal" android:padding="12dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_n" android:textColor="@color/wp_ac" android:textSize="11.5sp" android:includeFontPadding="false" android:maxLines="1" android:textStyle="bold"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ImageView android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="center" android:src="@drawable/wp_moon"/>
+    </FrameLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_1" android:textColor="@color/wp_tx" android:textSize="15sp" android:includeFontPadding="false" android:maxLines="1" android:fontFamily="@font/ibmplexsansarabic_bold"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_g" android:textColor="@color/wp_tx2" android:textSize="11sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="3dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pv_moon_c" android:textColor="@color/wp_tx2" android:textSize="11sp" android:includeFontPadding="false" android:maxLines="1" android:layout_marginTop="2dp"/>
 </LinearLayout>

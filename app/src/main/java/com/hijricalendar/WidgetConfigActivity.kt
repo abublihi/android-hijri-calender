@@ -90,6 +90,17 @@ class WidgetConfigActivity : ComponentActivity() {
                                     c.label, s,
                                 ) { c = c.copy(label = it) }
                                 if (showEvents) SwitchRow(null, s.t("My events", "أحداثي"), null, c.events) { c = c.copy(events = it) }
+                                // What the date strip shows beside the date (design: StripSettings). Auto first: it is the default.
+                                if (kind == "strip") PickRow(
+                                    null, s.t("Beside the date", "يسار الشريط"),
+                                    listOf(
+                                        s.t("Auto: next event today, else the next occasion", "تلقائي: الحدث التالي اليوم، وإلا أقرب مناسبة"),
+                                        s.t("The season", "الموسم"),
+                                        s.t("Countdown to the next occasion", "العد التنازلي لأقرب مناسبة"),
+                                        s.t("Nothing", "بدون"),
+                                    ),
+                                    c.side.coerceIn(0, 3), s,
+                                ) { c = c.copy(side = it) }
                             }
                             if (showAction) Group {
                                 PickRow(

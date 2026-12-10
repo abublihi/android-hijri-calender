@@ -199,6 +199,7 @@ class ScreensTour {
         val list = listOf(
             Triple("moon-1x1", MoonWidget() as androidx.glance.appwidget.GlanceAppWidget, 72 to 72),
             Triple("moon-1x2", MoonWidget(), 152 to 76),
+            Triple("moon-2x2", MoonWidget(), 150 to 166),
             Triple("strip-1x2", StripWidget(), 152 to 76),
             Triple("strip-1x4", StripWidget(), 310 to 76),
             Triple("season-1x2", SeasonWidget(), 152 to 76),
