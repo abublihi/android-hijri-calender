@@ -35,7 +35,7 @@ Stored in SharedPreferences `widget_cfg`, keyed by the appWidgetId (`WCfg`, load
 - `bg`, `accent`: `0` = the app's colours (the design tokens), `1` = system (Material You, Android 12+), any other value = a custom ARGB colour. Defaults are `0`. Widgets saved earlier with `1` keep Material You until changed in their settings.
 - `opacity`: card opacity in percent.
 - `action`: `-1` = the kind's default, `0` = none, `1` = new event, `2` = moon phase.
-- `side` (date strip only): what shows beside the date. `0` = auto (default): the next event of today that has not ended, else the next occasion; `1` = the season and its day; `2` = a countdown to the next occasion; `3` = nothing. It is left out when the date leaves less than 72 dp.
+- `side` (date strip only): what shows beside the date. `0` = auto (default): the next event of today that has not ended, else the next occasion; `1` = the season and its day; `2` = a countdown to the next occasion; `3` = nothing. With something beside it the date takes at most two thirds of the width (a long month name is drawn a little smaller), so the strip looks the same every month; it is left out when less than 64 dp remain. Next event 2×2 gives a long title a second line when the widget is tall enough.
 
 Widgets are reconfigurable (`android:widgetFeatures="reconfigurable"`). The settings screen finds the widget kind from the provider class name. Saving calls `WidgetUpdater.refreshKind`.
 
