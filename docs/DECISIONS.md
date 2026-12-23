@@ -68,6 +68,7 @@ What was tried, changed or removed, and why. Check here before bringing somethin
 - The moon widget read «الهلال · ١٤٤٨»: the phase name glued to the year. The modern phase names (هلال، تربيع، أحدب) were dropped for the Arabs' names of each three nights (ليالي الغُرَر … ليالي المِحاق), centred over the moon. The year sits with the date.
 - Next event 2×2: «م» sat alone under the time and the bottom was empty. Its first redesign looked unaligned to the owner; the kept one puts the date on top and the event under a line, with a colour bar.
 - A gold box with the next occasion fills the room left in the agenda and stands in for an empty Next event. It never pushes an event out.
+- The moon was an accent-coloured shape on a faint grey disc: the lit and dark sides were hard to tell apart, and the first and last nights drew nothing. Tried and turned down: a navy disc with an ivory moon, a gold ring, an outline icon, a lit-only moon, a month strip, and a green moon with craters on both sides and a rim. Kept (from the owner's reference): a pale blue-grey lit side with craters only on it, a plain dark disc with no rim, tilted 40°, with a minimum crescent width.
 
 ## Not supported, on purpose or for now
 

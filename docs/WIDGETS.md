@@ -63,7 +63,7 @@ The name over the moon is the Arabs' name for the three nights it falls in (al-J
 (`moonCountdown`).
 
 
-Approximated from the Hijri day: with `d` the day and `len` the month length, `p = (d-1)/14 × 0.5` for `d ≤ 15`, else `0.5 + (d-15)/(len-15) × 0.5`. It is drawn with an Android `Canvas` bitmap and mirrored when waning. It is a visual approximation, not an astronomical calculation.
+Approximated from the Hijri day: the age at midday is about `d + 0.8` days, so `p = (d + 0.8) / 29.53`. It is drawn with an Android `Canvas` bitmap (`moonBitmap`), mirrored when waning and tilted 40°. The lit side is pale blue-grey with craters; the dark side is a plain disc in `#2F4F4F`, or the card darkened when the card itself is a mid tone (`moonShade`). Crescents keep at least a tenth of the radius, so the first and last days still show and still grow day by day. The picker preview `wp_moon.xml` draws the same moon on the 5th. It is a visual approximation, not an astronomical calculation.
 
 ## Pitfalls (each one caused a real bug)
 

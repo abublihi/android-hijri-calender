@@ -415,29 +415,70 @@ private fun BmpText(ctx: Context, c: WCfg, text: String, size: Float, color: Col
     )
 }
 
-/** Moon drawn for a Hijri day from its approximate age: thin crescent on the 1st, full on the 14th to 15th, thin again by the 28th. */
-private fun moonBitmap(day: Int, len: Int, lit: Color, dark: Color, px: Int = 256): Bitmap {
+/** Lit side of the moon and the craters on it (design: Moon, revision 4). */
+private val MOON_LIT = Color(0xFFD3E0E3)
+private val MOON_CRATER = Color(0xFFA9C6C9)
+/** Dark side on light cards; on dark cards it is the card darkened, so it stays visible. */
+private val MOON_SHADE = Color(0xFF2F4F4F)
+
+/** Craters on the lit side, as (x, y, half width, half height) in parts of the radius before the tilt. */
+private val MOON_CRATERS = floatArrayOf(
+    0.02f, -0.58f, 0.20f, 0.09f,
+    -0.08f, 0.00f, 0.16f, 0.16f,
+    0.50f, 0.18f, 0.16f, 0.30f,
+    0.62f, -0.32f, 0.09f, 0.09f,
+    0.28f, 0.74f, 0.14f, 0.09f,
+    -0.50f, 0.42f, 0.08f, 0.08f,
+    -0.62f, -0.12f, 0.14f, 0.20f,
+)
+
+/** Colour of the moon's dark side on a card of colour [card]. */
+private fun moonShade(card: Color): Color {
+    val l = card.luminance()
+    return when {
+        l > 0.3f -> MOON_SHADE
+        l < 0.03f -> MOON_SHADE
+        else -> lerp(card, Color.Black, 0.4f)
+    }
+}
+
+/**
+ * Moon drawn for a Hijri day from its approximate age: thin crescent on the 1st, full on the 14th to 15th, thin again
+ * by the 28th. The dark side is a plain disc, the lit side carries the craters, and the whole moon leans 40°.
+ * Crescents never go thinner than a tenth of the radius, so the first and last days still show, and still grow day by day.
+ */
+private fun moonBitmap(day: Int, len: Int, shade: Color, px: Int = 256): Bitmap {
     val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
     val cv = android.graphics.Canvas(bmp)
-    val cx = px / 2f; val r = px / 2f - 6f
+    val c = px / 2f; val r = px / 2f - 2f
     val d = day.coerceIn(1, len)
     // A Hijri day starts about a day or two after the new moon; the moon's age at midday is roughly day + 0.8.
     val p = ((d + 0.8f) / 29.53f).coerceIn(0f, 1f)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    paint.color = dark.toArgb(); cv.drawCircle(cx, cx, r, paint)
-    val rx = r * kotlin.math.abs(kotlin.math.cos(2 * Math.PI * p)).toFloat()
-    val circle = android.graphics.RectF(cx - r, cx - r, cx + r, cx + r)
-    val ell = android.graphics.RectF(cx - rx, cx - r, cx + rx, cx + r)
-    val path = android.graphics.Path()
-    val waxing = p < 0.5f
-    val crescent = (p < 0.25f) || (p > 0.75f)
-    path.arcTo(circle, -90f, 180f)                       // right half of the disc, top to bottom
-    if (crescent) path.arcTo(ell, 90f, -180f) else path.arcTo(ell, 90f, 180f)
-    path.close()
-    paint.color = lit.toArgb()
+    cv.rotate(-40f, c, c)
+    paint.color = shade.toArgb(); cv.drawCircle(c, c, r, paint)
+
+    val crescent = p < 0.25f || p > 0.75f
+    var rx = r * kotlin.math.abs(kotlin.math.cos(2 * Math.PI * p)).toFloat()
+    if (crescent) rx = r - (0.1f * r + (r - rx) * 0.9f)
+    val circle = android.graphics.RectF(c - r, c - r, c + r, c + r)
+    val ell = android.graphics.RectF(c - rx, c - r, c + rx, c + r)
+    val lit = android.graphics.Path()
+    lit.arcTo(circle, -90f, 180f)                        // right half of the disc, top to bottom
+    if (crescent) lit.arcTo(ell, 90f, -180f) else lit.arcTo(ell, 90f, 180f)
+    lit.close()
+    if (p >= 0.5f) lit.transform(android.graphics.Matrix().apply { setScale(-1f, 1f, c, c) }) // waning: lit side on the left
+
     cv.save()
-    if (!waxing) cv.scale(-1f, 1f, cx, cx)               // waning: lit side on the left
-    if (p in 0.02f..0.985f) cv.drawPath(path, paint)
+    cv.clipPath(lit)
+    paint.color = MOON_LIT.toArgb(); cv.drawCircle(c, c, r, paint)
+    paint.color = MOON_CRATER.toArgb()
+    val o = android.graphics.RectF()
+    for (i in MOON_CRATERS.indices step 4) {
+        val x = c + MOON_CRATERS[i] * r; val y = c + MOON_CRATERS[i + 1] * r
+        val w = MOON_CRATERS[i + 2] * r; val h = MOON_CRATERS[i + 3] * r
+        o.set(x - w, y - h, x + w, y + h); cv.drawOval(o, paint)
+    }
     cv.restore()
     return bmp
 }
@@ -451,7 +492,7 @@ private fun moonFor(d: LocalDate): Pair<Int, Int> {
 private fun MoonImage(p: WPal, sizeDp: Float, day: LocalDate = LocalDate.now()) {
     val (d, len) = moonFor(day)
     Image(
-        provider = ImageProvider(moonBitmap(d, len, p.accent, p.tx2.copy(alpha = 0.18f))),
+        provider = ImageProvider(moonBitmap(d, len, moonShade(p.card))),
         contentDescription = null, modifier = GlanceModifier.size(sizeDp.dp),
     )
 }
