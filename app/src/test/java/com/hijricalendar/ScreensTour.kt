@@ -121,6 +121,12 @@ class ScreensTour {
             rule.waitForIdle()
             tourAll("light")
             widgets("light")
+            // The moon follows the Hijri day even when the Gregorian calendar is the main one.
+            prefs { p -> p[K.mode] = CalMode.GREGORIAN_PRIMARY.name }
+            rule.waitForIdle()
+            widgets("light", "greg", setOf("moon-1x1", "moon-1x2", "moon-2x2", "strip-1x2", "strip-1x4", "today-2x2"))
+            prefs { p -> p.remove(K.mode) }
+            rule.waitForIdle()
             prefs { p -> p[K.theme] = 2 }
             rule.waitForIdle()
             back(); back()
@@ -178,7 +184,7 @@ class ScreensTour {
         step("$mode-08-back-to-month") { desc("إلغاء"); back() }
         step("$mode-09-layers") { desc("الطبقات") }
         step("$mode-10-year") { text("تم"); desc("السنة") }
-        step("$mode-10b-ramadan") { text("رمضان", sub = true) }
+        step("$mode-10b-ramadan") { text("رمضان (٩)") }
         runCatching { desc("اليوم") }; rule.waitForIdle()
         step("$mode-11-agenda") { desc("الأجندة") }
         step("$mode-11b-agenda-scrolled") { scroll() }
@@ -201,7 +207,7 @@ class ScreensTour {
         step("$mode-25-after") { back(); back() }
     }
     /** Every widget at the sizes of docs/design (WidgetsAll, MonthWidget), drawn from its real RemoteViews. */
-    private fun widgets(mode: String) {
+    private fun widgets(mode: String, tag: String = mode, only: Set<String>? = null) {
         if (mode == "dark") org.robolectric.RuntimeEnvironment.setQualifiers("+night")
         val dp = ctx.resources.displayMetrics.density
         val list = listOf(
@@ -228,6 +234,7 @@ class ScreensTour {
             Triple("month-6x4", MonthWidget(), 470 to 346),
         )
         for ((name, w, size) in list) {
+            if (only != null && name !in only) continue
             runCatching {
                 val rv = runBlocking { w.compose(ctx, size = androidx.compose.ui.unit.DpSize(size.first.dp, size.second.dp)) }
                 val parent = android.widget.FrameLayout(ctx)
@@ -242,9 +249,10 @@ class ScreensTour {
                 cv.drawColor(if (mode == "dark") 0xFF1B2A3A.toInt() else 0xFFE8C6A6.toInt())
                 cv.translate(pad.toFloat(), pad.toFloat())
                 v.draw(cv)
-                File(out, "widget-$mode-$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                File(out, "widget-$tag-$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             }.onFailure { log.append("widget $name: ${it::class.simpleName}: ${it.message?.take(300)}\n") }
         }
+        if (only != null) return
         // The widget picker previews (res/layout/preview_*.xml), drawn the same way.
         val previews = listOf(
             Triple("strip", R.layout.preview_strip, 310 to 76), Triple("today", R.layout.preview_today, 150 to 166),
