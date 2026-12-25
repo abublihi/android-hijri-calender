@@ -1293,11 +1293,14 @@ internal class MonthWidget : BaseWidget() {
         val ranges = if (c.holidays) snap.rangesIn(m.first, m.len).take(2) else emptyList()
         val showSec = c.greg && s.mode != CalMode.HIJRI_ONLY
         val cw = w / 7f
+        // On wide widgets (unfolded foldables, tablets) the grid's text grows with the cells: the design's sizes
+        // are for a phone cell of about 56 dp, and on a 90 dp cell they looked tiny. Height can hold it back below.
+        val gw = (cw / 56f).coerceIn(1f, 1.5f)
         // Header about 62 (title and subtitle, never clipped), chips 42 and weekdays 18 always show. The grid comes next (design cells: 64), then the
         // general-event cards (56) and today's list (41 + 39 a row) if there is room; otherwise the grid grows.
         val stars = s.starsSeason || s.starsNawh
-        val avail = h - (62f + (if (stars) 42f else 8f) + 18f)
-        var ch = 64f
+        val avail = h - (62f + (if (stars) 42f else 8f) + 18f * gw)
+        var ch = 64f * gw
         var showRanges = false
         var listRows = 0
         var rest = avail - (ch + 2f) * weeks
@@ -1305,10 +1308,11 @@ internal class MonthWidget : BaseWidget() {
         else {
             if (ranges.isNotEmpty() && rest >= 56f + 80f) { showRanges = true; rest -= 56f }
             listRows = ((rest - 41f) / 39f).toInt().coerceIn(0, 4)
-            if (listRows == 0) ch = (ch + rest / weeks).coerceAtMost(76f)
+            if (listRows == 0) ch = (ch + rest / weeks).coerceAtMost(76f * gw)
         }
-        val tight = ch < 62f
-        val bandH = if (tight) 13f else 15f
+        val g = minOf(gw, maxOf(1f, ch / 64f))
+        val tight = ch < 62f * g
+        val bandH = (if (tight) 13f else 15f) * g
         val pillA = if (p.tn.dark) 0.25f else 0.15f
 
         Column(GlanceModifier.fillMaxSize()) {
@@ -1326,11 +1330,11 @@ internal class MonthWidget : BaseWidget() {
                 if (s.starsSeason && s.starsNawh) Spacer(GlanceModifier.width(6.dp))
                 NawhChip(snap, c, p, full = true)
             }
-            Row(GlanceModifier.fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                val names = weekNames(s, cw, 11f * scale(c), bold = true)
+            Row(GlanceModifier.fillMaxWidth().height((18f * gw).dp), verticalAlignment = Alignment.CenterVertically) {
+                val names = weekNames(s, cw, 11f * g * scale(c), bold = true)
                 s.weekdayOrder().forEachIndexed { i, d ->
                     Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) {
-                        Text(names[i], style = txt(c, 11f, if (s.isWeekend(d)) p.red else p.tx2, 1, TextAlign.Center), maxLines = 1)
+                        Text(names[i], style = txt(c, 11f * g, if (s.isWeekend(d)) p.red else p.tx2, 1, TextAlign.Center), maxLines = 1)
                     }
                 }
             }
@@ -1345,7 +1349,7 @@ internal class MonthWidget : BaseWidget() {
                                 GlanceModifier.defaultWeight().fillMaxHeight()
                                     .let { if (cl != null) it.clickable(openDayAction(ctx, cl.date)) else it },
                             ) {
-                                if (cl != null) FullCell(ctx, snap, c, p, cl, byDay[cl.date].orEmpty(), bands[col] != null, showSec, pillA, tight)
+                                if (cl != null) FullCell(ctx, snap, c, p, cl, byDay[cl.date].orEmpty(), bands[col] != null, showSec, pillA, tight, g)
                             }
                         }
                     }
@@ -1363,8 +1367,9 @@ internal class MonthWidget : BaseWidget() {
                                     GlanceModifier.fillMaxWidth().height(bandH.dp).background(ColorProvider(fill)).cornerRadius(8.dp).padding(horizontal = 5.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    // Same short label as the app's month («إجازة الخريف (مدارس)» → «إجازة الخريف» → «الخريف»).
-                                    Text(if (k >= 2) shortLabel(b.label, k) else "", style = txt(c, if (tight) 8.5f else 9f, fg, 1, TextAlign.Center), maxLines = 1)
+                                    // Same short label as the app's month («إجازة الخريف (مدارس)» → «إجازة الخريف» → «الخريف»),
+                                    // on one day too: a band is now broken by the user's events and can be left one day long.
+                                    Text(shortLabel(b.label, k), style = txt(c, (if (tight) 8.5f else 9f) * g, fg, 1, TextAlign.Center), maxLines = 1)
                                 }
                             }
                             col += k
@@ -1415,7 +1420,7 @@ internal class MonthWidget : BaseWidget() {
 
     /** One day of the full-height grid (design: month_grid): number, second calendar and dots, a title pill. */
     @Composable
-    private fun FullCell(ctx: Context, snap: WSnap, c: WCfg, p: WPal, cl: Cell, evs: List<EventEntity>, hasBand: Boolean, showSec: Boolean, pillA: Float, tight: Boolean) {
+    private fun FullCell(ctx: Context, snap: WSnap, c: WCfg, p: WPal, cl: Cell, evs: List<EventEntity>, hasBand: Boolean, showSec: Boolean, pillA: Float, tight: Boolean, g: Float) {
         val s = snap.s
         val isToday = cl.date == snap.today
         val band = if (c.holidays) s.topBand(cl.date, cl.hijri) else null
@@ -1425,18 +1430,18 @@ internal class MonthWidget : BaseWidget() {
             s.isWeekend(cl.date.dayOfWeek) -> p.red
             else -> p.tx
         }
-        val box = if (tight) 26 else 30
+        val box = ((if (tight) 26 else 30) * g).toInt()
         Column(GlanceModifier.fillMaxSize().padding(top = if (tight) 3.dp else 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 GlanceModifier.size(box.dp).background(ColorProvider(if (isToday) p.accent else Color.Transparent)).cornerRadius((box / 2).dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(s.num(cl.primary), style = txt(c, if (isToday) 16f else 16.5f, numColor, if (isToday) 2 else 1, TextAlign.Center), maxLines = 1) }
+            ) { Text(s.num(cl.primary), style = txt(c, (if (isToday) 16f else 16.5f) * g, numColor, if (isToday) 2 else 1, TextAlign.Center), maxLines = 1) }
             val pill = !hasBand && evs.isNotEmpty()
-            Row(GlanceModifier.height(if (tight) 11.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (showSec && cl.secondary != null) Text(s.num(cl.secondary), style = txt(c, if (tight) 9.5f else 10f, p.tx2), maxLines = 1)
+            Row(GlanceModifier.height(((if (tight) 11f else 12f) * g).dp), verticalAlignment = Alignment.CenterVertically) {
+                if (showSec && cl.secondary != null) Text(s.num(cl.secondary), style = txt(c, (if (tight) 9.5f else 10f) * g, p.tx2), maxLines = 1)
                 if (!pill) evs.take(3).forEach { e ->
-                    Spacer(GlanceModifier.width(3.dp))
-                    Box(GlanceModifier.size(5.dp).background(ColorProvider(eventColor(e.color))).cornerRadius(3.dp)) {}
+                    Spacer(GlanceModifier.width((3f * g).dp))
+                    Box(GlanceModifier.size((5f * g).dp).background(ColorProvider(eventColor(e.color))).cornerRadius(3.dp)) {}
                 }
             }
             Spacer(GlanceModifier.defaultWeight())
@@ -1444,12 +1449,12 @@ internal class MonthWidget : BaseWidget() {
                 val e = evs.first()
                 Box(GlanceModifier.fillMaxWidth().padding(start = 3.dp, end = 3.dp, bottom = if (tight) 2.dp else 3.dp)) {
                     Box(
-                        GlanceModifier.fillMaxWidth().height(if (tight) 13.dp else 15.dp).background(ColorProvider(eventColor(e.color).copy(alpha = pillA))).cornerRadius(8.dp).padding(horizontal = 4.dp),
+                        GlanceModifier.fillMaxWidth().height(((if (tight) 13f else 15f) * g).dp).background(ColorProvider(eventColor(e.color).copy(alpha = pillA))).cornerRadius(8.dp).padding(horizontal = 4.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
                             e.title.ifBlank { "•" } + if (evs.size > 1) " +" + s.num(evs.size - 1) else "",
-                            style = txt(c, if (tight) 8.5f else 9.5f, p.tx, 1), maxLines = 1,
+                            style = txt(c, (if (tight) 8.5f else 9.5f) * g, p.tx, 1), maxLines = 1,
                         )
                     }
                 }

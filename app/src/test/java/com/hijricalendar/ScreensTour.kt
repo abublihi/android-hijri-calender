@@ -95,6 +95,8 @@ class ScreensTour {
             it[K.starsNawh] = true
         }
         val today = LocalDate.now().toEpochDay()
+        val hNow = HijriEngine.toHijri(LocalDate.now())
+        val ramadan = HijriEngine.toGregorian(if (hNow.month <= 9) hNow.year else hNow.year + 1, 9, 1).toEpochDay()
         runBlocking {
             val dao = AppDb.get(ctx).dao()
             dao.upsertAll(
@@ -107,6 +109,10 @@ class ScreensTour {
                     EventEntity(title = "التمرين", startDay = today + 2, endDay = today + 2, startMin = 1080, endMin = 1140, allDay = false, color = 8),
                     EventEntity(title = "عشاء", startDay = today - 13, endDay = today - 13, startMin = 1200, endMin = 1260, allDay = false, color = 8),
                     EventEntity(title = "تسليم", startDay = today - 5, endDay = today - 5, allDay = true, color = 2),
+                    // Inside the Ramadan band: the user's events come before general events, so these days show
+                    // the event's pill and the band breaks around them (step 10b).
+                    EventEntity(title = "إفطار العائلة", startDay = ramadan + 9, endDay = ramadan + 9, startMin = 1080, endMin = 1200, allDay = false, color = 8),
+                    EventEntity(title = "سفر", startDay = ramadan + 19, endDay = ramadan + 20, allDay = true, color = 2),
                 ),
             )
         }
@@ -172,6 +178,8 @@ class ScreensTour {
         step("$mode-08-back-to-month") { desc("إلغاء"); back() }
         step("$mode-09-layers") { desc("الطبقات") }
         step("$mode-10-year") { text("تم"); desc("السنة") }
+        step("$mode-10b-ramadan") { text("رمضان", sub = true) }
+        runCatching { desc("اليوم") }; rule.waitForIdle()
         step("$mode-11-agenda") { desc("الأجندة") }
         step("$mode-11b-agenda-scrolled") { scroll() }
         step("$mode-12-stars") { desc("النجوم") }
