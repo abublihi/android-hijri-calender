@@ -1,7 +1,6 @@
 package com.hijricalendar
 
 import java.time.LocalDate
-import java.util.Locale
 
 /** Official holidays, national days and the school calendar, shown on the day they fall. */
 enum class SpecialKind { HOLIDAY, SCHOOL }
@@ -22,11 +21,6 @@ val COUNTRIES = listOf(
     "مصر" to "Egypt",
     "الأردن" to "Jordan",
 )
-
-fun defaultCountry(): Int = when (Locale.getDefault().country) {
-    "AE" -> 2; "KW" -> 3; "QA" -> 4; "BH" -> 5; "OM" -> 6; "EG" -> 7; "JO" -> 8
-    else -> 1
-}
 
 private class Fixed(val month: Int, val day: Int, val ar: String, val en: String)
 

@@ -248,10 +248,20 @@ private fun nowMinute(): Int = LocalDateTime.now().let { it.hour * 60 + it.minut
 /** kind: 0 event, 1 occasion, 2 holiday, 3 school, 4 start of a season. */
 private class Item(val title: String, val time: String, val color: Color, val kind: Int, val day: LocalDate)
 
-/** Occasions, holidays, the start of a season and the user's events of one day, in the order shown in the app. */
+/** The user's events of one day, then its occasion, holidays and the start of a season, in the order shown in the app. */
 private fun WSnap.itemsOf(d: LocalDate, c: WCfg): List<Item> {
     val out = ArrayList<Item>()
     val h = HijriEngine.toHijri(d)
+    if (c.events) {
+        val nowMin = nowMinute()
+        byDay[d].orEmpty().filter { !ended(it, d, today, nowMin) }.sortedWith(compareBy({ !it.allDay }, { it.startMin })).forEach {
+            out += Item(
+                it.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
+                if (it.allDay) s.t("All day", "طوال اليوم") else s.timeText(it.startMin),
+                eventColor(it.color), 0, d,
+            )
+        }
+    }
     if (c.holidays) {
         s.occasionOf(h)?.let { out += Item(if (s.arabic) it.ar else it.en, "", Color.Unspecified, 1, d) }
         s.specialsOn(d, h).forEach { out += Item(it.label(s), "", Color.Unspecified, if (it.kind == SpecialKind.HOLIDAY) 2 else 3, d) }
@@ -260,16 +270,6 @@ private fun WSnap.itemsOf(d: LocalDate, c: WCfg): List<Item> {
             if (k.isSeasonStart) out += Item(
                 s.t("Start of ", "دخول ") + SEASONS[k.season].name(s) + " · " + s.t("${k.seasonLen} days", "${s.num(k.seasonLen)} " + if (k.seasonLen in 3..10) "أيام" else "يومًا"),
                 "", Color.Unspecified, 4, d,
-            )
-        }
-    }
-    if (c.events) {
-        val nowMin = nowMinute()
-        byDay[d].orEmpty().filter { !ended(it, d, today, nowMin) }.sortedWith(compareBy({ !it.allDay }, { it.startMin })).forEach {
-            out += Item(
-                it.title.ifBlank { s.t("(No title)", "(بدون عنوان)") },
-                if (it.allDay) s.t("All day", "طوال اليوم") else s.timeText(it.startMin),
-                eventColor(it.color), 0, d,
             )
         }
     }
@@ -1336,7 +1336,8 @@ internal class MonthWidget : BaseWidget() {
             }
             Column(GlanceModifier.fillMaxWidth()) { for (r in 0 until weeks) {
                 val row = (0..6).map { col -> cells.getOrNull(r * 7 + col - off) }
-                val bands = row.map { cl -> if (cl != null && c.holidays) s.topBand(cl.date, cl.hijri) else null }
+                // The user's events come before general events: a day with events shows its pill and breaks the band.
+                val bands = row.map { cl -> if (cl != null && c.holidays && byDay[cl.date].isNullOrEmpty()) s.topBand(cl.date, cl.hijri) else null }
                 Box(GlanceModifier.fillMaxWidth().height((ch + 2f).dp).padding(bottom = 2.dp), contentAlignment = Alignment.BottomStart) {
                     Row(GlanceModifier.fillMaxSize()) {
                         row.forEachIndexed { col, cl ->

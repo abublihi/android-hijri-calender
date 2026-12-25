@@ -23,7 +23,7 @@ data class Settings(
     val method: HijriMethod = HijriMethod.UMM_AL_QURA,
     val adjust: Int = 0,
     /** java.time DayOfWeek value of the first column: 6 = Saturday, 7 = Sunday, 1 = Monday */
-    val weekStart: Int = 6,
+    val weekStart: Int = 7,
     /** 0 = Friday-Saturday, 1 = Saturday-Sunday, 2 = Friday only, 3 = Thursday-Friday */
     val weekend: Int = 0,
     val arabic: Boolean = true,

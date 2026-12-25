@@ -277,20 +277,20 @@ private fun MiniMonth(
 }
 
 /**
- * What a screen reader says for a day in a grid: the full date in both calendars, today, the occasion and
- * holidays, and the day's events («الاثنين، ٢٧ جمادى الآخرة ١٤٤٨، ٧ ديسمبر ٢٠٢٦، اليوم، حدثين: …»).
+ * What a screen reader says for a day in a grid: the full date in both calendars, today, the
+ * day's events, then the occasion and holidays («الاثنين، ٢٧ جمادى الآخرة ١٤٤٨، ٧ ديسمبر ٢٠٢٦، اليوم، حدثين: …»).
  * The grid itself shows only the day numbers, which say nothing on their own.
  */
 internal fun Settings.daySpoken(d: LocalDate, h: HijriDate, today: LocalDate, events: List<EventEntity>): String {
     val parts = mutableListOf(fullDate(d))
     secondaryText(d)?.let { parts += it }
     if (d == today) parts += t("Today", "اليوم")
-    occasionOf(h)?.let { parts += it.label(this) }
-    specialsOn(d, h).forEach { parts += it.label(this) }
     if (events.isNotEmpty()) {
         val titles = events.take(3).joinToString(t(", ", "، ")) { it.title.ifBlank { t("(No title)", "(بدون عنوان)") } }
         parts += eventCount(events.size) + ": " + titles
     }
+    occasionOf(h)?.let { parts += it.label(this) }
+    specialsOn(d, h).forEach { parts += it.label(this) }
     return parts.joinToString(t(", ", "، "))
 }
 
@@ -330,10 +330,11 @@ fun MonthScreen(
     val off = s.offset(m.first)
     val rows = (off + cells.size + 6) / 7
     // The general event drawn as a band on each day (one per day, by priority), including the day before
-    // and after the month so the ends of a band are rounded only where it really starts or ends.
-    val bands = remember(s, cells) {
+    // and after the month so the ends of a band are rounded only where it really starts or ends. The user's
+    // events come first: a day with events shows its title pill, and the band breaks around it.
+    val bands = remember(s, cells, byDay) {
         val around = listOf(m.first.minusDays(1)) + cells.map { it.date } + m.first.plusDays(m.len.toLong())
-        around.map { d -> s.topBand(d, HijriEngine.toHijri(d)) }
+        around.map { d -> if (byDay[d].isNullOrEmpty()) s.topBand(d, HijriEngine.toHijri(d)) else null }
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -726,19 +727,7 @@ private fun DayCardContent(
                 tn.stC, tn.st, Ic.moon,
             )
         }
-        // General events and the season entry: slim tinted lines.
-        specials.forEach { sp ->
-            val school = sp.kind == SpecialKind.SCHOOL
-            val (i, n) = remember(day, sp.label(s)) { runOf(s, day, sp) }
-            val (fill, text) = bandColors(if (school) BandKind.SCHOOL else BandKind.HOLIDAY, tn)
-            TintLine(if (school) Ic.school else Ic.flag, sp.label(s), if (n > 1) s.t("Day ${s.num(i)} of ${s.num(n)}", "اليوم ${s.num(i)} من ${s.num(n)}") else null, fill, text, bandAccent(if (school) BandKind.SCHOOL else BandKind.HOLIDAY, tn))
-        }
-        entry?.let { (sd, def) ->
-            TintLine(Ic.starFilled, s.t("${def.name(s)} begins", "دخول ${def.name(s)}"), s.t("${s.num(sd.seasonLen)} days", "${s.num(sd.seasonLen)} يومًا"), tn.seaC, tn.sea, tn.sea)
-        }
-        if (list.isEmpty() && entry == null && specials.isEmpty()) {
-            Text(s.t("No events", "لا أحداث"), fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-        }
+        // The user's events first, then general events and the season entry as slim tinted lines.
         Column {
             list.forEachIndexed { i, e ->
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(cs.outlineVariant))
@@ -758,6 +747,18 @@ private fun DayCardContent(
                     }
                 }
             }
+        }
+        specials.forEach { sp ->
+            val school = sp.kind == SpecialKind.SCHOOL
+            val (i, n) = remember(day, sp.label(s)) { runOf(s, day, sp) }
+            val (fill, text) = bandColors(if (school) BandKind.SCHOOL else BandKind.HOLIDAY, tn)
+            TintLine(if (school) Ic.school else Ic.flag, sp.label(s), if (n > 1) s.t("Day ${s.num(i)} of ${s.num(n)}", "اليوم ${s.num(i)} من ${s.num(n)}") else null, fill, text, bandAccent(if (school) BandKind.SCHOOL else BandKind.HOLIDAY, tn))
+        }
+        entry?.let { (sd, def) ->
+            TintLine(Ic.starFilled, s.t("${def.name(s)} begins", "دخول ${def.name(s)}"), s.t("${s.num(sd.seasonLen)} days", "${s.num(sd.seasonLen)} يومًا"), tn.seaC, tn.sea, tn.sea)
+        }
+        if (list.isEmpty() && entry == null && specials.isEmpty()) {
+            Text(s.t("No events", "لا أحداث"), fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -1007,6 +1008,11 @@ fun AgendaScreen(
                     }
                     Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         r.starLine?.let { Text(it, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = tn.sea) }
+                        // The user's events before the occasion, holidays and season entry.
+                        r.events.forEach { e ->
+                            val time = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin)
+                            AgendaChip(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, eventColor(e.color), time) { onEvent(e) }
+                        }
                         if (r.occ != null || r.specials.isNotEmpty()) {
                             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 r.occ?.let { DChip(it.label(s), tn.goldC, tn.gold, Ic.moon) }
@@ -1028,10 +1034,6 @@ fun AgendaScreen(
                                     Text(s.t("${s.num(k.seasonLen)} days", "${s.num(k.seasonLen)} يومًا"), fontSize = 12.5.sp, color = tn.sea)
                                 }
                             }
-                        }
-                        r.events.forEach { e ->
-                            val time = if (e.allDay) s.t("All day", "طوال اليوم") else s.timeText(e.startMin) + " – " + s.timeText(e.endMin)
-                            AgendaChip(e.title.ifBlank { s.t("(No title)", "(بدون عنوان)") }, eventColor(e.color), time) { onEvent(e) }
                         }
                         if (r.events.isEmpty() && r.specials.isEmpty() && r.occ == null && r.entry == null) {
                             Text(s.t("No events", "لا توجد أحداث"), color = cs.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))

@@ -133,18 +133,7 @@ fun DayScreen(
                     )
                 }
             }
-            s.seasonEntry(day)?.let { (_, def) ->
-                DayBand(Ic.star, s.t("${def.name(s)} begins", "دخول ${def.name(s)}"), null, tn.seaC, tn.sea)
-            }
-            s.specialsOn(day, h).forEach { sp ->
-                val (i, n) = remember(day, sp.label(s)) { runOf(s, day, sp) }
-                val school = sp.kind == SpecialKind.SCHOOL
-                DayBand(
-                    if (school) Ic.school else Ic.flag, sp.label(s),
-                    if (n > 1) s.t("Day ${s.num(i)} of ${s.num(n)}", "اليوم ${s.num(i)} من ${s.num(n)}") else null,
-                    if (school) tn.tealC else tn.goldC, if (school) tn.teal else tn.gold,
-                )
-            }
+            // The user's all-day events first, then the season entry and general events.
             allDay.forEach { e ->
                 val col = eventColor(e.color)
                 Text(
@@ -161,6 +150,18 @@ fun DayScreen(
                         .border(1.dp, col.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
                         .clickable { onEvent(e) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+            s.seasonEntry(day)?.let { (_, def) ->
+                DayBand(Ic.star, s.t("${def.name(s)} begins", "دخول ${def.name(s)}"), null, tn.seaC, tn.sea)
+            }
+            s.specialsOn(day, h).forEach { sp ->
+                val (i, n) = remember(day, sp.label(s)) { runOf(s, day, sp) }
+                val school = sp.kind == SpecialKind.SCHOOL
+                DayBand(
+                    if (school) Ic.school else Ic.flag, sp.label(s),
+                    if (n > 1) s.t("Day ${s.num(i)} of ${s.num(n)}", "اليوم ${s.num(i)} من ${s.num(n)}") else null,
+                    if (school) tn.tealC else tn.goldC, if (school) tn.teal else tn.gold,
                 )
             }
         }
